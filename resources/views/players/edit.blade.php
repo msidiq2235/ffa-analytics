@@ -88,10 +88,30 @@
                 </div>
 
                 <div>
-                    <label for="birth_place_date" class="block text-[13px] font-bold text-slate-700 mb-2">Tempat, Tanggal Lahir</label>
-                    <input type="text" id="birth_place_date" name="birth_place_date" value="{{ old('birth_place_date', $player->birth_place_date) }}" placeholder="Contoh: Yogyakarta, 12 Mei 2010"
-                           class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-[13px] text-slate-700 focus:outline-none focus:border-[#4062D6] shadow-sm">
+                    <label for="parent_name" class="block text-[13px] font-bold text-slate-700 mb-2">Nama Orang Tua</label>
+                    <input type="text" id="parent_name" name="parent_name" value="{{ old('parent_name', $player->parent_name) }}" placeholder="Nama orang tua / wali"
+                           class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-[13px] text-slate-700 focus:outline-none focus:border-[#4062D6] focus:ring-1 focus:ring-[#4062D6] shadow-sm">
+                    @error('parent_name')<p class="mt-1 text-[11px] text-rose-500">{{ $message }}</p>@enderror
                 </div>
+
+                <div>
+                    <label for="birth_place" class="block text-[13px] font-bold text-slate-700 mb-2">Tempat Lahir</label>
+                    <input type="text" id="birth_place" name="birth_place" value="{{ old('birth_place', $player->birth_place) }}" placeholder="Contoh: Yogyakarta"
+                           class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-[13px] text-slate-700 focus:outline-none focus:border-[#4062D6] focus:ring-1 focus:ring-[#4062D6] shadow-sm">
+                    @error('birth_place')<p class="mt-1 text-[11px] text-rose-500">{{ $message }}</p>@enderror
+                </div>
+
+                <div>
+                    <label for="birth_date" class="block text-[13px] font-bold text-slate-700 mb-2">Tanggal Lahir</label>
+                    <input type="date" id="birth_date" name="birth_date" value="{{ old('birth_date', $player->birth_date?->format('Y-m-d')) }}"
+                           class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-[13px] text-slate-700 focus:outline-none focus:border-[#4062D6] focus:ring-1 focus:ring-[#4062D6] shadow-sm">
+                    @error('birth_date')<p class="mt-1 text-[11px] text-rose-500">{{ $message }}</p>@enderror
+                </div>
+                @if($player->birth_place_date && !$player->birth_place && !$player->birth_date)
+                    <p class="md:col-span-3 rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-700">
+                        Data lahir lama: {{ $player->birth_place_date }}. Silakan pisahkan informasinya ke kolom tempat dan tanggal lahir di atas.
+                    </p>
+                @endif
 
                 <div>
                     <label for="age_group" class="block text-[13px] font-bold text-slate-700 mb-2">Kelompok Umur (Tahun)</label>

@@ -60,10 +60,18 @@ $activeRole = in_array($realRole, ['Super Admin', 'Admin'], true)
 </div>
 
 <!-- MANAJEMEN TIM: Disesuaikan agar Analis bisa melihat Jadwal Pertandingan -->
-@if(in_array($activeRole, ['Super Admin', 'Pelatih', 'Analis']))
+@if(in_array($activeRole, ['Super Admin', 'Pelatih', 'Analis']) || $realRole === 'Admin')
 <div>
 <p class="px-3 text-[10px] font-bold text-blue-200/50 uppercase tracking-widest mb-3 sidebar-title whitespace-nowrap transition-all">Manajemen Tim</p>
 <ul class="space-y-1">
+@if(in_array($realRole, ['Admin', 'Super Admin'], true))
+<li>
+<a href="{{ route('match-types.index') }}" title="Jenis Pertandingan" class="flex items-center gap-3 px-3 py-2.5 rounded-xl sidebar-item transition-all {{ request()->routeIs('match-types.*') ? 'bg-white/15 text-white text-xs font-semibold shadow-sm' : 'text-blue-100/70 hover:text-white hover:bg-white/10 text-xs font-medium' }}">
+<i data-lucide="trophy" class="w-4 h-4 {{ request()->routeIs('match-types.*') ? 'text-blue-300' : '' }} shrink-0"></i>
+<span class="sidebar-text whitespace-nowrap">Jenis Pertandingan</span>
+</a>
+</li>
+@endif
 <li>
 <a href="{{ route('matches.index') }}" title="Jadwal & Match" class="flex items-center gap-3 px-3 py-2.5 rounded-xl sidebar-item transition-all {{ request()->routeIs('matches.*') ? 'bg-white/15 text-white text-xs font-semibold shadow-sm' : 'text-blue-100/70 hover:text-white hover:bg-white/10 text-xs font-medium' }}">
 <i data-lucide="calendar" class="w-4 h-4 {{ request()->routeIs('matches.*') ? 'text-blue-300' : '' }} shrink-0"></i>

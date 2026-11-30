@@ -7,6 +7,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\PlayerController;
 use App\Http\Controllers\ClubController;
 use App\Http\Controllers\MatchController;
+use App\Http\Controllers\MatchTypeController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
@@ -26,6 +27,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/profile', [ProfileController::class, 'index'])->name('profile.index');
     Route::post('/profile/password', [ProfileController::class, 'updatePassword'])->name('password.update');
+
+    Route::get('/match-types', [MatchTypeController::class, 'index'])->name('match-types.index');
+    Route::post('/match-types', [MatchTypeController::class, 'store'])->name('match-types.store');
 
     // Fitur switch role untuk Super Admin dan Admin.
     Route::post('/switch-role', function (Request $request) {

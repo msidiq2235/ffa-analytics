@@ -58,8 +58,14 @@
     <div class="section-title">Biodata & Fisik Pemain</div>
     <table>
         <tr>
-            <th style="width: 25%;">Tempat, Tgl Lahir</th>
-            <td>{{ $player->birth_place_date ?? '-' }}</td>
+            <th style="width: 25%;">Nama Orang Tua</th>
+            <td>{{ $player->parent_name ?? '-' }}</td>
+            <th style="width: 20%;">Tempat Lahir</th>
+            <td>{{ $player->birth_place ?: ($player->birth_place_date ?? '-') }}</td>
+        </tr>
+        <tr>
+            <th>Tanggal Lahir</th>
+            <td>{{ $player->birth_date?->format('d/m/Y') ?? '-' }}</td>
             <th style="width: 20%;">Tinggi / Berat</th>
             <td>{{ $player->height_cm ? $player->height_cm . ' cm' : '-' }} / {{ $player->weight_kg ? $player->weight_kg . ' kg' : '-' }}</td>
         </tr>
