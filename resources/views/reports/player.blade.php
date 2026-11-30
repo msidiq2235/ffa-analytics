@@ -244,32 +244,32 @@
                     <i data-lucide="calendar-range" class="h-4 w-4"></i>
                 </span>
                 <div>
-                    <h2 class="text-[13px] font-extrabold text-slate-800">Laporan Per Musim</h2>
-                    <p class="mt-0.5 text-[10px] text-slate-400">Unduh rekap statistik seluruh pertandingan tiap musim.</p>
+                    <h2 class="text-[13px] font-extrabold text-slate-800">Laporan Per Turnamen</h2>
+                    <p class="mt-0.5 text-[10px] text-slate-400">Unduh rekap statistik pertandingan yang diikuti pemain pada tiap turnamen.</p>
                 </div>
             </div>
-            <span class="rounded-full bg-slate-100 px-3 py-1.5 text-[10px] font-bold text-slate-500">{{ $seasons->count() }} musim</span>
+            <span class="rounded-full bg-slate-100 px-3 py-1.5 text-[10px] font-bold text-slate-500">{{ $tournaments->count() }} turnamen</span>
         </div>
         <div class="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-3">
-            @forelse($seasons as $season)
+            @forelse($tournaments as $tournament)
                 <article class="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-slate-50/60 p-4 transition hover:border-blue-100 hover:bg-blue-50/30">
                     <div class="flex items-center gap-3">
                         <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-blue-600 shadow-sm">
-                            <i data-lucide="calendar-check-2" class="h-4 w-4"></i>
+                            <i data-lucide="trophy" class="h-4 w-4"></i>
                         </span>
                         <div>
-                            <h3 class="text-[12px] font-extrabold text-slate-800">Musim {{ $season->label }}</h3>
-                            <p class="mt-1 text-[10px] font-medium text-slate-400">{{ $season->matches }} pertandingan</p>
+                            <h3 class="text-[12px] font-extrabold text-slate-800">{{ $tournament->name }}</h3>
+                            <p class="mt-1 text-[10px] font-medium text-slate-400">{{ $tournament->matches }} pertandingan pemain</p>
                         </div>
                     </div>
-                    <a href="{{ route('reports.player.season.pdf', [$player->id, $season->start]) }}" target="_blank" rel="noopener" aria-label="Unduh PDF musim {{ $season->label }}" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm transition hover:bg-blue-700">
+                    <a href="{{ route('reports.player.tournament.pdf', [$player->id, $tournament->id]) }}" target="_blank" rel="noopener" aria-label="Unduh PDF turnamen {{ $tournament->name }}" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm transition hover:bg-blue-700">
                         <i data-lucide="download" class="h-4 w-4"></i>
                     </a>
                 </article>
             @empty
                 <div class="col-span-full rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-10 text-center">
                     <i data-lucide="calendar-x" class="mx-auto h-7 w-7 text-slate-300"></i>
-                    <p class="mt-2 text-[11px] font-semibold text-slate-500">Belum ada riwayat musim</p>
+                    <p class="mt-2 text-[11px] font-semibold text-slate-500">Belum ada riwayat turnamen</p>
                 </div>
             @endforelse
         </div>

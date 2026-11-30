@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use App\Models\MatchSession;
+use App\Models\MatchType;
 use App\Models\Player;
 use App\Models\Statistic;
 use App\Models\VectorDirection;
@@ -175,9 +176,12 @@ class ReportController extends Controller
         return MatchSession::whereHas('players', function ($q) use ($playerId) {
                 $q->where('players.id', $playerId);
             })
-            ->with(['players' => function ($q) use ($playerId) {
-                $q->where('players.id', $playerId)->withPivot('position');
-            }])
+            ->with([
+                'matchType',
+                'players' => function ($q) use ($playerId) {
+                    $q->where('players.id', $playerId)->withPivot('position');
+                },
+            ])
             ->orderByDesc('match_date')
             ->get();
     }
@@ -246,16 +250,39 @@ class ReportController extends Controller
         ];
     }
 
-    /** Musim berjalan Juli - Juni. Mengembalikan tahun mulai musim. */
-    private function seasonStartYear($date): int
+    private function playerVectorGroups($vectors): array
     {
-        $d = Carbon::parse($date);
-        return $d->month >= 7 ? $d->year : $d->year - 1;
-    }
+        $groups = [];
 
-    private function seasonLabel(int $startYear): string
-    {
-        return sprintf('%02d/%02d', $startYear % 100, ($startYear + 1) % 100);
+        foreach (VectorDirection::SUBTYPE_COLORS as $action => $subtypes) {
+            $groups[$action] = [
+                'label' => VectorDirection::ACTION_LABELS[$action] ?? $action,
+                'subtypes' => [],
+            ];
+
+            foreach ($subtypes as $subtype => $color) {
+                $groupVectors = $vectors->filter(function ($vector) use ($action, $subtype) {
+                    $storedAction = strtoupper($vector->action_type);
+                    $storedSubtype = strtoupper($vector->subtype ?? '');
+                    if ($storedSubtype === 'UNSUCCESSFUL') {
+                        $storedSubtype = 'UNSUCCESS';
+                    } elseif ($storedAction === 'PASS' && $storedSubtype === 'KEY_PASS') {
+                        $storedSubtype = 'SUCCESS';
+                    }
+
+                    return $storedAction === $action && $storedSubtype === $subtype;
+                })->values();
+
+                $groups[$action]['subtypes'][] = [
+                    'label' => str_replace('_', ' ', $subtype),
+                    'color' => $color,
+                    'vectors' => $groupVectors,
+                    'count' => $groupVectors->count(),
+                ];
+            }
+        }
+
+        return $groups;
     }
 
     /** Nama lawan. Sesuaikan jika kolom Anda punya nama lain. */
@@ -333,22 +360,22 @@ class ReportController extends Controller
 
         $radar = $this->buildRadar($perMatch, $matches->count());
 
-        // Riwayat musim (diturunkan dari tanggal pertandingan)
-        $seasons = $matches
-            ->groupBy(fn ($m) => $this->seasonStartYear($m->match_date))
-            ->map(fn ($group, $year) => (object) [
-                'start'   => (int) $year,
-                'label'   => $this->seasonLabel((int) $year),
+        $tournaments = $matches
+            ->filter(fn ($match) => $match->matchType?->type === 'tournament')
+            ->groupBy('match_type_id')
+            ->map(fn ($group) => (object) [
+                'id'      => $group->first()->matchType->id,
+                'name'    => $group->first()->matchType->tournament_name,
                 'matches' => $group->count(),
             ])
-            ->sortByDesc('start')
+            ->sortBy('name')
             ->values();
 
         $opponentOf = fn ($m) => $this->opponentOf($m);
 
         return view('reports.player', compact(
             'player', 'totals', 'chartLabels', 'chartValues',
-            'radar', 'matches', 'seasons', 'opponentOf', 'perMatch',
+            'radar', 'matches', 'tournaments', 'opponentOf', 'perMatch',
             'statisticGroups', 'statisticTotals'
         ));
     }
@@ -388,8 +415,7 @@ class ReportController extends Controller
 
     /**
      * PDF satu pemain pada satu pertandingan.
-     * Memakai template yang sama dengan PDF musim (berisi 1 pertandingan),
-     * sehingga tidak bentrok dengan reports.player_pdf (profil lengkap).
+     * Memakai template khusus pertandingan, terpisah dari PDF profil lengkap.
      */
     public function exportPlayerMatchPdf(Player $player, $matchId)
     {
@@ -425,6 +451,7 @@ class ReportController extends Controller
             ->orderBy('created_at')
             ->orderBy('id')
             ->get();
+        $vectorGroups = $this->playerVectorGroups($vectors);
         $lineupPlayer = $match->players()
             ->where('players.id', $player->id)
             ->first();
@@ -433,21 +460,70 @@ class ReportController extends Controller
 
         return Pdf::loadView('reports.player_match_pdf', compact(
             'player', 'match', 'perMatch', 'totals', 'statisticGroups',
-            'statisticTotals', 'vectors', 'opponent', 'position'
+            'statisticTotals', 'vectors', 'vectorGroups', 'opponent', 'position'
         ))->stream('Laporan_' . Str::slug($player->name) . '_Match_' . $match->id . '.pdf');
     }
 
-    /**
-     * PDF satu pemain untuk satu musim.
-     */
-    public function exportPlayerSeasonPdf(Player $player, int $season)
+    public function exportPlayerMatchCsv(Player $player, $matchId)
     {
         $this->authorizePlayerReport($player);
+        $player->loadMissing('club');
+        $match = MatchSession::findOrFail($matchId);
+        abort_unless(
+            $match->players()->where('players.id', $player->id)->exists(),
+            404
+        );
+
+        $stats = $this->playerStatsPerMatch($player->id)->get($match->id);
+        $statisticGroups = $this->playerStatisticGroups();
+        $playerName = $player->name;
+        $matchTitle = $match->title ?? 'Pertandingan';
+        $opponent = $this->opponentOf($match);
+        $matchDate = Carbon::parse($match->match_date)->format('d/m/Y H:i');
+        $headers = ['Pemain', 'Pertandingan', 'Tim', 'Lawan', 'Tanggal'];
+        $values = [
+            $player->popular_name ?: $playerName,
+            $matchTitle,
+            $player->club?->name ?? '',
+            $opponent,
+            $matchDate,
+        ];
+
+        foreach ($statisticGroups as $groupName => $metrics) {
+            foreach ($metrics as $field => $label) {
+                $headers[] = $label;
+                $values[] = (int) ($stats->{$field} ?? 0);
+            }
+        }
+
+        $values = array_map(fn ($value) => is_string($value)
+            && preg_match('/^\s*[=+\-@]/u', $value)
+                ? "'" . $value
+                : $value, $values);
+
+        return response()->streamDownload(function () use ($headers, $values) {
+            $output = fopen('php://output', 'w');
+            fwrite($output, "\xEF\xBB\xBF");
+            fputcsv($output, $headers, ';', '"', '');
+            fputcsv($output, $values, ';', '"', '');
+            fclose($output);
+        }, 'Statistik_' . Str::slug($playerName) . '_Match_' . $match->id . '.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    /**
+     * PDF performa satu pemain untuk satu turnamen.
+     */
+    public function exportPlayerTournamentPdf(Player $player, MatchType $matchType)
+    {
+        $this->authorizePlayerReport($player);
+        abort_unless($matchType->type === 'tournament', 404);
         $player->load('club');
 
         $perMatch = $this->playerStatsPerMatch($player->id);
         $matches  = $this->playerMatches($player->id)
-            ->filter(fn ($m) => $this->seasonStartYear($m->match_date) === $season)
+            ->filter(fn ($match) => (int) $match->match_type_id === $matchType->id)
             ->values();
 
         abort_if($matches->isEmpty(), 404);
@@ -468,20 +544,20 @@ class ReportController extends Controller
             'tackles'      => (int) $matches->sum(fn ($m) => $perMatch[$m->id]->total_tackles ?? 0),
         ];
 
-        $seasonLabel = $this->seasonLabel($season);
-        $reportTitle = 'LAPORAN MUSIM';
+        $tournamentName = $matchType->tournament_name;
+        $reportTitle = 'LAPORAN TURNAMEN';
 
-        // Radar hanya dari pertandingan di musim ini
+        // Radar hanya menghitung pertandingan pemain pada turnamen terpilih.
         $radar = array_intersect_key(
             $this->buildRadar($perMatch, $matches->count()),
             array_flip(['Serangan', 'Bertahan', 'Operan'])
         );
         $opponentOf = fn ($match) => $this->opponentOf($match);
 
-        return Pdf::loadView('reports.player_season_pdf', compact(
-            'player', 'matches', 'perMatch', 'totals', 'seasonLabel', 'reportTitle',
+        return Pdf::loadView('reports.player_tournament_pdf', compact(
+            'player', 'matches', 'perMatch', 'totals', 'tournamentName', 'reportTitle',
             'radar', 'statisticGroups', 'statisticTotals', 'opponentOf'
-        ))->stream('Laporan_' . Str::slug($player->name) . '_Musim_' . $season . '.pdf');
+        ))->stream('Laporan_' . Str::slug($player->name) . '_Turnamen_' . Str::slug($tournamentName) . '.pdf');
     }
 
     /**

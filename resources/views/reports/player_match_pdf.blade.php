@@ -32,11 +32,18 @@ body{font-family:Helvetica,Arial,sans-serif;font-size:10px;color:#24312b;margin:
 .panel{border:1px solid #dce7df;padding:8px;background:#fff}
 .panel-title{font-size:9px;font-weight:bold;color:#254631;margin-bottom:5px}
 .panel-subtitle{font-size:8px;color:#748078;margin-bottom:6px}
-.pitch{width:100%;height:330px;display:block;background:#eff8f0}
-.legend{font-size:7px;color:#59675e;padding-top:5px}
-.legend span{display:inline-block;margin-right:10px}
-.dot{display:inline-block;width:6px;height:6px;border-radius:3px;margin-right:3px}
-.empty{height:330px;text-align:center;color:#8a978f;padding-top:150px;background:#f7faf8}
+.vector-section{page-break-before:always}
+.vector-event + .vector-event{margin-top:16px;border-top:2px solid #dce7df;padding-top:10px}
+.event-heading{background:#176b39;color:#fff;padding:7px 9px;margin:12px 0 8px;font-size:12px;font-weight:bold}
+.event-heading span{font-size:9px;font-weight:normal;color:#e3f2e7;margin-left:5px}
+.vector-subtype{margin:0 0 16px;page-break-inside:avoid}
+.subtype-heading{border-bottom:1px solid #dce7df;padding:5px 2px;margin-bottom:5px;font-size:10px;font-weight:bold}
+.subtype-heading .count{float:right;color:#748078;font-size:8px;font-weight:normal}
+.vector-pitch{width:100%;height:300px;display:block;background:#eff8f0}
+.vector-input-table{width:100%;border-collapse:collapse;margin-top:5px}
+.vector-input-table th{background:#e8f4eb;color:#176b39;text-align:left;padding:6px;font-size:8px;text-transform:uppercase}
+.vector-input-table td{border-bottom:1px solid #e8eee9;padding:6px;font-size:8px}
+.vector-input-table tr{page-break-inside:avoid}
 .report-page{page-break-before:always}
 .page-heading{border-bottom:2px solid #159447;padding-bottom:7px;margin-bottom:10px}
 .page-heading h2{margin:0;color:#173b28;font-size:16px}
@@ -92,55 +99,89 @@ tr{page-break-inside:avoid}
     </tr>
 </table>
 
-<div class="title">Peta Vektor Pertandingan</div>
-<div class="panel">
-    <div class="panel-title">Aksi pemain pada {{ $match->title ?? 'pertandingan ini' }}</div>
-    @if($vectors->isNotEmpty())
-        @php
-            $vectorLegend = $vectors
-                ->groupBy(fn ($vector) => $vector->display_label)
-                ->map(fn ($group) => [
-                    'color' => $group->first()->display_color,
-                    'count' => $group->count(),
-                ]);
-        @endphp
-        <svg class="pitch" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 60">
-            <rect x="3" y="3" width="94" height="54" rx="1" fill="#eff8f0" stroke="#94b99d" stroke-width=".7"/>
-            <line x1="50" y1="3" x2="50" y2="57" stroke="#94b99d" stroke-width=".6"/>
-            <circle cx="50" cy="30" r="8" fill="none" stroke="#94b99d" stroke-width=".6"/>
-            <circle cx="50" cy="30" r=".7" fill="#94b99d"/>
-            <rect x="3" y="17" width="13" height="26" fill="none" stroke="#94b99d" stroke-width=".6"/>
-            <rect x="84" y="17" width="13" height="26" fill="none" stroke="#94b99d" stroke-width=".6"/>
-            <rect x="3" y="23" width="5" height="14" fill="none" stroke="#94b99d" stroke-width=".6"/>
-            <rect x="92" y="23" width="5" height="14" fill="none" stroke="#94b99d" stroke-width=".6"/>
-            @foreach($vectors as $vector)
-                @php
-                    $startX = 4 + max(0, min(100, (float) $vector->start_x)) * .92;
-                    $startY = 4 + max(0, min(100, (float) $vector->start_y)) * .52;
-                    $endX = 4 + max(0, min(100, (float) $vector->end_x)) * .92;
-                    $endY = 4 + max(0, min(100, (float) $vector->end_y)) * .52;
-                    $color = $vector->display_color;
-                    $angle = atan2($endY - $startY, $endX - $startX);
-                    $baseX = $endX - 2.1 * cos($angle);
-                    $baseY = $endY - 2.1 * sin($angle);
-                    $leftX = $baseX + .9 * sin($angle);
-                    $leftY = $baseY - .9 * cos($angle);
-                    $rightX = $baseX - .9 * sin($angle);
-                    $rightY = $baseY + .9 * cos($angle);
-                @endphp
-                <line x1="{{ $startX }}" y1="{{ $startY }}" x2="{{ $baseX }}" y2="{{ $baseY }}" stroke="{{ $color }}" stroke-width=".65" opacity=".8"/>
-                <polygon points="{{ $endX }},{{ $endY }} {{ $leftX }},{{ $leftY }} {{ $rightX }},{{ $rightY }}" fill="{{ $color }}"/>
-                <circle cx="{{ $startX }}" cy="{{ $startY }}" r=".75" fill="{{ $color }}"/>
-            @endforeach
-        </svg>
-        <div class="legend">
-            @foreach($vectorLegend as $label => $item)
-                <span><i class="dot" style="background:{{ $item['color'] }}"></i>{{ $label }} ({{ $item['count'] }})</span>
+<div class="vector-section">
+    <div class="title">Peta Vektor Pemain · Dikelompokkan per Event dan Subtype</div>
+    @foreach($vectorGroups as $eventType => $eventGroup)
+        <div class="vector-event">
+            <div class="event-heading">
+                {{ $loop->iteration }}. {{ ucfirst(strtolower($eventType)) }}
+                <span>{{ $eventGroup['label'] }}</span>
+            </div>
+            @foreach($eventGroup['subtypes'] as $group)
+                <div class="vector-subtype">
+                    <div class="subtype-heading">
+                        <span style="color:{{ $group['color'] }}">{{ $group['label'] }}</span>
+                        <span class="count">{{ $group['count'] }} aksi</span>
+                    </div>
+                    @php
+                        $mapWidth = 900;
+                        $mapHeight = 540;
+                        $mapMargin = 24;
+                        $mapFormat = fn ($number) => number_format((float) $number, 2, '.', '');
+                        $mapSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="'.$mapWidth.'" height="'.$mapHeight.'" viewBox="0 0 '.$mapWidth.' '.$mapHeight.'">';
+                        $mapSvg .= '<rect width="'.$mapWidth.'" height="'.$mapHeight.'" fill="#eff8f0"/>';
+                        $mapSvg .= '<rect x="'.$mapMargin.'" y="'.$mapMargin.'" width="'.($mapWidth - 2 * $mapMargin).'" height="'.($mapHeight - 2 * $mapMargin).'" fill="none" stroke="#94b99d" stroke-width="3"/>';
+                        $mapSvg .= '<line x1="'.($mapWidth / 2).'" y1="'.$mapMargin.'" x2="'.($mapWidth / 2).'" y2="'.($mapHeight - $mapMargin).'" stroke="#94b99d" stroke-width="3"/>';
+                        $mapSvg .= '<circle cx="'.($mapWidth / 2).'" cy="'.($mapHeight / 2).'" r="72" fill="none" stroke="#94b99d" stroke-width="3"/>';
+                        $mapSvg .= '<circle cx="'.($mapWidth / 2).'" cy="'.($mapHeight / 2).'" r="4" fill="#94b99d"/>';
+                        $mapSvg .= '<rect x="'.$mapMargin.'" y="'.($mapHeight * .28).'" width="'.($mapWidth * .14).'" height="'.($mapHeight * .44).'" fill="none" stroke="#94b99d" stroke-width="3"/>';
+                        $mapSvg .= '<rect x="'.($mapWidth - $mapMargin - $mapWidth * .14).'" y="'.($mapHeight * .28).'" width="'.($mapWidth * .14).'" height="'.($mapHeight * .44).'" fill="none" stroke="#94b99d" stroke-width="3"/>';
+                        $mapSvg .= '<rect x="'.$mapMargin.'" y="'.($mapHeight * .39).'" width="'.($mapWidth * .055).'" height="'.($mapHeight * .22).'" fill="none" stroke="#94b99d" stroke-width="3"/>';
+                        $mapSvg .= '<rect x="'.($mapWidth - $mapMargin - $mapWidth * .055).'" y="'.($mapHeight * .39).'" width="'.($mapWidth * .055).'" height="'.($mapHeight * .22).'" fill="none" stroke="#94b99d" stroke-width="3"/>';
+                        foreach ($group['vectors'] as $vector) {
+                            $startX = $mapMargin + max(0, min(100, (float) $vector->start_x)) / 100 * ($mapWidth - 2 * $mapMargin);
+                            $startY = $mapMargin + max(0, min(100, (float) $vector->start_y)) / 100 * ($mapHeight - 2 * $mapMargin);
+                            $endX = $mapMargin + max(0, min(100, (float) $vector->end_x)) / 100 * ($mapWidth - 2 * $mapMargin);
+                            $endY = $mapMargin + max(0, min(100, (float) $vector->end_y)) / 100 * ($mapHeight - 2 * $mapMargin);
+                            $angle = atan2($endY - $startY, $endX - $startX);
+                            $baseX = $endX - 18 * cos($angle);
+                            $baseY = $endY - 18 * sin($angle);
+                            $leftX = $baseX + 8 * sin($angle);
+                            $leftY = $baseY - 8 * cos($angle);
+                            $rightX = $baseX - 8 * sin($angle);
+                            $rightY = $baseY + 8 * cos($angle);
+                            $startX = $mapFormat($startX);
+                            $startY = $mapFormat($startY);
+                            $endX = $mapFormat($endX);
+                            $endY = $mapFormat($endY);
+                            $baseX = $mapFormat($baseX);
+                            $baseY = $mapFormat($baseY);
+                            $leftX = $mapFormat($leftX);
+                            $leftY = $mapFormat($leftY);
+                            $rightX = $mapFormat($rightX);
+                            $rightY = $mapFormat($rightY);
+                            $mapSvg .= '<line x1="'.$startX.'" y1="'.$startY.'" x2="'.$baseX.'" y2="'.$baseY.'" stroke="'.$group['color'].'" stroke-width="5" stroke-linecap="round" opacity=".9"/>';
+                            $mapSvg .= '<polygon points="'.$endX.','.$endY.' '.$leftX.','.$leftY.' '.$rightX.','.$rightY.'" fill="'.$group['color'].'"/>';
+                            $mapSvg .= '<circle cx="'.$startX.'" cy="'.$startY.'" r="7" fill="'.$group['color'].'"/>';
+                        }
+                        $mapSvg .= '</svg>';
+                        $mapImage = 'data:image/svg+xml;base64,'.base64_encode($mapSvg);
+                    @endphp
+                    <img class="vector-pitch" src="{{ $mapImage }}" alt="Peta vektor {{ $eventType }} {{ $group['label'] }}">
+                    <table class="vector-input-table">
+                        <thead>
+                            <tr>
+                                <th>Menit / Waktu</th>
+                                <th>Titik Awal (X, Y)</th>
+                                <th>Titik Akhir (X, Y)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($group['vectors'] as $vector)
+                                <tr>
+                                    <td>{{ $vector->match_minute !== null ? $vector->match_minute . ' menit' : ($vector->input_time ? \Carbon\Carbon::parse($vector->input_time)->format('H:i:s') : '-') }}</td>
+                                    <td>{{ number_format($vector->start_x, 1) }}, {{ number_format($vector->start_y, 1) }}</td>
+                                    <td>{{ number_format($vector->end_x, 1) }}, {{ number_format($vector->end_y, 1) }}</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="3">Belum ada input untuk subtype ini.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
             @endforeach
         </div>
-    @else
-        <div class="empty">Belum ada data vektor untuk pemain pada pertandingan ini.</div>
-    @endif
+    @endforeach
 </div>
 
 <div class="report-page">

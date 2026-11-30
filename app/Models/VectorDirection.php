@@ -13,13 +13,12 @@ class VectorDirection extends Model
         ],
         'PASS' => [
             'SUCCESS' => '#22c55e',
-            'KEY_PASS' => '#eab308',
-            'UNSUCCESSFUL' => '#fb7185',
+            'UNSUCCESS' => '#ef4444',
+            'ASSIST' => '#3b82f6',
         ],
         'CROSS' => [
             'SUCCESS' => '#a855f7',
-            'ASSIST' => '#06b6d4',
-            'UNSUCCESSFUL' => '#f97316',
+            'UNSUCCESS' => '#9a3412',
         ],
     ];
 
@@ -35,6 +34,11 @@ class VectorDirection extends Model
     {
         $action = strtoupper($this->action_type ?? '');
         $subtype = strtoupper($this->subtype ?? '');
+        if ($subtype === 'UNSUCCESSFUL') {
+            $subtype = 'UNSUCCESS';
+        } elseif ($action === 'PASS' && $subtype === 'KEY_PASS') {
+            $subtype = 'SUCCESS';
+        }
 
         return self::SUBTYPE_COLORS[$action][$subtype]
             ?? (array_values(self::SUBTYPE_COLORS[$action] ?? ['#64748b'])[0]);

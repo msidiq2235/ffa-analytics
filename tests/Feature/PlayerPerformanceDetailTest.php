@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Club;
 use App\Models\MatchSession;
+use App\Models\MatchType;
 use App\Models\Player;
 use App\Models\Statistic;
 use App\Models\User;
@@ -81,6 +82,8 @@ class PlayerPerformanceDetailTest extends TestCase
         $this->get(route('reports.player.match.show', [$player->id, $latestMatch->id]))
             ->assertOk()
             ->assertSee('Latest Match')
+            ->assertSee(route('reports.player.match.pdf', [$player->id, $latestMatch->id]), false)
+            ->assertSee(route('reports.player.match.csv', [$player->id, $latestMatch->id]), false)
             ->assertSee('Statistik Live Analytics')
             ->assertSee('Goals conceded')
             ->assertSee('Peta Vektor Pemain')
@@ -94,6 +97,8 @@ class PlayerPerformanceDetailTest extends TestCase
             ->assertNotFound();
         $this->get(route('reports.player.match.pdf', [$player->id, $notPlayedMatch->id]))
             ->assertNotFound();
+        $this->get(route('reports.player.match.csv', [$player->id, $notPlayedMatch->id]))
+            ->assertNotFound();
 
         $matchPdf = $this->actingAs($analyst)
             ->get(route('reports.player.match.pdf', [$player->id, $latestMatch->id]));
@@ -101,17 +106,34 @@ class PlayerPerformanceDetailTest extends TestCase
             ->assertHeader('content-type', 'application/pdf');
         $this->assertStringStartsWith('%PDF', $matchPdf->getContent());
 
+        $matchCsv = $this->get(route('reports.player.match.csv', [$player->id, $latestMatch->id]));
+        $matchCsv->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+        $csvContent = $matchCsv->streamedContent();
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $csvContent);
+        $csvContent = substr($csvContent, 3);
+        $csvLines = array_values(array_filter(
+            preg_split('/\r\n|\n|\r/', $csvContent),
+            fn ($line) => trim($line) !== ''
+        ));
+        $csvRows = array_map(
+            fn ($line) => str_getcsv($line, ';', '"', ''),
+            $csvLines
+        );
+        $this->assertCount(2, $csvRows);
+        $this->assertSame(count($csvRows[0]), count($csvRows[1]));
+        $this->assertSame(['Pemain', 'Pertandingan', 'Tim', 'Lawan', 'Tanggal'], array_slice($csvRows[0], 0, 5));
+        $this->assertSame('Performer', $csvRows[1][0]);
+        $this->assertSame('Latest Match', $csvRows[1][1]);
+        $this->assertSame('Performance FC', $csvRows[1][2]);
+        $goalColumn = array_search('Gol', $csvRows[0], true);
+        $this->assertNotFalse($goalColumn);
+        $this->assertSame('2', $csvRows[1][$goalColumn]);
+
         $profilePdf = $this->get(route('reports.player.pdf', $player->id));
         $profilePdf->assertOk()
             ->assertHeader('content-type', 'application/pdf');
         $this->assertStringStartsWith('%PDF', $profilePdf->getContent());
-
-        $latestDate = $latestMatch->match_date;
-        $season = $latestDate->month >= 7 ? $latestDate->year : $latestDate->year - 1;
-        $seasonPdf = $this->get(route('reports.player.season.pdf', [$player->id, $season]));
-        $seasonPdf->assertOk()
-            ->assertHeader('content-type', 'application/pdf');
-        $this->assertStringStartsWith('%PDF', $seasonPdf->getContent());
 
         $teamMatchPdf = $this->get(route('reports.match.pdf', $latestMatch->id));
         $teamMatchPdf->assertOk()
@@ -131,6 +153,64 @@ class PlayerPerformanceDetailTest extends TestCase
         $this->get(route('reports.match.show', $latestMatch->id))
             ->assertOk()
             ->assertSee('Statistik Pemain');
+    }
+
+    public function test_player_tournament_report_includes_only_matches_assigned_to_that_tournament(): void
+    {
+        $analyst = User::create([
+            'name' => 'Tournament Analyst',
+            'email' => 'tournament-analyst@example.com',
+            'password' => 'password',
+            'role' => 'Analis',
+            'status' => 'Aktif',
+        ]);
+        $club = Club::create(['name' => 'Tournament FC']);
+        $player = Player::create([
+            'club_id' => $club->id,
+            'name' => 'Tournament Player',
+            'status' => 'Aktif',
+            'position' => 'CM',
+        ]);
+        $cup = MatchType::create([
+            'type' => 'tournament',
+            'tournament_name' => 'Piala Kota',
+        ]);
+        $league = MatchType::create([
+            'type' => 'tournament',
+            'tournament_name' => 'Liga Regional',
+        ]);
+        $friendly = MatchType::create(['type' => 'friendly']);
+
+        foreach ([
+            ['Piala Match 1', $cup],
+            ['Piala Match 2', $cup],
+            ['Liga Match', $league],
+            ['Friendly Match', $friendly],
+        ] as [$title, $matchType]) {
+            $match = $this->createMatch($analyst, $title, now());
+            $match->update(['match_type_id' => $matchType->id]);
+            $match->players()->attach($player->id, ['position' => 'CM']);
+        }
+
+        $scheduledOnly = $this->createMatch($analyst, 'Piala Not Played', now());
+        $scheduledOnly->update(['match_type_id' => $cup->id]);
+
+        $this->actingAs($analyst)
+            ->get(route('reports.player.show', $player))
+            ->assertOk()
+            ->assertSee('Laporan Per Turnamen')
+            ->assertSee('Piala Kota')
+            ->assertSee('2 pertandingan pemain')
+            ->assertSee('Liga Regional')
+            ->assertDontSee('Piala Not Played');
+
+        $tournamentPdf = $this->get(route('reports.player.tournament.pdf', [$player->id, $cup->id]));
+        $tournamentPdf->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF', $tournamentPdf->getContent());
+
+        $this->get(route('reports.player.tournament.pdf', [$player->id, $friendly->id]))
+            ->assertNotFound();
     }
 
     public function test_vector_subtypes_are_saved_and_validated_for_each_event_type(): void

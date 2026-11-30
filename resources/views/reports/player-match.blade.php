@@ -39,6 +39,14 @@
                     <i data-lucide="arrow-left" class="h-4 w-4"></i>
                     Profil Performa
                 </a>
+                <a href="{{ route('reports.player.match.pdf', [$player->id, $match->id]) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-[12px] font-bold text-[#1e3a8a] shadow-sm transition hover:bg-blue-50">
+                    <i data-lucide="file-down" class="h-4 w-4"></i>
+                    Unduh PDF
+                </a>
+                <a href="{{ route('reports.player.match.csv', [$player->id, $match->id]) }}" class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-[12px] font-bold text-white transition hover:bg-white/20">
+                    <i data-lucide="sheet" class="h-4 w-4"></i>
+                    Unduh Excel/CSV
+                </a>
                 @if(auth()->user()->role !== 'Pemain')
                     <a href="{{ route('reports.match.show', $match->id) }}" class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-[12px] font-bold text-[#1e3a8a] shadow-sm transition hover:bg-blue-50">
                         <i data-lucide="users-round" class="h-4 w-4"></i>

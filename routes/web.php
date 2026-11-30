@@ -74,9 +74,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/reports/players/{player}/matches/{match}', [ReportController::class, 'showPlayerMatchReport'])
         ->name('reports.player.match.show');
     Route::get('/reports/players/{player}/matches/{matchId}/pdf', [ReportController::class, 'exportPlayerMatchPdf'])->name('reports.player.match.pdf');
-    Route::get('/reports/players/{player}/seasons/{season}/pdf', [ReportController::class, 'exportPlayerSeasonPdf'])
-        ->where('season', '[0-9]{4}')
-        ->name('reports.player.season.pdf');
+    Route::get('/reports/players/{player}/matches/{matchId}/csv', [ReportController::class, 'exportPlayerMatchCsv'])->name('reports.player.match.csv');
+    Route::get('/reports/players/{player}/tournaments/{matchType}/pdf', [ReportController::class, 'exportPlayerTournamentPdf'])
+        ->whereNumber('matchType')
+        ->name('reports.player.tournament.pdf');
     
 
     // Modul Performa (daftar pemain saja, detail dialihkan ke Export Laporan)

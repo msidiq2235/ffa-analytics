@@ -143,20 +143,20 @@
         </div>
     </div>
 
-    <!-- Riwayat Musim -->
+    <!-- Riwayat Turnamen -->
     <div class="bg-white rounded-[20px] border border-slate-200 shadow-[0_2px_10px_rgb(0,0,0,0.02)] p-6">
         <h3 class="text-[13px] font-bold text-[#1e293b] mb-4 flex items-center gap-2">
-            <i data-lucide="calendar-range" class="w-4 h-4 text-slate-400"></i>
-            Riwayat Musim
+            <i data-lucide="trophy" class="w-4 h-4 text-slate-400"></i>
+            Riwayat Turnamen
         </h3>
         <div class="divide-y divide-slate-100">
-            @forelse($seasons as $season)
+            @forelse($tournaments as $tournament)
                 <div class="flex items-center justify-between py-3">
                     <div>
-                        <h4 class="text-[13px] font-bold text-[#1e293b]">Musim {{ $season->label }}</h4>
-                        <p class="text-[11px] font-medium text-slate-400">{{ $season->matches }} pertandingan</p>
+                        <h4 class="text-[13px] font-bold text-[#1e293b]">{{ $tournament->name }}</h4>
+                        <p class="text-[11px] font-medium text-slate-400">{{ $tournament->matches }} pertandingan pemain</p>
                     </div>
-                    <a href="{{ route('reports.player.season.pdf', [$player->id, $season->start]) }}"
+                    <a href="{{ route('reports.player.tournament.pdf', [$player->id, $tournament->id]) }}"
                        target="_blank" rel="noopener"
                        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white border border-[#4062D6] hover:bg-blue-50 text-[#4062D6] text-[11px] font-bold rounded-full transition-colors shadow-sm">
                         <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
@@ -166,7 +166,7 @@
             @empty
                 <div class="py-8 text-center text-slate-400 text-[13px] bg-slate-50/50 rounded-xl border border-dashed border-slate-200 flex flex-col items-center gap-2">
                     <i data-lucide="calendar-x" class="w-8 h-8 text-slate-300"></i>
-                    Belum ada riwayat musim.
+                    Belum ada riwayat turnamen.
                 </div>
             @endforelse
         </div>

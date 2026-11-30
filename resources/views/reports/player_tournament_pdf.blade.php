@@ -67,7 +67,7 @@ tr{page-break-inside:avoid}
     <tr>
         <td style="width:38px"><div class="brand-mark">FFA</div></td>
         <td class="brand-name">FFA ANALYTICS<span>PLAYER PERFORMANCE REPORT</span></td>
-        <td class="report-tag">{{ $reportTitle }}<span>Musim {{ $seasonLabel }}</span></td>
+        <td class="report-tag">{{ $reportTitle }}<span>{{ $tournamentName }}</span></td>
     </tr>
 </table>
 
@@ -137,12 +137,12 @@ tr{page-break-inside:avoid}
     }
 @endphp
 
-<div class="title">Profil Performa Musim</div>
+<div class="title">Profil Performa Turnamen</div>
 <div class="panel">
     <div class="panel-title">Ringkasan statistik seluruh pertandingan</div>
-    <div class="panel-subtitle">Grafik merangkum performa pemain selama musim {{ $seasonLabel }}.</div>
+    <div class="panel-subtitle">Grafik merangkum performa pemain pada turnamen {{ $tournamentName }}.</div>
     @if($radarImg)
-        <img class="chart-img" src="{{ $radarImg }}" alt="Profil performa musim">
+        <img class="chart-img" src="{{ $radarImg }}" alt="Profil performa turnamen">
     @else
         <div class="empty">Belum ada data statistik.</div>
     @endif
@@ -151,7 +151,7 @@ tr{page-break-inside:avoid}
 <div class="report-page">
     <div class="page-heading">
         <h2>Rincian Statistik Pemain</h2>
-        <p>{{ $player->popular_name ?: $player->name }} &nbsp;|&nbsp; {{ $reportTitle }} — Musim {{ $seasonLabel }}</p>
+        <p>{{ $player->popular_name ?: $player->name }} &nbsp;|&nbsp; {{ $reportTitle }} — {{ $tournamentName }}</p>
     </div>
     <table class="cards">
         <tr>
