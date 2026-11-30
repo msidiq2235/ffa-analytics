@@ -8,7 +8,7 @@ class MatchSession extends Model
 {
     protected $table = 'matches';
 
-    protected $fillable = ['title', 'match_date', 'venue', 'opponent', 'formation', 'status', 'created_by'];
+    protected $fillable = ['title', 'match_type_id', 'match_date', 'venue', 'opponent', 'formation', 'status', 'created_by'];
 
     // Tambahkan casts ini agar jam dan menit tidak berubah menjadi 00:00
     protected $casts = [
@@ -18,6 +18,11 @@ class MatchSession extends Model
     public function creator()
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function matchType()
+    {
+        return $this->belongsTo(MatchType::class);
     }
 
     public function players()

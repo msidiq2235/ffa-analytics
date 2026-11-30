@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\MatchSession;
+use App\Models\MatchType;
 use App\Models\Club;
 use App\Models\Player;
 use Illuminate\Http\Request;
@@ -28,6 +29,7 @@ class MatchController extends Controller
         }
 
         $matches = $matchesQuery
+            ->with('matchType')
             ->orderByRaw("CASE WHEN status = 'Live' THEN 0 WHEN match_date >= ? THEN 1 ELSE 2 END", [$now])
             ->orderByRaw("CASE WHEN match_date >= ? THEN match_date END ASC", [$now])
             ->orderByRaw("CASE WHEN match_date < ? THEN match_date END DESC", [$now])
@@ -41,14 +43,16 @@ class MatchController extends Controller
     public function create()
     {
         $clubs = Club::orderBy('name', 'asc')->get();
+        $matchTypes = MatchType::orderBy('type')->orderBy('tournament_name')->get();
 
-        return view('matches.create', compact('clubs'));
+        return view('matches.create', compact('clubs', 'matchTypes'));
     }
 
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'title'      => 'required|string|max:255',
+            'match_type_id' => 'required|integer|exists:match_types,id',
             'match_date' => 'required|date',
             'venue'      => 'nullable|string|max:255',
             'opponent'   => 'nullable|string|max:255',
@@ -61,6 +65,7 @@ class MatchController extends Controller
 
         MatchSession::create([
             'title'      => $request->title,
+            'match_type_id' => $validated['match_type_id'],
             'match_date' => $formattedDate,
             'venue'      => $request->venue,
             'opponent'   => $request->opponent,
@@ -341,14 +346,16 @@ class MatchController extends Controller
     {
         $match = MatchSession::findOrFail($id);
         $clubs = Club::orderBy('name', 'asc')->get();
+        $matchTypes = MatchType::orderBy('type')->orderBy('tournament_name')->get();
 
-        return view('matches.edit', compact('match', 'clubs'));
+        return view('matches.edit', compact('match', 'clubs', 'matchTypes'));
     }
 
     public function update(Request $request, $id)
     {
-        $request->validate([
+        $validated = $request->validate([
             'title'      => 'required|string|max:255',
+            'match_type_id' => 'required|integer|exists:match_types,id',
             'opponent'   => 'nullable|string|max:255',
             'venue'      => 'nullable|string|max:255',
             'match_date' => 'required|date',
@@ -366,6 +373,7 @@ class MatchController extends Controller
 
         $match->update([
             'title'      => $request->title,
+            'match_type_id' => $validated['match_type_id'],
             'opponent'   => $request->opponent,
             'venue'      => $request->venue,
             'match_date' => $formattedDate,

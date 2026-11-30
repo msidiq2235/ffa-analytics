@@ -68,6 +68,11 @@
                         <td class="py-4 px-4">
                             <p class="text-[13px] font-bold text-[#1e293b]">{{ $match->title ?? 'Nama Tim' }}</p>
                             <p class="text-[11px] font-medium text-slate-500 mt-0.5">vs {{ $match->opponent ?? '-' }}</p>
+                            @if($match->matchType)
+                                <span class="mt-1 inline-flex rounded-md bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">{{ $match->matchType->display_name }}</span>
+                            @else
+                                <span class="mt-1 inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">Jenis belum dipilih</span>
+                            @endif
                         </td>
                         <td class="py-4 px-4">
                             <div class="flex items-center gap-1.5 text-slate-500">
@@ -156,6 +161,11 @@
             <div class="mb-5 flex-1">
                 <h3 class="text-xl font-bold text-[#1e293b] mb-1">{{ $match->title ?? 'Nama Tim' }}</h3>
                 <p class="text-[13px] text-slate-500 font-medium">vs {{ $match->opponent }}</p>
+                @if($match->matchType)
+                    <span class="mt-2 inline-flex rounded-md bg-blue-50 px-2.5 py-1 text-[10px] font-bold text-blue-700">{{ $match->matchType->display_name }}</span>
+                @else
+                    <span class="mt-2 inline-flex rounded-md bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-500">Jenis belum dipilih</span>
+                @endif
             </div>
             
             <div class="space-y-3 mb-6">

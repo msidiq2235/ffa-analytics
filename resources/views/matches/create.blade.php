@@ -40,6 +40,30 @@
                     <p class="text-[11px] text-slate-400 mt-1.5">Ketik untuk mencari, lalu pilih tim dari daftar.</p>
                     @error('title')<p class="text-[11px] text-rose-500 mt-1">{{ $message }}</p>@enderror
                 </div>
+
+                <div>
+                    <label for="match_type_id" class="block text-[12px] font-bold text-slate-700 mb-2 flex items-center gap-1.5">
+                        <i data-lucide="trophy" class="w-3.5 h-3.5 text-[#4062D6]"></i>
+                        <span>Jenis Pertandingan</span>
+                    </label>
+                    <div class="relative">
+                        <select id="match_type_id" name="match_type_id" required class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-[13px] text-slate-700 appearance-none focus:outline-none focus:border-[#4062D6] focus:ring-1 focus:ring-[#4062D6] transition-all shadow-sm cursor-pointer">
+                            <option value="">Pilih Jenis Pertandingan</option>
+                            @foreach($matchTypes as $matchType)
+                                <option value="{{ $matchType->id }}" {{ old('match_type_id') == $matchType->id ? 'selected' : '' }}>
+                                    {{ $matchType->display_name }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <div class="absolute inset-y-0 right-4 flex items-center pointer-events-none text-slate-400">
+                            <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    @error('match_type_id')<p class="text-[11px] text-rose-500 mt-1">{{ $message }}</p>@enderror
+                    @if($matchTypes->isEmpty())
+                        <p class="mt-1.5 text-[11px] text-amber-600">Tambahkan jenis pertandingan terlebih dahulu.</p>
+                    @endif
+                </div>
                 
                 <div>
                     <label for="opponent" class="block text-[12px] font-bold text-slate-700 mb-2 flex items-center gap-1.5">
