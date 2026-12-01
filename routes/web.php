@@ -90,6 +90,7 @@ Route::middleware('auth')->group(function () {
     // Rute kustom untuk bulk-destroy harus diletakkan SEBELUM resource route 'users' 
     // agar Laravel tidak menganggap kata 'bulk-destroy' sebagai parameter ID ({user}).
     Route::post('users/bulk-destroy', [UserController::class, 'bulkDestroy'])->name('users.bulk-destroy');
+    Route::post('players/import', [PlayerController::class, 'import'])->name('players.import');
     
     Route::resource('users', UserController::class);
     Route::resource('players', PlayerController::class);

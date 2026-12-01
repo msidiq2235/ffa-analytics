@@ -30,6 +30,23 @@
     $quickErrors = old('_quick') && $errors->any();
 @endphp
 
+@if(session('success'))
+    <div class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-[13px] font-medium text-emerald-700" role="status">
+        {{ session('success') }}
+    </div>
+@endif
+
+@if($errors->any() && !$quickErrors)
+    <div class="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-[13px] text-rose-700" role="alert">
+        <p class="font-bold mb-1">Impor gagal. Periksa file Excel:</p>
+        <ul class="list-disc list-inside space-y-0.5">
+            @foreach($errors->all() as $error)
+                <li>{{ $error }}</li>
+            @endforeach
+        </ul>
+    </div>
+@endif
+
 <div class="space-y-6">
     <!-- Filter & Action Card -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-[0_2px_10px_rgb(0,0,0,0.02)] p-6">
@@ -98,10 +115,10 @@
                     {!! $icon('plus', 'w-3.5 h-3.5') !!}
                     Tambah Pemain
                 </a>
-                <a href="#" class="px-4 py-2 bg-[#4062D6] hover:bg-[#3251b5] text-white rounded-xl text-[12px] font-bold flex items-center gap-1.5 transition-colors shadow-sm active:scale-95">
+                <button type="button" onclick="openModal('import-player-modal')" class="px-4 py-2 bg-[#4062D6] hover:bg-[#3251b5] text-white rounded-xl text-[12px] font-bold flex items-center gap-1.5 transition-colors shadow-sm active:scale-95">
                     {!! $icon('upload', 'w-3.5 h-3.5') !!}
                     Impor Pemain
-                </a>
+                </button>
             </div>
         </form>
     </div>
@@ -222,6 +239,35 @@
 </div>
 
 <!-- ================= POP-UP ================= -->
+
+<!-- Pop-up: Impor pemain dari Excel -->
+<div id="import-player-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="import-player-title">
+    <div class="absolute inset-0 bg-slate-900/50" data-close-modal></div>
+    <div class="relative w-full max-w-2xl bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+        <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+            <h3 id="import-player-title" class="text-[14px] font-bold text-[#1e293b]">Impor Pemain dari Excel</h3>
+            <button type="button" data-close-modal aria-label="Tutup" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-400 flex items-center justify-center">{!! $icon('x', 'w-4 h-4') !!}</button>
+        </div>
+        <form action="{{ route('players.import') }}" method="POST" enctype="multipart/form-data" class="p-6 space-y-4">
+            @csrf
+            <div class="rounded-xl border border-blue-100 bg-blue-50/60 p-4 text-[12px] text-slate-700 space-y-2">
+                <p class="font-bold text-[#1e293b]">Siapkan file .xlsx pada sheet pertama. Baris pertama berisi judul kolom, lalu satu pemain per baris.</p>
+                <p><span class="font-bold">Wajib:</span> <code>name</code>, <code>position</code>, <code>club</code>. Nama tim harus sama dengan nama tim yang sudah terdaftar.</p>
+                <p><span class="font-bold">Opsional:</span> <code>jersey_number</code>, <code>popular_name</code>, <code>second_club</code>, <code>parent_name</code>, <code>birth_place</code>, <code>birth_date</code>, <code>nik</code>, <code>age_group</code>, <code>gender</code>, <code>country</code>, <code>dominant_foot</code>, <code>height_cm</code>, <code>weight_kg</code>, <code>address</code>, <code>province</code>, <code>phone</code>, <code>email</code>, <code>status</code>.</p>
+                <p>Posisi: <code>ST</code>, <code>GK</code>, <code>CM</code>, <code>CB</code>, <code>LW</code>, <code>RW</code>, <code>RB</code>, <code>LB</code>, <code>DM</code>, atau <code>AM</code>. Format tanggal lahir: <code>YYYY-MM-DD</code>. Status yang diterima: Aktif, Tidak Aktif, Cedera, atau Nonaktif (default: Aktif).</p>
+                <p>Maksimal 1.000 pemain per file dan ukuran file 5 MB. Jika ada data tidak valid, seluruh impor dibatalkan.</p>
+            </div>
+            <div>
+                <label for="player-import-file" class="block text-[12px] font-bold text-slate-700 mb-1.5">File Excel (.xlsx)</label>
+                <input id="player-import-file" type="file" name="file" accept=".xlsx" required class="block w-full text-[13px] text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-[#4062D6] hover:file:bg-blue-100">
+            </div>
+            <div class="flex items-center justify-end gap-3 pt-1">
+                <button type="button" data-close-modal class="px-5 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-[13px] font-bold rounded-xl transition-colors shadow-sm">Batal</button>
+                <button type="submit" class="px-5 py-2.5 bg-[#4062D6] hover:bg-[#3251b5] text-white text-[13px] font-bold rounded-xl transition-colors shadow-sm active:scale-95">{!! $icon('upload', 'w-4 h-4 inline-block mr-1') !!} Impor</button>
+            </div>
+        </form>
+    </div>
+</div>
 
 <!-- Pop-up: Tambah Cepat Pemain (shortcut di daftar squad) -->
 <div id="quick-add-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="quick-add-title">
@@ -358,7 +404,7 @@
     };
 
     function closeAll() {
-        document.querySelectorAll('#quick-add-modal, #delete-modal, #lineup-modal').forEach(m => m.classList.add('hidden'));
+        document.querySelectorAll('#import-player-modal, #quick-add-modal, #delete-modal, #lineup-modal').forEach(m => m.classList.add('hidden'));
         document.body.classList.remove('overflow-hidden');
         if (lastFocused && lastFocused.focus) lastFocused.focus();
     }
@@ -444,6 +490,9 @@
     // Buka kembali pop-up Tambah Cepat jika validasi gagal
     @if($quickErrors)
     openModal('quick-add-modal');
+    @endif
+    @if($errors->has('file'))
+    openModal('import-player-modal');
     @endif
 })();
 </script>

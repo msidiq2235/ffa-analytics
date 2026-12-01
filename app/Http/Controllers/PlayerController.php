@@ -6,6 +6,12 @@ use App\Models\Player;
 use App\Models\Club;
 use App\Models\MatchSession;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 
 class PlayerController extends Controller
 {
@@ -139,6 +145,184 @@ class PlayerController extends Controller
         }
 
         return redirect()->route('players.index')->with('success', 'Data pemain berhasil ditambahkan!');
+    }
+
+    public function import(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|file|extensions:xlsx|max:5120',
+        ], [
+            'file.extensions' => 'File harus berformat .xlsx.',
+            'file.max' => 'Ukuran file maksimal 5 MB.',
+        ]);
+
+        try {
+            $spreadsheet = IOFactory::load($request->file('file')->getRealPath());
+        } catch (\PhpOffice\PhpSpreadsheet\Reader\Exception|\PhpOffice\PhpSpreadsheet\Exception $exception) {
+            report($exception);
+            throw ValidationException::withMessages([
+                'file' => 'File Excel tidak dapat dibaca. Pastikan file .xlsx tidak rusak.',
+            ]);
+        }
+
+        $sheet = $spreadsheet->getSheet(0);
+        $lastRow = $sheet->getHighestDataRow();
+        $lastColumn = Coordinate::columnIndexFromString($sheet->getHighestDataColumn());
+
+        if ($lastRow > 1001 || $lastColumn > 25) {
+            throw ValidationException::withMessages([
+                'file' => 'File maksimal berisi 1.000 baris data dan 25 kolom.',
+            ]);
+        }
+
+        $supportedColumns = [
+            'name', 'position', 'club', 'jersey_number', 'popular_name', 'second_club',
+            'parent_name', 'birth_place', 'birth_date', 'nik', 'age_group', 'gender',
+            'country', 'dominant_foot', 'height_cm', 'weight_kg', 'address', 'province',
+            'phone', 'email', 'status',
+        ];
+        $headers = [];
+        $headerErrors = [];
+
+        for ($column = 1; $column <= $lastColumn; $column++) {
+            $header = mb_strtolower(trim((string) $sheet->getCell([$column, 1])->getValue()));
+            if ($header === '') {
+                continue;
+            }
+
+            if (!in_array($header, $supportedColumns, true)) {
+                $headerErrors[] = "Kolom \"{$header}\" tidak dikenal.";
+                continue;
+            }
+
+            if (in_array($header, $headers, true)) {
+                $headerErrors[] = "Kolom \"{$header}\" muncul lebih dari sekali.";
+                continue;
+            }
+
+            $headers[$column] = $header;
+        }
+
+        foreach (['name', 'position', 'club'] as $requiredHeader) {
+            if (!in_array($requiredHeader, $headers, true)) {
+                $headerErrors[] = "Kolom wajib \"{$requiredHeader}\" tidak ditemukan.";
+            }
+        }
+
+        if ($headerErrors !== []) {
+            throw ValidationException::withMessages(['file' => $headerErrors]);
+        }
+
+        $clubsByName = Club::all()->groupBy(fn (Club $club) => mb_strtolower(trim($club->name)));
+        $rows = [];
+        $rowErrors = [];
+
+        for ($rowNumber = 2; $rowNumber <= $lastRow; $rowNumber++) {
+            $row = [];
+
+            foreach ($headers as $column => $header) {
+                $cell = $sheet->getCell([$column, $rowNumber]);
+                $value = $cell->getValue();
+
+                if ($header === 'birth_date' && $value !== null && $value !== '') {
+                    if (ExcelDate::isDateTime($cell)) {
+                        $value = ExcelDate::excelToDateTimeObject($value)->format('Y-m-d');
+                    } else {
+                        $value = trim((string) $value);
+                    }
+                } elseif (is_string($value)) {
+                    $value = trim($value);
+                }
+
+                $row[$header] = $value === '' ? null : $value;
+            }
+
+            if (collect($row)->filter(fn ($value) => $value !== null)->isEmpty()) {
+                continue;
+            }
+
+            $clubName = trim((string) ($row['club'] ?? ''));
+            $matchingClubs = $clubsByName->get(mb_strtolower($clubName), collect());
+            if ($matchingClubs->count() !== 1) {
+                $rowErrors[] = "Baris {$rowNumber}: tim \"{$clubName}\" tidak ditemukan atau namanya tidak unik.";
+                continue;
+            }
+
+            $data = [
+                'name' => $row['name'] ?? null,
+                'position' => strtoupper(trim((string) ($row['position'] ?? ''))),
+                'jersey_number' => $row['jersey_number'] ?? null,
+                'club_id' => $matchingClubs->first()->id,
+                'popular_name' => $row['popular_name'] ?? null,
+                'second_club' => $row['second_club'] ?? null,
+                'parent_name' => $row['parent_name'] ?? null,
+                'birth_place' => $row['birth_place'] ?? null,
+                'birth_date' => $row['birth_date'] ?? null,
+                'nik' => $row['nik'] ?? null,
+                'age_group' => $row['age_group'] ?? null,
+                'gender' => $row['gender'] ?? null,
+                'country' => ($row['country'] ?? null) ?: 'Indonesia',
+                'dominant_foot' => $row['dominant_foot'] ?? null,
+                'height_cm' => $row['height_cm'] ?? null,
+                'weight_kg' => $row['weight_kg'] ?? null,
+                'address' => $row['address'] ?? null,
+                'province' => $row['province'] ?? null,
+                'phone' => $row['phone'] ?? null,
+                'email' => $row['email'] ?? null,
+                'status' => ($row['status'] ?? null) ?: 'Aktif',
+            ];
+            $validator = Validator::make($data, [
+                'name' => 'required|string|max:255',
+                'position' => 'required|in:ST,GK,CM,CB,LW,RW,RB,LB,DM,AM',
+                'jersey_number' => 'nullable|integer',
+                'club_id' => 'required|exists:clubs,id',
+                'popular_name' => 'nullable|string|max:255',
+                'second_club' => 'nullable|string|max:255',
+                'parent_name' => 'nullable|string|max:255',
+                'birth_place' => 'nullable|string|max:255',
+                'birth_date' => 'nullable|date_format:Y-m-d',
+                'nik' => 'nullable|string|max:50',
+                'age_group' => 'nullable|integer',
+                'gender' => 'nullable|string|max:15',
+                'country' => 'nullable|string|max:255',
+                'dominant_foot' => 'nullable|string|max:50',
+                'height_cm' => 'nullable|numeric',
+                'weight_kg' => 'nullable|numeric',
+                'address' => 'nullable|string|max:255',
+                'province' => 'nullable|string|max:255',
+                'phone' => 'nullable|string|max:20',
+                'email' => 'nullable|email|max:255',
+                'status' => 'required|in:Aktif,Tidak Aktif,Cedera,Nonaktif',
+            ]);
+
+            if ($validator->fails()) {
+                foreach ($validator->errors()->all() as $message) {
+                    $rowErrors[] = "Baris {$rowNumber}: {$message}";
+                }
+                continue;
+            }
+
+            $rows[] = $validator->validated();
+        }
+
+        if ($rowErrors !== []) {
+            throw ValidationException::withMessages(['file' => $rowErrors]);
+        }
+
+        if ($rows === []) {
+            throw ValidationException::withMessages([
+                'file' => 'Tidak ada baris pemain yang dapat diimpor.',
+            ]);
+        }
+
+        DB::transaction(function () use ($rows): void {
+            foreach ($rows as $row) {
+                Player::create($row);
+            }
+        });
+
+        return redirect()->route('players.index')
+            ->with('success', count($rows) . ' pemain berhasil diimpor.');
     }
 
     public function show($id)
