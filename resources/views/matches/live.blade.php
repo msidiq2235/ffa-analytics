@@ -62,7 +62,7 @@
     <!-- KOLOM KIRI: Cadangan + Roster + Kembali -->
     <div class="flex min-h-0 w-full shrink-0 flex-col gap-4 lg:w-[280px] xl:w-[300px]">
         <div class="flex min-h-[300px] flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm lg:min-h-0">
-            <div class="flex shrink-0 items-center justify-between border-b border-blue-900 bg-[#183262] px-4 py-4 text-white">
+            <div class="flex shrink-0 items-center justify-between border-b border-blue-900 bg-gradient-to-r from-[#263a8b] to-[#4a7bf0] px-4 py-4 text-white">
                 <div class="flex items-center gap-2 text-lg font-semibold">
                     <i data-lucide="users" class="h-5 w-5 text-blue-100"></i>
                     <span>Cadangan</span>
@@ -155,7 +155,7 @@
 
         <!-- Histori Input -->
         <div class="flex min-h-[150px] flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm lg:min-h-0">
-            <div class="flex shrink-0 items-center gap-2 border-b border-blue-900 bg-[#183262] px-4 py-2.5 text-base font-semibold text-white">
+            <div class="flex shrink-0 items-center gap-2 border-b border-blue-900 bg-gradient-to-r from-[#263a8b] to-[#4a7bf0] px-4 py-2.5 text-base font-semibold text-white">
                 <i data-lucide="history" class="h-4 w-4 text-blue-100"></i>
                 <span>HISTORI INPUT</span>
             </div>
@@ -169,7 +169,7 @@
 
     <!-- KOLOM KANAN: Panel Statistik -->
     <div class="flex min-h-0 w-full shrink-0 flex-col gap-4 lg:w-[42%]">
-        <div class="flex h-[72px] shrink-0 items-center gap-3 rounded-xl bg-[#183262] px-5 text-white shadow-sm" id="active-player-name">
+        <div class="flex h-[72px] shrink-0 items-center gap-3 rounded-xl bg-gradient-to-r from-[#263a8b] to-[#4a7bf0] px-5 text-white shadow-sm" id="active-player-name">
             <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-blue-100">
                 <i data-lucide="user-round" class="h-4 w-4"></i>
             </span>
@@ -182,7 +182,7 @@
                 <div id="field-stats" class="flex flex-col gap-3">
                 <!-- Shooting -->
                 <div class="flex min-h-[150px] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                    <div class="flex shrink-0 items-center gap-2 border-b border-blue-900 bg-[#183262] px-5 py-3 text-base font-semibold text-white">
+                    <div class="flex shrink-0 items-center gap-2 border-b border-blue-900 bg-gradient-to-r from-[#263a8b] to-[#4a7bf0] px-5 py-3 text-base font-semibold text-white">
                         <i data-lucide="target" class="h-5 w-5 text-blue-100"></i>
                         <span>Shooting</span>
                     </div>
@@ -196,7 +196,7 @@
 
                 <!-- Passing -->
                 <div class="flex min-h-[150px] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                    <div class="flex shrink-0 items-center gap-2 border-b border-blue-900 bg-[#183262] px-5 py-3 text-base font-semibold text-white">
+                    <div class="flex shrink-0 items-center gap-2 border-b border-blue-900 bg-gradient-to-r from-[#263a8b] to-[#4a7bf0] px-5 py-3 text-base font-semibold text-white">
                         <i data-lucide="git-commit" class="h-5 w-5 text-blue-100"></i>
                         <span>Passing</span>
                     </div>
@@ -211,7 +211,7 @@
                 <!-- Possession & Defending -->
                 <div class="grid min-h-[300px] grid-cols-1 gap-3 2xl:grid-cols-2">
                     <div class="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                        <div class="flex shrink-0 items-center gap-2 border-b border-blue-900 bg-[#183262] px-5 py-3 text-base font-semibold text-white">
+                        <div class="flex shrink-0 items-center gap-2 border-b border-blue-900 bg-gradient-to-r from-[#263a8b] to-[#4a7bf0] px-5 py-3 text-base font-semibold text-white">
                             <i data-lucide="activity" class="h-5 w-5 text-blue-100"></i>
                             <span>Possession</span>
                         </div>
@@ -222,7 +222,7 @@
                         </div>
                     </div>
                     <div class="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                        <div class="flex shrink-0 items-center gap-2 border-b border-blue-900 bg-[#183262] px-5 py-3 text-base font-semibold text-white">
+                        <div class="flex shrink-0 items-center gap-2 border-b border-blue-900 bg-gradient-to-r from-[#263a8b] to-[#4a7bf0] px-5 py-3 text-base font-semibold text-white">
                             <i data-lucide="shield" class="h-5 w-5 text-blue-100"></i>
                             <span>Defending</span>
                         </div>
@@ -238,7 +238,7 @@
 
             <div id="goalkeeper-stats" class="hidden flex flex-col gap-3">
                 <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                    <div class="flex items-center gap-2 border-b border-blue-900 bg-[#183262] px-4 py-3 text-base font-semibold text-white">
+                    <div class="flex items-center gap-2 border-b border-blue-900 bg-gradient-to-r from-[#263a8b] to-[#4a7bf0] px-4 py-3 text-base font-semibold text-white">
                         <i data-lucide="shield-check" class="h-5 w-5 text-blue-100"></i>
                         <span>Goalkeeping</span>
                     </div>
@@ -252,7 +252,7 @@
                     </div>
                 </div>
                 <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                    <div class="flex items-center gap-2 border-b border-blue-900 bg-[#183262] px-4 py-3 text-base font-semibold text-white">
+                    <div class="flex items-center gap-2 border-b border-blue-900 bg-gradient-to-r from-[#263a8b] to-[#4a7bf0] px-4 py-3 text-base font-semibold text-white">
                         <i data-lucide="hand" class="h-5 w-5 text-blue-100"></i>
                         <span>Aerial &amp; Defensive</span>
                     </div>
@@ -264,7 +264,7 @@
                     </div>
                 </div>
                 <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                    <div class="flex items-center gap-2 border-b border-blue-900 bg-[#183262] px-4 py-3 text-base font-semibold text-white">
+                    <div class="flex items-center gap-2 border-b border-blue-900 bg-gradient-to-r from-[#263a8b] to-[#4a7bf0] px-4 py-3 text-base font-semibold text-white">
                         <i data-lucide="send" class="h-5 w-5 text-blue-100"></i>
                         <span>Distribution</span>
                     </div>

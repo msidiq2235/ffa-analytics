@@ -140,6 +140,7 @@ class AnalystDashboardTest extends TestCase
             'opponent' => $opponent,
             'match_date' => $status === 'Upcoming' ? now()->addDay() : now()->subDay(),
             'status' => $status,
+            'status_override' => $status,
             'created_by' => $creator->id,
         ]);
     }

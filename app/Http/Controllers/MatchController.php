@@ -6,11 +6,11 @@ use App\Models\MatchSession;
 use App\Models\MatchType;
 use App\Models\Club;
 use App\Models\Player;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
-use Carbon\Carbon;
 
 class MatchController extends Controller
 {
@@ -72,6 +72,7 @@ class MatchController extends Controller
             'status'     => 'Upcoming',
             'created_by' => Auth::id(),
         ]);
+        MatchSession::syncStatuses();
 
         return redirect()
             ->route('matches.index')
@@ -411,7 +412,7 @@ class MatchController extends Controller
             'venue'      => 'nullable|string|max:255',
             'match_date' => 'required|date',
             'formation'  => 'nullable|string|max:50',
-            'status'     => 'sometimes|required|in:Upcoming,Live,Selesai',
+            'status_override' => 'sometimes|nullable|in:Upcoming,Live,Selesai',
         ]);
 
         $matchDate = Carbon::parse($request->match_date);
@@ -424,9 +425,12 @@ class MatchController extends Controller
             'opponent'   => $request->opponent,
             'venue'      => $request->venue,
             'match_date' => $formattedDate,
-            'status'     => $validated['status'] ?? $match->status,
+            'status_override' => array_key_exists('status_override', $validated)
+                ? $validated['status_override']
+                : $match->status_override,
             'formation'  => $request->formation,
         ]);
+        MatchSession::syncStatuses();
 
         return redirect()->route('matches.index')->with('success', 'Jadwal pertandingan berhasil diperbarui!');
     }

@@ -81,6 +81,14 @@ npm run dev
 php artisan serve
 ```
 
+**Terminal 3 — Scheduler pertandingan**
+
+```bash
+php artisan schedule:work
+```
+
+Scheduler memperbarui status pertandingan setiap menit, termasuk saat tidak ada halaman yang sedang dibuka. Status juga disinkronkan saat pengguna membuka halaman. Di production, jalankan Laravel Scheduler dengan cron setiap menit.
+
 Jika berhasil, buka aplikasi melalui:
 
 ```text

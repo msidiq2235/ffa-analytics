@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 class MatchSession extends Model
 {
@@ -16,6 +18,7 @@ class MatchSession extends Model
         'opponent',
         'formation',
         'status',
+        'status_override',
         'created_by',
         'live_analytics_locked',
         'vector_locked',
@@ -27,6 +30,42 @@ class MatchSession extends Model
         'live_analytics_locked' => 'boolean',
         'vector_locked' => 'boolean',
     ];
+
+    public static function syncStatuses(?Carbon $now = null): int
+    {
+        $now ??= now();
+        $nowValue = $now->toDateTimeString();
+        $finishedAt = $now->copy()->subMinutes(90)->toDateTimeString();
+
+        $updated = static::query()
+            ->whereNotNull('status_override')
+            ->where(function ($query) {
+                $query->whereNull('status')
+                    ->orWhereColumn('status', '!=', 'status_override');
+            })
+            ->update(['status' => DB::raw('status_override')]);
+
+        $automaticStatuses = [
+            'Upcoming' => fn ($query) => $query->where('match_date', '>', $nowValue),
+            'Live' => fn ($query) => $query
+                ->where('match_date', '<=', $nowValue)
+                ->where('match_date', '>', $finishedAt),
+            'Selesai' => fn ($query) => $query->where('match_date', '<=', $finishedAt),
+        ];
+
+        foreach ($automaticStatuses as $status => $matchesSchedule) {
+            $updated += static::query()
+                ->whereNull('status_override')
+                ->where($matchesSchedule)
+                ->where(function ($query) use ($status) {
+                    $query->whereNull('status')
+                        ->orWhere('status', '!=', $status);
+                })
+                ->update(['status' => $status]);
+        }
+
+        return $updated;
+    }
 
     public function creator()
     {

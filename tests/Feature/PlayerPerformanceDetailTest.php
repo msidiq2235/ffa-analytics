@@ -237,7 +237,7 @@ class PlayerPerformanceDetailTest extends TestCase
             'position' => 'CM',
         ]);
         $match = $this->createMatch($analyst, 'Vector Match', now());
-        $match->update(['status' => 'Live']);
+        $match->update(['status_override' => 'Live']);
         $match->players()->attach([
             $player->id => ['position' => 'CM'],
             $substitute->id => ['position' => 'Cadangan'],
@@ -320,6 +320,7 @@ class PlayerPerformanceDetailTest extends TestCase
             'opponent' => 'Opponent FC',
             'match_date' => $date,
             'status' => 'Selesai',
+            'status_override' => 'Selesai',
             'created_by' => $creator->id,
         ]);
     }

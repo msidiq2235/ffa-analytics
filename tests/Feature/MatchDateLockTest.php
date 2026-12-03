@@ -31,7 +31,7 @@ class MatchDateLockTest extends TestCase
             ->assertRedirect(route('matches.index'));
 
         $match = MatchSession::where('title', 'Past Date FC')->firstOrFail();
-        $this->assertSame('Upcoming', $match->status);
+        $this->assertSame('Selesai', $match->status);
         $this->assertFalse($match->live_analytics_locked);
         $this->assertFalse($match->vector_locked);
 
@@ -167,7 +167,7 @@ class MatchDateLockTest extends TestCase
         $this->assertDatabaseCount('vector_directions', 2);
     }
 
-    public function test_updating_match_keeps_the_explicit_status_even_when_date_is_in_the_past(): void
+    public function test_manual_status_override_remains_even_when_date_is_in_the_past(): void
     {
         $analyst = $this->createAnalyst();
         $matchType = MatchType::create(['type' => 'friendly']);
@@ -188,13 +188,14 @@ class MatchDateLockTest extends TestCase
                 'opponent' => 'Opponent FC',
                 'venue' => 'Stadium',
                 'formation' => '4-3-3',
-                'status' => 'Live',
+                'status_override' => 'Live',
             ])
             ->assertRedirect(route('matches.index'));
 
         $this->assertDatabaseHas('matches', [
             'id' => $match->id,
             'status' => 'Live',
+            'status_override' => 'Live',
         ]);
     }
 
@@ -218,6 +219,7 @@ class MatchDateLockTest extends TestCase
             'match_date' => now()->subDay(),
             'opponent' => 'Opponent FC',
             'status' => $status,
+            'status_override' => $status,
             'created_by' => $analyst->id,
         ]);
         $match->players()->attach($player->id, ['position' => 'ST']);

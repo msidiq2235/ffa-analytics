@@ -112,21 +112,23 @@
 </div>
 
 <div>
-<label for="status" class="block text-[13px] font-bold text-[#334155] mb-2 flex items-center gap-1.5">
+<label for="status_override" class="block text-[13px] font-bold text-[#334155] mb-2 flex items-center gap-1.5">
     <i data-lucide="activity" class="w-3.5 h-3.5 text-[#4062D6]"></i>
-    <span>Status Pertandingan Akademi</span>
+    <span>Override Status (Opsional)</span>
 </label>
 <div class="relative">
-<select id="status" name="status" required class="w-full px-4 py-3 bg-white border border-[#e2e8f0] rounded-xl text-[13px] text-[#334155] appearance-none focus:outline-none focus:border-[#4062D6] focus:ring-1 focus:ring-[#4062D6] transition-shadow shadow-sm cursor-pointer">
-<option value="Upcoming" {{ old('status', $match->status) == 'Upcoming' ? 'selected' : '' }}>Upcoming</option>
-<option value="Live" {{ old('status', $match->status) == 'Live' ? 'selected' : '' }}>Live</option>
-<option value="Selesai" {{ old('status', $match->status) == 'Selesai' ? 'selected' : '' }}>Selesai</option>
+<select id="status_override" name="status_override" class="w-full px-4 py-3 bg-white border border-[#e2e8f0] rounded-xl text-[13px] text-[#334155] appearance-none focus:outline-none focus:border-[#4062D6] focus:ring-1 focus:ring-[#4062D6] transition-shadow shadow-sm cursor-pointer">
+<option value="" {{ old('status_override', $match->status_override) == '' ? 'selected' : '' }}>Otomatis berdasarkan jadwal</option>
+<option value="Upcoming" {{ old('status_override', $match->status_override) == 'Upcoming' ? 'selected' : '' }}>Upcoming (manual)</option>
+<option value="Live" {{ old('status_override', $match->status_override) == 'Live' ? 'selected' : '' }}>Live (manual)</option>
+<option value="Selesai" {{ old('status_override', $match->status_override) == 'Selesai' ? 'selected' : '' }}>Selesai (manual)</option>
 </select>
 <div class="absolute inset-y-0 right-4 flex items-center pointer-events-none text-slate-400">
 <i data-lucide="chevron-down" class="w-4 h-4"></i>
 </div>
 </div>
-@error('status')<p class="text-red-500 text-xs mt-1.5 font-medium">{{ $message }}</p>@enderror
+<p class="mt-1.5 text-xs text-slate-500">Otomatis: Upcoming sebelum kick-off, Live selama 90 menit, lalu Selesai. Override manual akan tetap berlaku sampai dikembalikan ke otomatis.</p>
+@error('status_override')<p class="text-red-500 text-xs mt-1.5 font-medium">{{ $message }}</p>@enderror
 </div>
 </div>
 
