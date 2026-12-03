@@ -37,7 +37,6 @@
         <div class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
             <div class="flex items-center gap-3 overflow-x-auto">
                 <span class="shrink-0 text-xs font-bold tracking-wider text-slate-400">PLAYER</span>
-                <span class="shrink-0 rounded-lg bg-slate-100 px-3 py-2 text-xs font-bold text-slate-500">XI</span>
                 @foreach($startingEleven as $player)
                 <button id="btn-player-{{ $player->id }}" onclick="setPlayer({{ $player->id }}, @js($player->jersey_number), @js($player->name))" class="player-btn h-9 min-w-9 shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2 text-sm font-bold text-slate-600 transition-colors hover:border-blue-200 hover:bg-blue-50">
                     {{ $player->jersey_number ?? '-' }}

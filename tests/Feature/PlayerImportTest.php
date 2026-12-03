@@ -74,6 +74,24 @@ class PlayerImportTest extends TestCase
         $this->assertSame(0, Player::count());
     }
 
+    public function test_second_club_in_import_must_be_an_existing_club(): void
+    {
+        $admin = $this->createAdmin();
+        Club::create(['name' => 'Akademi FC']);
+        $file = $this->createExcelFile([
+            ['name', 'position', 'club', 'second_club'],
+            ['Pemain Impor', 'ST', 'Akademi FC', 'Klub Tidak Terdaftar'],
+        ]);
+
+        $this->actingAs($admin)
+            ->from(route('players.index'))
+            ->post(route('players.import'), ['file' => $file])
+            ->assertRedirect(route('players.index'))
+            ->assertSessionHasErrors('file');
+
+        $this->assertSame(0, Player::count());
+    }
+
     private function createAdmin(): User
     {
         return User::create([

@@ -84,9 +84,14 @@
 
                 <!-- Dropdown Tim Kedua -->
                 <div>
-                    <label class="block text-[13px] font-bold text-slate-700 mb-2">Tim Kedua (Opsional)</label>
-                    <input type="text" name="second_club" value="{{ old('second_club') }}" placeholder="Contoh: Tim Cadangan / Sekolah"
-                           class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-[13px] text-slate-700 focus:outline-none focus:border-[#4062D6] focus:ring-1 focus:ring-[#4062D6] shadow-sm">
+                    <label for="second_club" class="block text-[13px] font-bold text-slate-700 mb-2">Tim Kedua (Opsional)</label>
+                    <select id="second_club" name="second_club" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-[13px] text-slate-700 focus:outline-none focus:border-[#4062D6] focus:ring-1 focus:ring-[#4062D6] shadow-sm cursor-pointer">
+                        <option value="">Tidak ada</option>
+                        @foreach($clubs as $club)
+                            <option value="{{ $club->name }}" {{ old('second_club') == $club->name ? 'selected' : '' }}>{{ $club->name }}</option>
+                        @endforeach
+                    </select>
+                    @error('second_club')<p class="mt-1 text-[11px] text-rose-500">{{ $message }}</p>@enderror
                 </div>
             </div>
         </div>

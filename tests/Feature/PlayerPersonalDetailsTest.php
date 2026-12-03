@@ -23,6 +23,7 @@ class PlayerPersonalDetailsTest extends TestCase
             'status' => 'Aktif',
         ]);
         $club = Club::create(['name' => 'Akademi FC']);
+        $secondClub = Club::create(['name' => 'Akademi Cadangan']);
 
         $this->actingAs($admin)
             ->get(route('players.create'))
@@ -30,12 +31,15 @@ class PlayerPersonalDetailsTest extends TestCase
             ->assertSee('Nama Orang Tua')
             ->assertSee('Tempat Lahir')
             ->assertSee('Tanggal Lahir')
+            ->assertSee('name="second_club"', false)
+            ->assertSee('<option value="Akademi Cadangan"', false)
             ->assertSee('type="date"', false);
 
         $this->post(route('players.store'), [
             'name' => 'Pemain Contoh',
             'position' => 'ST',
             'club_id' => $club->id,
+            'second_club' => $secondClub->name,
             'parent_name' => 'Budi Santoso',
             'birth_place' => 'Yogyakarta',
             'birth_date' => '2010-05-12',
@@ -44,6 +48,7 @@ class PlayerPersonalDetailsTest extends TestCase
         $player = Player::where('name', 'Pemain Contoh')->firstOrFail();
         $this->assertDatabaseHas('players', [
             'id' => $player->id,
+            'second_club' => $secondClub->name,
             'parent_name' => 'Budi Santoso',
             'birth_place' => 'Yogyakarta',
             'birth_date' => '2010-05-12',
@@ -60,14 +65,63 @@ class PlayerPersonalDetailsTest extends TestCase
             'parent_name' => 'Siti Santoso',
             'birth_place' => 'Sleman',
             'birth_date' => '2010-06-15',
+            'second_club' => $club->name,
             'status' => 'Aktif',
         ])->assertRedirect(route('players.index'));
 
         $this->assertDatabaseHas('players', [
             'id' => $player->id,
+            'second_club' => $club->name,
             'parent_name' => 'Siti Santoso',
             'birth_place' => 'Sleman',
             'birth_date' => '2010-06-15',
+        ]);
+    }
+
+    public function test_second_club_must_be_an_existing_club_when_creating_or_updating_a_player(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin',
+            'email' => 'admin@example.com',
+            'password' => 'password',
+            'role' => 'Super Admin',
+            'status' => 'Aktif',
+        ]);
+        $club = Club::create(['name' => 'Akademi FC']);
+        $player = Player::create([
+            'name' => 'Pemain Existing',
+            'position' => 'ST',
+            'club_id' => $club->id,
+            'second_club' => 'Akademi FC',
+            'status' => 'Aktif',
+        ]);
+
+        $this->actingAs($admin)
+            ->from(route('players.create'))
+            ->post(route('players.store'), [
+                'name' => 'Pemain Baru',
+                'position' => 'ST',
+                'club_id' => $club->id,
+                'second_club' => 'Klub Tidak Terdaftar',
+            ])
+            ->assertRedirect(route('players.create'))
+            ->assertSessionHasErrors('second_club');
+
+        $this->from(route('players.edit', $player))
+            ->put(route('players.update', $player), [
+                'name' => $player->name,
+                'position' => 'ST',
+                'club_id' => $club->id,
+                'second_club' => 'Klub Tidak Terdaftar',
+                'status' => 'Aktif',
+            ])
+            ->assertRedirect(route('players.edit', $player))
+            ->assertSessionHasErrors('second_club');
+
+        $this->assertDatabaseMissing('players', ['name' => 'Pemain Baru']);
+        $this->assertDatabaseHas('players', [
+            'id' => $player->id,
+            'second_club' => 'Akademi FC',
         ]);
     }
 

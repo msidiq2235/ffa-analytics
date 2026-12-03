@@ -82,7 +82,13 @@ class MatchController extends Controller
     {
         $club = Club::where('name', $match->title)->first();
         $players = $club
-            ? Player::where('club_id', $club->id)->where('status', 'Aktif')->orderBy('name')->get()
+            ? Player::where('status', 'Aktif')
+                ->where(function ($query) use ($club) {
+                    $query->where('club_id', $club->id)
+                        ->orWhere('second_club', $club->name);
+                })
+                ->orderBy('name')
+                ->get()
             : collect();
 
         $match->load('players');
@@ -104,7 +110,13 @@ class MatchController extends Controller
 
         $club = Club::where('name', $match->title)->first();
         $playerRules = $club
-            ? [Rule::exists('players', 'id')->where('club_id', $club->id)->where('status', 'Aktif')]
+            ? [Rule::exists('players', 'id')->where(function ($query) use ($club) {
+                $query->where('status', 'Aktif')
+                    ->where(function ($query) use ($club) {
+                        $query->where('club_id', $club->id)
+                            ->orWhere('second_club', $club->name);
+                    });
+            })]
             : [Rule::in([])];
 
         Validator::make(

@@ -53,6 +53,31 @@ class LiveAnalyticsTest extends TestCase
             ->assertJsonPath('stats.gk_successful_passes', 0);
     }
 
+    public function test_players_marked_as_substitutes_in_the_lineup_appear_in_the_live_bench(): void
+    {
+        [$analyst, $match, $goalkeeper, $outfieldPlayer] = $this->createMatchWithPlayers();
+
+        $this->actingAs($analyst)
+            ->put(route('matches.lineup.update', $match), [
+                'players' => [
+                    $goalkeeper->id => ['selected' => '1', 'position' => 'GK'],
+                    $outfieldPlayer->id => ['selected' => '1', 'position' => 'Cadangan'],
+                ],
+            ])
+            ->assertRedirect(route('matches.index'));
+
+        $this->get(route('matches.live', $match))
+            ->assertOk()
+            ->assertSee('id="player-' . $outfieldPlayer->id . '"', false)
+            ->assertSee('Striker One');
+
+        $this->assertDatabaseHas('match_players', [
+            'match_id' => $match->id,
+            'player_id' => $outfieldPlayer->id,
+            'position' => 'Cadangan',
+        ]);
+    }
+
     public function test_attacking_midfielder_is_rendered_above_the_central_midfield_line(): void
     {
         [$analyst, $match, , $outfieldPlayer] = $this->createMatchWithPlayers();

@@ -29,6 +29,12 @@ class LineupRosterTest extends TestCase
             'status' => 'Aktif',
         ]);
         Player::create([
+            'club_id' => $awayClub->id,
+            'second_club' => $homeClub->name,
+            'name' => 'Second Club Player',
+            'status' => 'Aktif',
+        ]);
+        Player::create([
             'club_id' => $homeClub->id,
             'name' => 'Inactive Home Player',
             'status' => 'Nonaktif',
@@ -39,6 +45,7 @@ class LineupRosterTest extends TestCase
             ->get(route('matches.lineup', $match))
             ->assertOk()
             ->assertSee('Home Player')
+            ->assertSee('Second Club Player')
             ->assertDontSee('Away Player')
             ->assertDontSee('Inactive Home Player');
     }
@@ -59,6 +66,37 @@ class LineupRosterTest extends TestCase
             ->assertOk()
             ->assertDontSee('Registered Player')
             ->assertSee('Belum ada data pemain aktif yang terdaftar di sistem.');
+    }
+
+    public function test_lineup_update_accepts_active_players_from_a_clubs_second_club(): void
+    {
+        $admin = $this->createAdmin();
+        $homeClub = Club::create(['name' => 'Home FC']);
+        $playerClub = Club::create(['name' => 'Player Club']);
+        $secondClubPlayer = Player::create([
+            'club_id' => $playerClub->id,
+            'second_club' => $homeClub->name,
+            'name' => 'Second Club Player',
+            'status' => 'Aktif',
+        ]);
+        $match = $this->createMatch($admin, 'Home FC', 'Away FC');
+
+        $this->actingAs($admin)
+            ->put(route('matches.lineup.update', $match), [
+                'players' => [
+                    $secondClubPlayer->id => [
+                        'selected' => '1',
+                        'position' => 'ST',
+                    ],
+                ],
+            ])
+            ->assertRedirect(route('matches.index'));
+
+        $this->assertDatabaseHas('match_players', [
+            'match_id' => $match->id,
+            'player_id' => $secondClubPlayer->id,
+            'position' => 'ST',
+        ]);
     }
 
     public function test_lineup_update_rejects_players_from_another_team(): void
