@@ -48,6 +48,11 @@ class PlayerImportTest extends TestCase
             'birth_date' => '2010-05-12',
             'status' => 'Aktif',
         ]);
+        $this->assertDatabaseHas('users', [
+            'name' => 'Pemain Impor',
+            'email' => 'pemainimpor@mail.com',
+            'role' => 'Pemain',
+        ]);
     }
 
     public function test_invalid_row_prevents_the_entire_excel_import(): void

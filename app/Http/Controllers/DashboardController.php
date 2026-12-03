@@ -140,7 +140,9 @@ class DashboardController extends Controller
                 ->when($isOwnAnalyst, fn ($query) => $query->where('analyst_id', $user->id))
                 ->count();
         } elseif ($activeRole === 'Pemain') {
-            $playerProfiles = Player::with('club')->where('name', $user->name)->get();
+            $playerProfiles = $user->player
+                ? collect([$user->player->load('club')])
+                : Player::with('club')->where('name', $user->name)->get();
             $data['playerProfile'] = $playerProfiles->count() === 1 ? $playerProfiles->first() : null;
             $data['playerProfileAmbiguous'] = $playerProfiles->count() > 1;
 

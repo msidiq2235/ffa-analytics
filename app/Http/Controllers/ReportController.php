@@ -23,7 +23,9 @@ class ReportController extends Controller
     {
         $user = auth()->user();
         if ($user->role === 'Pemain') {
-            $playerIds = Player::where('name', $user->name)->limit(2)->pluck('id');
+            $playerIds = $user->player
+                ? collect([$user->player->id])
+                : Player::where('name', $user->name)->limit(2)->pluck('id');
 
             if ($playerIds->count() === 1) {
                 return redirect()->route('reports.player.show', $playerIds->first());
@@ -264,7 +266,9 @@ class ReportController extends Controller
             return;
         }
 
-        $playerIds = Player::where('name', $user->name)->limit(2)->pluck('id');
+        $playerIds = $user->player
+            ? collect([$user->player->id])
+            : Player::where('name', $user->name)->limit(2)->pluck('id');
         abort_unless(
             $playerIds->count() === 1 && (int) $playerIds->first() === $player->id,
             403

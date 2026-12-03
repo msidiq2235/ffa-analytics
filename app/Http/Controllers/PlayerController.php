@@ -5,9 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\Player;
 use App\Models\Club;
 use App\Models\MatchSession;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -94,51 +97,55 @@ class PlayerController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'name' => 'required|string|max:255',
+            'name' => ['required', 'string', 'max:255', 'regex:/^[\p{L} ]+$/u'],
             'popular_name' => 'nullable|string|max:255',
             'position' => 'required|in:ST,GK,CM,CB,LW,RW,RB,LB,DM,AM',
-            'jersey_number' => 'nullable|integer',
+            'jersey_number' => 'nullable|integer|min:0',
             'club_id' => 'required|exists:clubs,id',
             'second_club' => 'nullable|string|max:255',
-            'parent_name' => 'nullable|string|max:255',
+            'parent_name' => 'nullable|string|max:255|regex:/^(?=.*\p{L})[\p{L} ]+$/u',
             'birth_place' => 'nullable|string|max:255',
             'birth_date' => 'nullable|date_format:Y-m-d',
-            'nik' => 'nullable|string|max:50',
-            'age_group' => 'nullable|integer',
+            'nik' => 'nullable|string|max:50|regex:/^[0-9]+$/',
+            'age_group' => 'nullable|integer|min:0',
             'gender' => 'nullable|string|max:15',
             'country' => 'nullable|string|max:255',
             'dominant_foot' => 'nullable|string|max:50',
-            'height_cm' => 'nullable|numeric',
-            'weight_kg' => 'nullable|numeric',
+            'height_cm' => 'nullable|numeric|min:0',
+            'weight_kg' => 'nullable|numeric|min:0',
             'address' => 'nullable|string|max:255',
             'province' => 'nullable|string|max:255',
             'phone' => 'nullable|string|max:20',
             'email' => 'nullable|email|max:255',
         ]);
 
-        Player::create([
-            'name' => $request->name,
-            'popular_name' => $request->popular_name,
-            'position' => $request->position,
-            'jersey_number' => $request->jersey_number,
-            'club_id' => $request->club_id,
-            'second_club' => $request->second_club,
-            'parent_name' => $request->parent_name,
-            'birth_place' => $request->birth_place,
-            'birth_date' => $request->birth_date,
-            'nik' => $request->nik,
-            'age_group' => $request->age_group,
-            'gender' => $request->gender,
-            'country' => $request->country ?? 'Indonesia',
-            'dominant_foot' => $request->dominant_foot,
-            'height_cm' => $request->height_cm,
-            'weight_kg' => $request->weight_kg,
-            'address' => $request->address,
-            'province' => $request->province,
-            'phone' => $request->phone,
-            'email' => $request->email,
-            'status' => 'Aktif',
-        ]);
+        DB::transaction(function () use ($request): void {
+            $player = Player::create([
+                'name' => $request->name,
+                'popular_name' => $request->popular_name,
+                'position' => $request->position,
+                'jersey_number' => $request->jersey_number,
+                'club_id' => $request->club_id,
+                'second_club' => $request->second_club,
+                'parent_name' => $request->parent_name,
+                'birth_place' => $request->birth_place,
+                'birth_date' => $request->birth_date,
+                'nik' => $request->nik,
+                'age_group' => $request->age_group,
+                'gender' => $request->gender,
+                'country' => $request->country ?? 'Indonesia',
+                'dominant_foot' => $request->dominant_foot,
+                'height_cm' => $request->height_cm,
+                'weight_kg' => $request->weight_kg,
+                'address' => $request->address,
+                'province' => $request->province,
+                'phone' => $request->phone,
+                'email' => $request->email,
+                'status' => 'Aktif',
+            ]);
+
+            $this->createPlayerAccount($player);
+        });
 
         if ($request->boolean('_quick')) {
             return redirect()->back()->with('success', 'Pemain berhasil ditambahkan ke squad!');
@@ -272,22 +279,22 @@ class PlayerController extends Controller
                 'status' => ($row['status'] ?? null) ?: 'Aktif',
             ];
             $validator = Validator::make($data, [
-                'name' => 'required|string|max:255',
+                'name' => ['required', 'string', 'max:255', 'regex:/^[\p{L} ]+$/u'],
                 'position' => 'required|in:ST,GK,CM,CB,LW,RW,RB,LB,DM,AM',
-                'jersey_number' => 'nullable|integer',
+                'jersey_number' => 'nullable|integer|min:0',
                 'club_id' => 'required|exists:clubs,id',
                 'popular_name' => 'nullable|string|max:255',
                 'second_club' => 'nullable|string|max:255',
-                'parent_name' => 'nullable|string|max:255',
+                'parent_name' => 'nullable|string|max:255|regex:/^(?=.*\p{L})[\p{L} ]+$/u',
                 'birth_place' => 'nullable|string|max:255',
                 'birth_date' => 'nullable|date_format:Y-m-d',
-                'nik' => 'nullable|string|max:50',
-                'age_group' => 'nullable|integer',
+                'nik' => 'nullable|string|max:50|regex:/^[0-9]+$/',
+                'age_group' => 'nullable|integer|min:0',
                 'gender' => 'nullable|string|max:15',
                 'country' => 'nullable|string|max:255',
                 'dominant_foot' => 'nullable|string|max:50',
-                'height_cm' => 'nullable|numeric',
-                'weight_kg' => 'nullable|numeric',
+                'height_cm' => 'nullable|numeric|min:0',
+                'weight_kg' => 'nullable|numeric|min:0',
                 'address' => 'nullable|string|max:255',
                 'province' => 'nullable|string|max:255',
                 'phone' => 'nullable|string|max:20',
@@ -317,7 +324,8 @@ class PlayerController extends Controller
 
         DB::transaction(function () use ($rows): void {
             foreach ($rows as $row) {
-                Player::create($row);
+                $player = Player::create($row);
+                $this->createPlayerAccount($player);
             }
         });
 
@@ -340,22 +348,22 @@ class PlayerController extends Controller
     public function update(Request $request, Player $player)
     {
         $request->validate([
-            'name' => 'required|string|max:255',
+            'name' => ['required', 'string', 'max:255', 'regex:/^[\p{L} ]+$/u'],
             'popular_name' => 'nullable|string|max:255',
             'position' => 'required|in:ST,GK,CM,CB,LW,RW,RB,LB,DM,AM',
-            'jersey_number' => 'nullable|integer',
+            'jersey_number' => 'nullable|integer|min:0',
             'club_id' => 'required|exists:clubs,id',
             'second_club' => 'nullable|string|max:255',
-            'parent_name' => 'nullable|string|max:255',
+            'parent_name' => 'nullable|string|max:255|regex:/^(?=.*\p{L})[\p{L} ]+$/u',
             'birth_place' => 'nullable|string|max:255',
             'birth_date' => 'nullable|date_format:Y-m-d',
-            'nik' => 'nullable|string|max:50',
-            'age_group' => 'nullable|integer',
+            'nik' => 'nullable|string|max:50|regex:/^[0-9]+$/',
+            'age_group' => 'nullable|integer|min:0',
             'gender' => 'nullable|string|max:15',
             'country' => 'nullable|string|max:255',
             'dominant_foot' => 'nullable|string|max:50',
-            'height_cm' => 'nullable|numeric',
-            'weight_kg' => 'nullable|numeric',
+            'height_cm' => 'nullable|numeric|min:0',
+            'weight_kg' => 'nullable|numeric|min:0',
             'address' => 'nullable|string|max:255',
             'province' => 'nullable|string|max:255',
             'phone' => 'nullable|string|max:20',
@@ -398,11 +406,42 @@ class PlayerController extends Controller
         return redirect()->route('players.index')->with('success', 'Data pemain berhasil dihapus!');
     }
 
+    private function createPlayerAccount(Player $player): void
+    {
+        $username = Str::slug($player->name, '');
+        if ($username === '') {
+            throw ValidationException::withMessages([
+                'name' => 'Nama pemain tidak dapat digunakan untuk membuat email login.',
+            ]);
+        }
+
+        $suffix = 1;
+        do {
+            $suffixText = $suffix === 1 ? '' : (string) $suffix;
+            $localPart = Str::substr($username, 0, 246 - strlen($suffixText)) . $suffixText;
+            $email = $localPart . '@mail.com';
+            $suffix++;
+        } while (User::where('email', $email)->exists());
+
+        $user = User::create([
+            'name' => $player->name,
+            'email' => $email,
+            'password' => Hash::make('password123'),
+            'role' => 'Pemain',
+            'status' => 'Aktif',
+        ]);
+
+        $player->user()->associate($user);
+        $player->save();
+    }
+
     public function performance(Request $request)
     {
         $user = auth()->user();
         if ($user->role === 'Pemain') {
-            $playerIds = Player::where('name', $user->name)->limit(2)->pluck('id');
+            $playerIds = $user->player
+                ? collect([$user->player->id])
+                : Player::where('name', $user->name)->limit(2)->pluck('id');
 
             if ($playerIds->count() === 1) {
                 return redirect()->route('reports.player.show', $playerIds->first());

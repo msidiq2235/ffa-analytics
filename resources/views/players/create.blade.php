@@ -20,7 +20,7 @@
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
                     <label for="name" class="block text-[13px] font-bold text-slate-700 mb-2">Nama Lengkap Pemain *</label>
-                    <input type="text" id="name" name="name" value="{{ old('name') }}" placeholder="Contoh: Bintang Pamungkas" required
+                    <input type="text" id="name" name="name" value="{{ old('name') }}" placeholder="Contoh: Bintang Pamungkas" required pattern="[\p{L} ]+" maxlength="255"
                            class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-[13px] text-slate-700 focus:outline-none focus:border-[#4062D6] focus:ring-1 focus:ring-[#4062D6] shadow-sm">
                 </div>
 
@@ -78,7 +78,7 @@
 
                 <div>
                     <label for="jersey_number" class="block text-[13px] font-bold text-slate-700 mb-2">Nomor Punggung</label>
-                    <input type="number" id="jersey_number" name="jersey_number" value="{{ old('jersey_number') }}" placeholder="Contoh: 10"
+                    <input type="number" id="jersey_number" name="jersey_number" value="{{ old('jersey_number') }}" placeholder="Contoh: 10" min="0"
                            class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-[13px] text-slate-700 focus:outline-none focus:border-[#4062D6] focus:ring-1 focus:ring-[#4062D6] shadow-sm">
                 </div>
 
@@ -99,13 +99,13 @@
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
                     <label for="nik" class="block text-[13px] font-bold text-slate-700 mb-2">NIK</label>
-                    <input type="text" id="nik" name="nik" value="{{ old('nik') }}" placeholder="Nomor Induk Kependudukan"
+                    <input type="text" id="nik" name="nik" value="{{ old('nik') }}" placeholder="Nomor Induk Kependudukan" inputmode="numeric" pattern="[0-9]*" maxlength="50"
                            class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-[13px] text-slate-700 focus:outline-none focus:border-[#4062D6] focus:ring-1 focus:ring-[#4062D6] shadow-sm">
                 </div>
 
                 <div>
                     <label for="parent_name" class="block text-[13px] font-bold text-slate-700 mb-2">Nama Orang Tua</label>
-                    <input type="text" id="parent_name" name="parent_name" value="{{ old('parent_name') }}" placeholder="Nama orang tua / wali"
+                    <input type="text" id="parent_name" name="parent_name" value="{{ old('parent_name') }}" placeholder="Nama orang tua / wali" pattern="(?=.*\p{L})[\p{L} ]+" maxlength="255"
                            class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-[13px] text-slate-700 focus:outline-none focus:border-[#4062D6] focus:ring-1 focus:ring-[#4062D6] shadow-sm">
                     @error('parent_name')<p class="mt-1 text-[11px] text-rose-500">{{ $message }}</p>@enderror
                 </div>
@@ -126,7 +126,7 @@
 
                 <div>
                     <label for="age_group" class="block text-[13px] font-bold text-slate-700 mb-2">Kelompok Umur (Tahun)</label>
-                    <input type="number" id="age_group" name="age_group" value="{{ old('age_group') }}" placeholder="Contoh: 16"
+                    <input type="number" id="age_group" name="age_group" value="{{ old('age_group') }}" placeholder="Contoh: 16" min="0"
                            class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-[13px] text-slate-700 focus:outline-none focus:border-[#4062D6] focus:ring-1 focus:ring-[#4062D6] shadow-sm">
                 </div>
 
@@ -163,13 +163,13 @@
             <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
                 <div>
                     <label for="height_cm" class="block text-[13px] font-bold text-slate-700 mb-2">Tinggi Badan (cm)</label>
-                    <input type="number" step="0.01" id="height_cm" name="height_cm" value="{{ old('height_cm') }}" placeholder="170"
+                    <input type="number" step="0.01" id="height_cm" name="height_cm" value="{{ old('height_cm') }}" placeholder="170" min="0"
                            class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-[13px] text-slate-700 focus:outline-none focus:border-[#4062D6] shadow-sm">
                 </div>
 
                 <div>
                     <label for="weight_kg" class="block text-[13px] font-bold text-slate-700 mb-2">Berat Badan (kg)</label>
-                    <input type="number" step="0.01" id="weight_kg" name="weight_kg" value="{{ old('weight_kg') }}" placeholder="60"
+                    <input type="number" step="0.01" id="weight_kg" name="weight_kg" value="{{ old('weight_kg') }}" placeholder="60" min="0"
                            class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-[13px] text-slate-700 focus:outline-none focus:border-[#4062D6] shadow-sm">
                 </div>
 

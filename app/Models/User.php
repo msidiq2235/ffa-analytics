@@ -37,4 +37,9 @@ class User extends Authenticatable
     {
         return $this->hasMany(Club::class, 'coach_id');
     }
+
+    public function player()
+    {
+        return $this->hasOne(Player::class);
+    }
 }
