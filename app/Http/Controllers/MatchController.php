@@ -139,6 +139,15 @@ class MatchController extends Controller
         return in_array($activeRole, ['Super Admin', 'Admin'], true);
     }
 
+    private function authorizeAnalystInputLock(): void
+    {
+        abort_unless(
+            session('active_role', auth()->user()->role) === 'Analis',
+            403,
+            'Hanya analis yang dapat mengunci atau membuka kunci input.'
+        );
+    }
+
     public function live(MatchSession $match)
     {
         if ($this->isAdminRole()) {
@@ -184,8 +193,8 @@ class MatchController extends Controller
             return response()->json(['error' => 'Admin tidak memiliki akses untuk menyimpan statistik.'], 403);
         }
 
-        if ($match->status === 'Selesai') {
-            return response()->json(['error' => 'Pertandingan sudah dikunci dan tidak dapat diubah.'], 423);
+        if ($match->live_analytics_locked) {
+            return response()->json(['error' => 'Live Analytics sedang dikunci dan tidak dapat diubah.'], 423);
         }
 
         $validated = $request->validate([
@@ -261,12 +270,34 @@ class MatchController extends Controller
 
     public function lockMatch(Request $request, MatchSession $match)
     {
-        if ($this->isAdminRole()) {
-            abort(403, 'Admin tidak memiliki akses untuk mengunci pertandingan.');
-        }
+        $this->authorizeAnalystInputLock();
 
-        $match->update(['status' => 'Selesai']);
-        return redirect()->route('matches.index')->with('success', 'Data pertandingan berhasil dikunci dan final!');
+        $match->update(['live_analytics_locked' => true]);
+        return redirect()->route('matches.live', $match)->with('success', 'Live Analytics berhasil dikunci.');
+    }
+
+    public function unlockMatch(Request $request, MatchSession $match)
+    {
+        $this->authorizeAnalystInputLock();
+
+        $match->update(['live_analytics_locked' => false]);
+        return redirect()->route('matches.live', $match)->with('success', 'Live Analytics berhasil dibuka kembali.');
+    }
+
+    public function lockVector(Request $request, MatchSession $match)
+    {
+        $this->authorizeAnalystInputLock();
+
+        $match->update(['vector_locked' => true]);
+        return redirect()->route('matches.vector', $match)->with('success', 'Input vektor berhasil dikunci.');
+    }
+
+    public function unlockVector(Request $request, MatchSession $match)
+    {
+        $this->authorizeAnalystInputLock();
+
+        $match->update(['vector_locked' => false]);
+        return redirect()->route('matches.vector', $match)->with('success', 'Input vektor berhasil dibuka kembali.');
     }
 
     public function vector(MatchSession $match)
@@ -309,8 +340,8 @@ class MatchController extends Controller
             return response()->json(['message' => 'Admin tidak memiliki akses untuk menyimpan data vektor.'], 403);
         }
 
-        if ($match->status === 'Selesai') {
-            return response()->json(['message' => 'Pertandingan sudah dikunci dan tidak dapat diubah.'], 423);
+        if ($match->vector_locked) {
+            return response()->json(['message' => 'Input vektor sedang dikunci dan tidak dapat diubah.'], 423);
         }
 
         $allowedSubtypes = match ($request->action_type) {

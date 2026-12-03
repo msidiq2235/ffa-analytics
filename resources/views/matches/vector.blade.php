@@ -9,11 +9,14 @@
     <a href="{{ route('matches.index') }}" class="px-4 py-2 bg-slate-100 text-slate-600 font-semibold rounded-lg border border-slate-200 hover:bg-slate-200 flex items-center gap-2 transition-colors">
         <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali
     </a>
-    @if($match->status === 'Selesai')
-    <span class="px-4 py-2 bg-green-50 text-green-600 border border-green-200 font-bold rounded-lg flex items-center gap-2">
-        <i data-lucide="lock" class="w-4 h-4"></i>
-        Data Final (Terkunci)
-    </span>
+    @if(auth()->user()->role === 'Analis' || session('active_role') === 'Analis')
+    <form action="{{ route($match->vector_locked ? 'matches.vector.unlock' : 'matches.vector.lock', $match) }}" method="POST" onsubmit="return confirm('{{ $match->vector_locked ? 'Buka kembali kunci input vektor?' : 'Kunci input vektor? Setelah dikunci, data tidak dapat diubah sampai dibuka kembali.' }}');">
+        @csrf
+        <button type="submit" class="px-4 py-2 {{ $match->vector_locked ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100' }} border font-bold rounded-lg flex items-center gap-2 transition-colors">
+            <i data-lucide="{{ $match->vector_locked ? 'unlock' : 'lock' }}" class="w-4 h-4"></i>
+            {{ $match->vector_locked ? 'BUKA KUNCI VEKTOR' : 'KUNCI VEKTOR' }}
+        </button>
+    </form>
     @endif
 </div>
 @endsection
@@ -25,6 +28,11 @@
 </style>
 
 <div class="grid min-h-[calc(100vh-12rem)] grid-cols-1 gap-4 md:grid-cols-12">
+    @if(session('success'))
+    <div role="status" class="col-span-full rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
+        {{ session('success') }}
+    </div>
+    @endif
     <section class="flex min-w-0 flex-col gap-4 md:col-span-7">
         <div class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
             <div class="flex items-center gap-3 overflow-x-auto">
@@ -220,7 +228,7 @@ const canvas = document.getElementById('vectorCanvas');
 const ctx = canvas.getContext('2d');
 const summaryCanvas = document.getElementById('summary-canvas');
 const summaryCtx = summaryCanvas.getContext('2d');
-const matchStatus = '{{ $match->status }}';
+const vectorLocked = @js((bool) $match->vector_locked);
 const eventList = document.getElementById('event-list');
 const emptyEventList = document.getElementById('empty-event-list');
 const indicator = document.getElementById('active-indicator');
@@ -804,8 +812,8 @@ function showNotification(message, type = 'info') {
 }
 
 canvas.addEventListener('click', (e) => {
-    if (matchStatus === 'Selesai') {
-        return showNotification('Pertandingan sudah selesai, sehingga data tidak dapat diubah.', 'warning');
+    if (vectorLocked) {
+        return showNotification('Input vektor sedang dikunci. Buka kunci untuk melanjutkan input.', 'warning');
     }
     if (!selectedPlayerId || !selectedAction || !selectedSubtype) {
         return showNotification('Pilih pemain, event, dan subevent terlebih dahulu.', 'warning');
@@ -839,8 +847,8 @@ canvas.addEventListener('click', (e) => {
 });
 
 async function submitVectors() {
-    if (matchStatus === 'Selesai') {
-        return showNotification('Pertandingan sudah selesai, data tidak dapat disimpan.', 'warning');
+    if (vectorLocked) {
+        return showNotification('Input vektor sedang dikunci dan tidak dapat disimpan.', 'warning');
     }
     if (pendingVectors.length === 0) {
         return showNotification('Tidak ada data vektor baru untuk disimpan.', 'info');

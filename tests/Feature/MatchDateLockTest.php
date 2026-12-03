@@ -32,6 +32,8 @@ class MatchDateLockTest extends TestCase
 
         $match = MatchSession::where('title', 'Past Date FC')->firstOrFail();
         $this->assertSame('Upcoming', $match->status);
+        $this->assertFalse($match->live_analytics_locked);
+        $this->assertFalse($match->vector_locked);
 
         $club = Club::create(['name' => 'Past Date Club']);
         $player = Player::create([
@@ -60,7 +62,7 @@ class MatchDateLockTest extends TestCase
         ])->assertOk();
     }
 
-    public function test_manual_lock_blocks_live_analytics_and_vector_writes(): void
+    public function test_live_and_vector_locks_are_independent_and_can_be_reopened(): void
     {
         $analyst = $this->createAnalyst();
         $club = Club::create(['name' => 'Locked Club']);
@@ -73,7 +75,13 @@ class MatchDateLockTest extends TestCase
 
         $this->actingAs($analyst)
             ->post(route('matches.lock', $match))
-            ->assertRedirect(route('matches.index'));
+            ->assertRedirect(route('matches.live', $match));
+
+        $match->refresh();
+        $this->assertTrue($match->live_analytics_locked);
+        $this->assertFalse($match->vector_locked);
+        $this->get(route('matches.live', $match))->assertSee('UNLOCK');
+        $this->get(route('matches.vector', $match))->assertSee('KUNCI VEKTOR');
 
         $this->postJson(route('matches.storeStatistic', $match), [
             'player_id' => $player->id,
@@ -81,7 +89,7 @@ class MatchDateLockTest extends TestCase
             'action' => 'increment',
         ])
             ->assertStatus(423)
-            ->assertJsonPath('error', 'Pertandingan sudah dikunci dan tidak dapat diubah.');
+            ->assertJsonPath('error', 'Live Analytics sedang dikunci dan tidak dapat diubah.');
 
         $this->postJson(route('matches.storeVector', $match), [
             'player_id' => $player->id,
@@ -93,12 +101,70 @@ class MatchDateLockTest extends TestCase
             'end_y' => 40,
             'timestamp_mode' => 'manual',
             'match_minute' => 5,
-        ])
-            ->assertStatus(423)
-            ->assertJsonPath('message', 'Pertandingan sudah dikunci dan tidak dapat diubah.');
+        ])->assertOk();
 
-        $this->assertDatabaseCount('statistics', 0);
-        $this->assertDatabaseCount('vector_directions', 0);
+        $this->post(route('matches.vector.lock', $match))
+            ->assertRedirect(route('matches.vector', $match));
+        $match->refresh();
+        $this->assertTrue($match->live_analytics_locked);
+        $this->assertTrue($match->vector_locked);
+        $this->get(route('matches.vector', $match))->assertSee('BUKA KUNCI VEKTOR');
+
+        $this->postJson(route('matches.storeStatistic', $match), [
+            'player_id' => $player->id,
+            'stat_key' => '3',
+            'action' => 'increment',
+        ])->assertStatus(423);
+        $this->postJson(route('matches.storeVector', $match), [
+            'player_id' => $player->id,
+            'action_type' => 'SHOT',
+            'subtype' => 'GOAL',
+            'start_x' => 10,
+            'start_y' => 20,
+            'end_x' => 30,
+            'end_y' => 40,
+            'timestamp_mode' => 'manual',
+            'match_minute' => 5,
+        ])->assertStatus(423);
+
+        $this->post(route('matches.unlock', $match))
+            ->assertRedirect(route('matches.live', $match));
+        $match->refresh();
+        $this->assertFalse($match->live_analytics_locked);
+        $this->assertTrue($match->vector_locked);
+        $this->postJson(route('matches.storeStatistic', $match), [
+            'player_id' => $player->id,
+            'stat_key' => '3',
+            'action' => 'increment',
+        ])->assertOk();
+        $this->postJson(route('matches.storeVector', $match), [
+            'player_id' => $player->id,
+            'action_type' => 'SHOT',
+            'subtype' => 'GOAL',
+            'start_x' => 10,
+            'start_y' => 20,
+            'end_x' => 30,
+            'end_y' => 40,
+            'timestamp_mode' => 'manual',
+            'match_minute' => 5,
+        ])->assertStatus(423);
+
+        $this->post(route('matches.vector.unlock', $match))
+            ->assertRedirect(route('matches.vector', $match));
+        $this->postJson(route('matches.storeVector', $match), [
+            'player_id' => $player->id,
+            'action_type' => 'SHOT',
+            'subtype' => 'GOAL',
+            'start_x' => 10,
+            'start_y' => 20,
+            'end_x' => 30,
+            'end_y' => 40,
+            'timestamp_mode' => 'manual',
+            'match_minute' => 5,
+        ])->assertOk();
+
+        $this->assertDatabaseCount('statistics', 1);
+        $this->assertDatabaseCount('vector_directions', 2);
     }
 
     public function test_updating_match_keeps_the_explicit_status_even_when_date_is_in_the_past(): void

@@ -42,12 +42,17 @@ table{width:100%;border-collapse:collapse}
 .player-table td.value{font-weight:bold;color:#35443a}
 .empty{text-align:center;padding:24px;color:#7b8780;background:#f8faf8;border:1px dashed #dce7df}
 .vector-section{page-break-before:always}
-.vector-panel{border:1px solid #dce7df;padding:9px;background:#fff}
-.vector-heading{font-size:9px;font-weight:bold;color:#254631;margin:0 0 7px}
-.pitch-img{width:100%;height:auto;display:block}
-.legend{font-size:7px;color:#5d6b62;margin-top:7px}
-.legend span{display:inline-block;margin-right:13px}
-.legend i{display:inline-block;width:7px;height:7px;margin-right:4px}
+.vector-event + .vector-event{margin-top:12px;border-top:2px solid #dce7df;padding-top:8px}
+.event-heading{background:#176b39;color:#fff;padding:7px 9px;margin:12px 0 8px;font-size:12px;font-weight:bold}
+.event-heading span{font-size:9px;font-weight:normal;color:#e3f2e7;margin-left:5px}
+.vector-subtype{margin:0 0 14px;page-break-inside:avoid}
+.subtype-heading{border-bottom:1px solid #dce7df;padding:5px 2px;margin-bottom:5px;font-size:10px;font-weight:bold}
+.subtype-heading .count{float:right;color:#748078;font-size:8px;font-weight:normal}
+.vector-pitch{width:100%;height:300px;display:block;background:#eff8f0}
+.vector-input-table{width:100%;border-collapse:collapse;margin-top:5px}
+.vector-input-table th{background:#e8f4eb;color:#176b39;text-align:left;padding:6px;font-size:8px;text-transform:uppercase}
+.vector-input-table td{border-bottom:1px solid #e8eee9;padding:6px;font-size:8px}
+.vector-input-table tr{page-break-inside:avoid}
 .footer{position:fixed;bottom:-17px;left:0;right:0;border-top:1px solid #dce7df;padding-top:5px;color:#849087;font-size:7px}
 .footer .right{float:right}
 tr{page-break-inside:avoid}
@@ -190,55 +195,92 @@ tr{page-break-inside:avoid}
     </tbody>
 </table>
 
-@if(!empty($vectors) && count($vectors) > 0)
-    @php
-        $pitchWidth = 700; $pitchHeight = 440; $margin = 20;
-        $pitch = '<svg xmlns="http://www.w3.org/2000/svg" width="'.$pitchWidth.'" height="'.$pitchHeight.'" viewBox="0 0 '.$pitchWidth.' '.$pitchHeight.'">';
-        $pitch .= '<rect width="'.$pitchWidth.'" height="'.$pitchHeight.'" fill="#edf5ef"/>';
-        $lineStyle = 'fill="none" stroke="#8eaa96" stroke-width="2"';
-        $pitch .= '<rect x="'.$margin.'" y="'.$margin.'" width="'.($pitchWidth - 2*$margin).'" height="'.($pitchHeight - 2*$margin).'" '.$lineStyle.'/>';
-        $pitch .= '<line x1="'.($pitchWidth/2).'" y1="'.$margin.'" x2="'.($pitchWidth/2).'" y2="'.($pitchHeight - $margin).'" '.$lineStyle.'/>';
-        $pitch .= '<circle cx="'.($pitchWidth/2).'" cy="'.($pitchHeight/2).'" r="50" '.$lineStyle.'/>';
-        $pitch .= '<rect x="'.$margin.'" y="'.($pitchHeight/2 - 100).'" width="110" height="200" '.$lineStyle.'/>';
-        $pitch .= '<rect x="'.$margin.'" y="'.($pitchHeight/2 - 45).'" width="40" height="90" '.$lineStyle.'/>';
-        $pitch .= '<rect x="'.($pitchWidth - $margin - 110).'" y="'.($pitchHeight/2 - 100).'" width="110" height="200" '.$lineStyle.'/>';
-        $pitch .= '<rect x="'.($pitchWidth - $margin - 40).'" y="'.($pitchHeight/2 - 45).'" width="40" height="90" '.$lineStyle.'/>';
-        $vectorLegend = collect($vectors)
-            ->groupBy(fn ($vector) => $vector->display_label)
-            ->map(fn ($group) => [
-                'color' => $group->first()->display_color,
-                'count' => $group->count(),
-            ]);
-        foreach ($vectors as $vector) {
-            $vector = (object) $vector;
-            $color = $vector->display_color;
-            $startX = max(0, min(100, (float) $vector->start_x)) / 100 * $pitchWidth;
-            $startY = max(0, min(100, (float) $vector->start_y)) / 100 * $pitchHeight;
-            $endX = max(0, min(100, (float) $vector->end_x)) / 100 * $pitchWidth;
-            $endY = max(0, min(100, (float) $vector->end_y)) / 100 * $pitchHeight;
-            $angle = atan2($endY - $startY, $endX - $startX);
-            $arrowLength = 9;
-            $pitch .= '<line x1="'.$f($startX).'" y1="'.$f($startY).'" x2="'.$f($endX).'" y2="'.$f($endY).'" stroke="'.$color.'" stroke-width="2.5"/>';
-            $pitch .= '<line x1="'.$f($endX).'" y1="'.$f($endY).'" x2="'.$f($endX - $arrowLength*cos($angle - M_PI/6)).'" y2="'.$f($endY - $arrowLength*sin($angle - M_PI/6)).'" stroke="'.$color.'" stroke-width="2.5"/>';
-            $pitch .= '<line x1="'.$f($endX).'" y1="'.$f($endY).'" x2="'.$f($endX - $arrowLength*cos($angle + M_PI/6)).'" y2="'.$f($endY - $arrowLength*sin($angle + M_PI/6)).'" stroke="'.$color.'" stroke-width="2.5"/>';
-            $pitch .= '<circle cx="'.$f($startX).'" cy="'.$f($startY).'" r="4" fill="'.$color.'"/>';
-        }
-        $pitch .= '</svg>';
-        $pitchImg = 'data:image/svg+xml;base64,'.base64_encode($pitch);
-    @endphp
-    <div class="vector-section">
-        <div class="section-title">Peta Vektor Pertandingan</div>
-        <div class="vector-panel">
-            <p class="vector-heading">Arah aksi yang dicatat selama pertandingan</p>
-            <img class="pitch-img" src="{{ $pitchImg }}" alt="Peta vektor pertandingan">
-            <div class="legend">
-                @foreach($vectorLegend as $label => $item)
-                    <span><i style="background:{{ $item['color'] }}"></i>{{ $label }} ({{ $item['count'] }})</span>
-                @endforeach
+<div class="vector-section">
+    <div class="section-title">Peta Vektor Pertandingan · Per Event dan Subtype</div>
+    @foreach($vectorGroups as $eventType => $eventGroup)
+        <div class="vector-event">
+            <div class="event-heading">
+                {{ $loop->iteration }}. {{ ucfirst(strtolower($eventType)) }}
+                <span>{{ $eventGroup['label'] }}</span>
             </div>
+            @foreach($eventGroup['subtypes'] as $group)
+                <div class="vector-subtype">
+                    <div class="subtype-heading">
+                        <span style="color:{{ $group['color'] }}">{{ $group['label'] }}</span>
+                        <span class="count">{{ $group['count'] }} aksi</span>
+                    </div>
+                    @php
+                        $mapWidth = 900;
+                        $mapHeight = 540;
+                        $mapMargin = 24;
+                        $mapFormat = fn ($number) => number_format((float) $number, 2, '.', '');
+                        $mapSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="'.$mapWidth.'" height="'.$mapHeight.'" viewBox="0 0 '.$mapWidth.' '.$mapHeight.'">';
+                        $mapSvg .= '<rect width="'.$mapWidth.'" height="'.$mapHeight.'" fill="#eff8f0"/>';
+                        $mapSvg .= '<rect x="'.$mapMargin.'" y="'.$mapMargin.'" width="'.($mapWidth - 2 * $mapMargin).'" height="'.($mapHeight - 2 * $mapMargin).'" fill="none" stroke="#94b99d" stroke-width="3"/>';
+                        $mapSvg .= '<line x1="'.($mapWidth / 2).'" y1="'.$mapMargin.'" x2="'.($mapWidth / 2).'" y2="'.($mapHeight - $mapMargin).'" stroke="#94b99d" stroke-width="3"/>';
+                        $mapSvg .= '<circle cx="'.($mapWidth / 2).'" cy="'.($mapHeight / 2).'" r="72" fill="none" stroke="#94b99d" stroke-width="3"/>';
+                        $mapSvg .= '<circle cx="'.($mapWidth / 2).'" cy="'.($mapHeight / 2).'" r="4" fill="#94b99d"/>';
+                        $mapSvg .= '<rect x="'.$mapMargin.'" y="'.($mapHeight * .28).'" width="'.($mapWidth * .14).'" height="'.($mapHeight * .44).'" fill="none" stroke="#94b99d" stroke-width="3"/>';
+                        $mapSvg .= '<rect x="'.($mapWidth - $mapMargin - $mapWidth * .14).'" y="'.($mapHeight * .28).'" width="'.($mapWidth * .14).'" height="'.($mapHeight * .44).'" fill="none" stroke="#94b99d" stroke-width="3"/>';
+                        $mapSvg .= '<rect x="'.$mapMargin.'" y="'.($mapHeight * .39).'" width="'.($mapWidth * .055).'" height="'.($mapHeight * .22).'" fill="none" stroke="#94b99d" stroke-width="3"/>';
+                        $mapSvg .= '<rect x="'.($mapWidth - $mapMargin - $mapWidth * .055).'" y="'.($mapHeight * .39).'" width="'.($mapWidth * .055).'" height="'.($mapHeight * .22).'" fill="none" stroke="#94b99d" stroke-width="3"/>';
+                        foreach ($group['vectors'] as $vector) {
+                            $startX = $mapMargin + max(0, min(100, (float) $vector->start_x)) / 100 * ($mapWidth - 2 * $mapMargin);
+                            $startY = $mapMargin + max(0, min(100, (float) $vector->start_y)) / 100 * ($mapHeight - 2 * $mapMargin);
+                            $endX = $mapMargin + max(0, min(100, (float) $vector->end_x)) / 100 * ($mapWidth - 2 * $mapMargin);
+                            $endY = $mapMargin + max(0, min(100, (float) $vector->end_y)) / 100 * ($mapHeight - 2 * $mapMargin);
+                            $angle = atan2($endY - $startY, $endX - $startX);
+                            $baseX = $endX - 18 * cos($angle);
+                            $baseY = $endY - 18 * sin($angle);
+                            $leftX = $baseX + 8 * sin($angle);
+                            $leftY = $baseY - 8 * cos($angle);
+                            $rightX = $baseX - 8 * sin($angle);
+                            $rightY = $baseY + 8 * cos($angle);
+                            $startX = $mapFormat($startX);
+                            $startY = $mapFormat($startY);
+                            $endX = $mapFormat($endX);
+                            $endY = $mapFormat($endY);
+                            $baseX = $mapFormat($baseX);
+                            $baseY = $mapFormat($baseY);
+                            $leftX = $mapFormat($leftX);
+                            $leftY = $mapFormat($leftY);
+                            $rightX = $mapFormat($rightX);
+                            $rightY = $mapFormat($rightY);
+                            $mapSvg .= '<line x1="'.$startX.'" y1="'.$startY.'" x2="'.$baseX.'" y2="'.$baseY.'" stroke="'.$group['color'].'" stroke-width="5" stroke-linecap="round" opacity=".9"/>';
+                            $mapSvg .= '<polygon points="'.$endX.','.$endY.' '.$leftX.','.$leftY.' '.$rightX.','.$rightY.'" fill="'.$group['color'].'"/>';
+                            $mapSvg .= '<circle cx="'.$startX.'" cy="'.$startY.'" r="7" fill="'.$group['color'].'"/>';
+                        }
+                        $mapSvg .= '</svg>';
+                        $mapImage = 'data:image/svg+xml;base64,'.base64_encode($mapSvg);
+                    @endphp
+                    <img class="vector-pitch" src="{{ $mapImage }}" alt="Peta vektor {{ $eventType }} {{ $group['label'] }}">
+                    <table class="vector-input-table">
+                        <thead>
+                            <tr>
+                                <th>Pemain</th>
+                                <th>Menit / Waktu</th>
+                                <th>Titik Awal (X, Y)</th>
+                                <th>Titik Akhir (X, Y)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($group['vectors'] as $vector)
+                                <tr>
+                                    <td>{{ $vector->player_name }}{{ $vector->jersey_number !== null ? ' (#'.$vector->jersey_number.')' : '' }}</td>
+                                    <td>{{ $vector->match_minute !== null ? $vector->match_minute . ' menit' : ($vector->input_time ? \Carbon\Carbon::parse($vector->input_time)->format('H:i:s') : '-') }}</td>
+                                    <td>{{ number_format($vector->start_x, 1) }}, {{ number_format($vector->start_y, 1) }}</td>
+                                    <td>{{ number_format($vector->end_x, 1) }}, {{ number_format($vector->end_y, 1) }}</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="4">Belum ada input untuk subtype ini.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            @endforeach
         </div>
-    </div>
-@endif
+    @endforeach
+</div>
 
 <div class="footer">FFA Analytics — dibuat {{ now()->format('d/m/Y H:i') }}<span class="right">Laporan pertandingan</span></div>
 </body>

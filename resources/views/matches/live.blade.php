@@ -9,6 +9,7 @@
 
 @php
     // ===== Helper tampilan (tidak mengubah logika / ID / fungsi JS) =====
+    $liveAnalyticsLocked = (bool) $match->live_analytics_locked;
     $jersey = fn($p, $d = '00') => $p->jersey_number ?? $p->no_punggung ?? $p->number ?? $d;
 
     $offsets = ['LW' => 'mt-12', 'RW' => 'mt-12', 'DM' => 'mt-14', 'CB' => 'mt-8'];
@@ -20,8 +21,8 @@
         $name = e($displayName);
         $num = e($jersey($p, $default));
         return '<div class="flex flex-col items-center cursor-pointer pitch-player group ' . $off . '" role="button" tabindex="0" aria-label="Pilih ' . e($displayName) . '" data-id="' . $p->id . '" data-name="' . e($displayName) . '" data-position="' . e($pos) . '">'
-            . '<span class="text-[13px] font-medium text-white mb-1.5 drop-shadow-md truncate max-w-[110px] text-center">' . $name . '</span>'
-            . '<div class="pitch-circle w-11 h-11 rounded-full bg-[#111827] border-[3px] border-white text-white flex items-center justify-center text-[13px] font-bold transition-colors shadow-lg">' . $num . '</div>'
+            . '<span class="text-xs font-medium text-white mb-1.5 truncate max-w-[110px] text-center">' . $name . '</span>'
+            . '<div class="pitch-circle w-10 h-10 rounded-full bg-slate-800 border-2 border-white/80 text-white flex items-center justify-center text-xs font-bold transition-colors shadow-sm">' . $num . '</div>'
             . '</div>';
     };
 
@@ -34,66 +35,71 @@
     $defs = $byPos(['LB'])->concat($byPos(['CB']))->concat($byPos(['RB']));
     $keepers = $byPos(['GK']);
 
-    $statRow = function ($key, $label, $shortcut = null) {
+    $statRow = function ($key, $label, $shortcut = null) use ($liveAnalyticsLocked) {
         $shortcut = $shortcut ?? $key;
-        return '<div class="flex items-stretch gap-3 h-full min-h-[56px]">'
-            . '<div class="aspect-square h-full min-w-[52px] shrink-0 bg-white border border-slate-200 rounded-xl shadow-md flex items-center justify-center text-[22px] font-medium text-slate-800">' . $shortcut . '</div>'
-            . '<div class="flex-1 min-w-0 bg-white border border-slate-200 rounded-xl shadow-md px-3 flex items-center justify-between gap-2">'
-            . '<span class="text-[14px] xl:text-[15px] font-medium text-slate-800 leading-tight">' . $label . '</span>'
-            . '<div class="flex items-center gap-1.5 shrink-0">'
-            . '<button class="w-8 h-8 bg-[#2563eb] hover:bg-[#1d4ed8] text-white rounded-md font-bold text-[16px] flex items-center justify-center transition-colors" onclick="executeStatUpdate(activePlayerId, \'' . $key . '\', \'decrement\', false)">-</button>'
-            . '<span class="w-10 h-8 bg-white border border-slate-300 rounded-md text-center font-medium text-[15px] flex items-center justify-center" id="val-' . $key . '">0</span>'
-            . '<button class="w-8 h-8 bg-[#2563eb] hover:bg-[#1d4ed8] text-white rounded-md font-bold text-[16px] flex items-center justify-center transition-colors" onclick="executeStatUpdate(activePlayerId, \'' . $key . '\', \'increment\', false)">+</button>'
+        $disabled = $liveAnalyticsLocked ? 'disabled aria-disabled="true"' : '';
+        $disabledClass = $liveAnalyticsLocked ? 'opacity-40 cursor-not-allowed' : '';
+        return '<div class="flex items-stretch gap-2 h-full min-h-[52px]">'
+            . '<div class="aspect-square h-full min-w-[42px] shrink-0 bg-blue-50 border border-blue-100 rounded-lg flex items-center justify-center text-sm font-semibold text-blue-700">' . $shortcut . '</div>'
+            . '<div class="flex-1 min-w-0 bg-white border border-slate-200 rounded-lg px-2.5 flex items-center justify-between gap-2">'
+            . '<span class="text-xs font-medium text-slate-700 leading-tight">' . $label . '</span>'
+            . '<div class="flex items-center gap-1 shrink-0">'
+            . '<button ' . $disabled . ' class="w-7 h-7 bg-blue-600 hover:bg-blue-700 text-white rounded-md font-semibold text-sm flex items-center justify-center transition-colors ' . $disabledClass . '" onclick="executeStatUpdate(activePlayerId, \'' . $key . '\', \'decrement\', false)">-</button>'
+            . '<span class="w-9 h-7 bg-slate-50 border border-slate-200 rounded-md text-center font-semibold text-sm flex items-center justify-center" id="val-' . $key . '">0</span>'
+            . '<button ' . $disabled . ' class="w-7 h-7 bg-blue-600 hover:bg-blue-700 text-white rounded-md font-semibold text-sm flex items-center justify-center transition-colors ' . $disabledClass . '" onclick="executeStatUpdate(activePlayerId, \'' . $key . '\', \'increment\', false)">+</button>'
             . '</div></div></div>';
     };
 @endphp
 
 <style>
-    .pitch-player.is-selected .pitch-circle { background-color: #00f58a; color: #062b1a; }
-    .pitch-player:hover .pitch-circle { background-color: #2563eb; }
-    .pitch-player.is-selected:hover .pitch-circle { background-color: #00f58a; }
+    .pitch-player.is-selected .pitch-circle { background-color: #3b82f6; border-color: #dbeafe; color: #fff; }
+    .pitch-player:hover .pitch-circle { background-color: #475569; }
+    .pitch-player.is-selected:hover .pitch-circle { background-color: #3b82f6; }
 </style>
 
-<div class="flex flex-col lg:flex-row gap-5 w-full items-stretch lg:h-[calc(100vh-150px)] lg:min-h-[720px]">
+<div class="flex w-full flex-col items-stretch gap-5 lg:h-[calc(100vh-150px)] lg:min-h-[720px] lg:flex-row">
 
     <!-- KOLOM KIRI: Cadangan + Roster + Kembali -->
-    <div class="w-full lg:w-[280px] xl:w-[300px] flex flex-col gap-5 shrink-0 min-h-0">
-        <div class="bg-white rounded-2xl shadow-lg flex flex-col overflow-hidden min-h-[300px] flex-1">
-            <div class="bg-gradient-to-br from-[#1e3a8a] to-[#3b82f6] text-white text-center py-5 font-medium text-[22px] shrink-0 flex items-center justify-center gap-2">
-                <i data-lucide="users" class="w-5 h-5"></i>
-                <span>Cadangan</span>
+    <div class="flex min-h-0 w-full shrink-0 flex-col gap-4 lg:w-[280px] xl:w-[300px]">
+        <div class="flex min-h-[300px] flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div class="flex shrink-0 items-center justify-between border-b border-blue-900 bg-[#183262] px-4 py-4 text-white">
+                <div class="flex items-center gap-2 text-lg font-semibold">
+                    <i data-lucide="users" class="h-5 w-5 text-blue-100"></i>
+                    <span>Cadangan</span>
+                </div>
+                <span class="rounded-full bg-white/15 px-2.5 py-1 text-xs font-semibold text-white">{{ $bench->count() }}</span>
             </div>
-            <div class="flex-1 overflow-y-auto bg-[#eef0f4]" id="bench-container" ondragover="allowDrop(event)" ondrop="drop(event)">
+            <div class="flex-1 overflow-y-auto bg-white" id="bench-container" ondragover="allowDrop(event)" ondrop="drop(event)">
                 @foreach($bench as $player)
-                <div class="bg-white border-b-[3px] border-[#eef0f4] px-5 py-3 flex items-center gap-4 cursor-grab hover:bg-slate-50 transition-colors bench-player" draggable="true" ondragstart="drag(event)" id="player-{{ $player->id }}" data-id="{{ $player->id }}" data-name="{{ $player->popular_name ?: $player->name }}" data-number="{{ $jersey($player) }}" data-position="{{ $player->position ?? $player->pivot->position }}">
-                    <div class="w-11 h-11 rounded-full bg-[#111c34] text-white flex items-center justify-center text-[14px] font-bold shrink-0">{{ $jersey($player) }}</div>
-                    <span class="text-[16px] font-medium text-slate-800 truncate">{{ $player->popular_name ?: $player->name }}</span>
+                <div class="bench-player flex cursor-grab items-center gap-3 border-b border-slate-100 px-4 py-2.5 transition-colors hover:bg-blue-50" draggable="true" ondragstart="drag(event)" id="player-{{ $player->id }}" data-id="{{ $player->id }}" data-name="{{ $player->popular_name ?: $player->name }}" data-number="{{ $jersey($player) }}" data-position="{{ $player->position ?? $player->pivot->position }}">
+                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#183262] text-xs font-semibold text-white">{{ $jersey($player) }}</div>
+                    <span class="truncate text-sm font-medium text-slate-700">{{ $player->popular_name ?: $player->name }}</span>
                 </div>
                 @endforeach
             </div>
         </div>
 
-        <div class="bg-gradient-to-br from-[#2563eb] to-[#3b82f6] rounded-2xl shadow-lg px-5 py-4 shrink-0">
-            <div class="flex items-center gap-2 mb-1.5">
-                <div class="w-2 h-2 rounded-full bg-emerald-400"></div>
-                <span class="text-[12px] font-medium text-emerald-300">Roster Loaded</span>
+        <div class="shrink-0 rounded-xl border border-blue-100 bg-blue-50 p-4 shadow-sm">
+            <div class="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                <span class="h-2 w-2 rounded-full bg-blue-600"></span>
+                <span>Susunan Pemain</span>
             </div>
-            <div class="text-[14px] font-medium text-white flex items-center gap-2">
-                <i data-lucide="layout-grid" class="w-4 h-4"></i>
-                <span>Formation: {{ $match->formation ?? '4-3-3' }}</span>
+            <div class="flex items-center gap-2 text-base font-semibold text-[#183262]">
+                <i data-lucide="layout-grid" class="h-4 w-4 text-blue-600"></i>
+                <span>Formasi {{ $match->formation ?? '4-3-3' }}</span>
             </div>
         </div>
 
-        <a href="{{ route('matches.index') }}" class="mt-auto shrink-0 bg-gradient-to-br from-[#1e3a8a] to-[#3b82f6] hover:brightness-110 text-white text-center py-4 rounded-2xl text-[22px] font-medium shadow-lg transition flex items-center justify-center gap-2">
-            <i data-lucide="arrow-left" class="w-6 h-6"></i>
+        <a href="{{ route('matches.index') }}" class="mt-auto flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#183262] py-3.5 text-base font-semibold text-white shadow-sm transition hover:bg-blue-900">
+            <i data-lucide="arrow-left" class="h-5 w-5"></i>
             <span>Kembali</span>
         </a>
     </div>
 
     <!-- KOLOM TENGAH: Lapangan, toggle & Histori Input -->
-    <div class="flex-1 flex flex-col gap-4 min-w-0 w-full min-h-0">
+    <div class="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-4">
         <!-- Lapangan -->
-        <div class="bg-[#0e5a2c] rounded-2xl relative overflow-hidden flex flex-col items-center justify-center p-4 shadow-lg min-h-[520px] flex-[2.6]" id="pitch-container" ondragover="allowDrop(event)" ondrop="dropToPitch(event)">
+        <div class="relative flex min-h-[520px] flex-[2.6] flex-col items-center justify-center overflow-hidden rounded-xl border border-emerald-900/20 bg-[#164a27] p-4 shadow-sm" id="pitch-container" ondragover="allowDrop(event)" ondrop="dropToPitch(event)">
             <div class="absolute inset-0 border-[2px] border-white/25 m-9 pointer-events-none"></div>
             <div class="absolute top-9 left-1/2 -translate-x-1/2 w-[60%] h-[15%] border-[2px] border-white/25 pointer-events-none"></div>
             <div class="absolute bottom-9 left-1/2 -translate-x-1/2 w-[60%] h-[15%] border-[2px] border-white/25 pointer-events-none"></div>
@@ -101,7 +107,7 @@
             <div class="absolute top-1/2 left-1/2 w-[22%] aspect-square border-[2px] border-white/25 rounded-full -translate-x-1/2 -translate-y-1/2 pointer-events-none"></div>
             <div class="absolute top-1/2 left-1/2 w-1.5 h-1.5 bg-white/30 rounded-full -translate-x-1/2 -translate-y-1/2 pointer-events-none"></div>
 
-            <div class="relative w-full h-full flex flex-col justify-between py-6 z-10" id="pitch-players">
+            <div class="relative z-10 flex h-full w-full flex-col justify-between py-6" id="pitch-players">
                 <div class="flex justify-around items-start px-8 sm:px-14">
                     @foreach($forwards as $fwd) {!! $pitchPlayer($fwd) !!} @endforeach
                 </div>
@@ -121,58 +127,66 @@
                 </div>
             </div>
 
-            <div class="absolute bottom-12 right-12 bg-[#111827]/90 px-4 py-2.5 rounded-lg border border-white/10 pointer-events-none hidden sm:block z-20">
-                <div class="flex items-center gap-1.5 mb-1">
+            <div class="pointer-events-none absolute bottom-8 right-8 z-20 hidden rounded-lg border border-white/10 bg-slate-900/80 px-3 py-2 sm:block">
+                <div class="mb-1 flex items-center gap-1.5">
                     <div class="w-1.5 h-1.5 rounded-full bg-emerald-400"></div>
-                    <span class="text-[10px] font-medium text-emerald-400">Formasi Aktif</span>
+                    <span class="text-[10px] font-medium text-blue-200">Formasi Aktif</span>
                 </div>
-                <div class="text-[12px] text-white flex items-center gap-1.5">
-                    <i data-lucide="grid" class="w-3.5 h-3.5 text-blue-400"></i>
-                    <span>Formation: {{ $match->formation ?? '4-3-3' }}</span>
+                <div class="flex items-center gap-1.5 text-xs text-white">
+                    <i data-lucide="grid" class="h-3.5 w-3.5 text-blue-200"></i>
+                    <span>{{ $match->formation ?? '4-3-3' }}</span>
                 </div>
             </div>
         </div>
 
         <!-- Toggle mode input -->
-        <div class="flex items-center justify-between px-1 shrink-0">
-            <span class="text-[17px] text-slate-500 font-medium">Tekan [Spasi] Untuk Masuk Ke Mode Input data</span>
-            <div class="w-14 h-8 bg-slate-400 rounded-full relative cursor-pointer shrink-0 transition-colors" id="input-toggle" onclick="toggleInputMode()">
-                <div class="w-6 h-6 bg-white rounded-full absolute left-1 top-1 shadow-sm transition-transform" id="input-toggle-dot"></div>
+        <div class="flex shrink-0 items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+            <div>
+                <p class="text-sm font-semibold text-slate-700">Mode input cepat</p>
+                <p class="mt-0.5 text-xs text-slate-500">Tekan Spasi untuk aktifkan · Backspace untuk membatalkan input terakhir</p>
+            </div>
+            <div class="flex shrink-0 items-center gap-2">
+                <span id="input-mode-label" class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Off</span>
+                <button type="button" aria-label="Aktifkan mode input cepat" aria-pressed="false" class="relative h-7 w-12 shrink-0 cursor-pointer rounded-full bg-slate-300 transition-colors" id="input-toggle" onclick="toggleInputMode()">
+                    <span class="absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow-sm transition-transform" id="input-toggle-dot"></span>
+                </button>
             </div>
         </div>
 
         <!-- Histori Input -->
-        <div class="flex-1 min-h-[150px] bg-[#ededed] rounded-2xl border border-slate-300 flex flex-col shadow-lg overflow-hidden">
-            <div class="bg-[#dcdcdc] text-center py-1.5 text-[16px] font-bold text-black shrink-0 flex items-center justify-center gap-2">
-                <i data-lucide="history" class="w-4 h-4"></i>
+        <div class="flex min-h-[150px] flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div class="flex shrink-0 items-center gap-2 border-b border-blue-900 bg-[#183262] px-4 py-2.5 text-base font-semibold text-white">
+                <i data-lucide="history" class="h-4 w-4 text-blue-100"></i>
                 <span>HISTORI INPUT</span>
             </div>
-            <div class="flex-1 overflow-y-auto p-3 bg-[#ededed] text-[12px] text-slate-600 font-mono" id="history-log"></div>
-            <div class="bg-[#dcdcdc] text-center py-1.5 text-[12px] font-bold text-red-600 shrink-0 flex items-center justify-center gap-1">
-                <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
-                <span>!!! Tekan Backspace untuk Undo Input !!!</span>
+            <div class="flex-1 overflow-y-auto bg-white p-3 font-mono text-xs text-slate-600" id="history-log"></div>
+            <div class="flex shrink-0 items-center gap-1.5 border-t border-slate-100 bg-slate-50 px-4 py-2 text-[11px] text-slate-500">
+                <i data-lucide="info" class="h-3.5 w-3.5"></i>
+                <span>Gunakan Backspace untuk membatalkan input terakhir.</span>
             </div>
         </div>
     </div>
 
     <!-- KOLOM KANAN: Panel Statistik -->
-    <div class="w-full lg:w-[42%] flex flex-col gap-5 shrink-0 min-h-0">
-        <div class="bg-gradient-to-r from-[#2563eb] to-[#1e40af] text-white px-8 font-bold text-[28px] h-[92px] rounded-2xl shadow-lg flex items-center gap-3 shrink-0" id="active-player-name">
-            <i data-lucide="user-check" class="w-7 h-7 text-blue-200"></i>
-            <span class="truncate">Pilih Pemain di Lapangan</span>
+    <div class="flex min-h-0 w-full shrink-0 flex-col gap-4 lg:w-[42%]">
+        <div class="flex h-[72px] shrink-0 items-center gap-3 rounded-xl bg-[#183262] px-5 text-white shadow-sm" id="active-player-name">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-blue-100">
+                <i data-lucide="user-round" class="h-4 w-4"></i>
+            </span>
+            <span class="truncate text-xl font-semibold text-white">Pilih Pemain di Lapangan</span>
         </div>
 
-        <div class="relative flex-1 min-h-0">
+        <div class="relative min-h-[360px] flex-1 lg:min-h-0">
             <!-- Panel Isi Statistik -->
-            <div class="h-full overflow-y-auto flex flex-col gap-4 hidden" id="stats-panel">
-                <div id="field-stats" class="flex flex-col gap-4">
+            <div class="hidden h-full flex-col gap-3 overflow-y-auto pr-1" id="stats-panel">
+                <div id="field-stats" class="flex flex-col gap-3">
                 <!-- Shooting -->
-                <div class="bg-white rounded-2xl shadow-lg overflow-hidden flex flex-col flex-[2] min-h-[190px]">
-                    <div class="bg-gradient-to-r from-[#1e3a8a] to-[#3b82f6] text-white px-6 py-3 font-semibold text-[18px] shrink-0 flex items-center gap-2">
-                        <i data-lucide="target" class="w-5 h-5"></i>
+                <div class="flex min-h-[150px] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                    <div class="flex shrink-0 items-center gap-2 border-b border-blue-900 bg-[#183262] px-5 py-3 text-base font-semibold text-white">
+                        <i data-lucide="target" class="h-5 w-5 text-blue-100"></i>
                         <span>Shooting</span>
                     </div>
-                    <div class="flex-1 grid grid-cols-2 grid-rows-2 gap-x-6 gap-y-3 p-4">
+                    <div class="grid flex-1 grid-cols-1 gap-2 p-3 2xl:grid-cols-2">
                         {!! $statRow('1', 'Shots on target') !!}
                         {!! $statRow('3', 'Goal') !!}
                         {!! $statRow('2', 'Shots off target') !!}
@@ -181,12 +195,12 @@
                 </div>
 
                 <!-- Passing -->
-                <div class="bg-white rounded-2xl shadow-lg overflow-hidden flex flex-col flex-[2] min-h-[190px]">
-                    <div class="bg-gradient-to-r from-[#1e3a8a] to-[#3b82f6] text-white px-6 py-3 font-semibold text-[18px] shrink-0 flex items-center gap-2">
-                        <i data-lucide="git-commit" class="w-5 h-5"></i>
+                <div class="flex min-h-[150px] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                    <div class="flex shrink-0 items-center gap-2 border-b border-blue-900 bg-[#183262] px-5 py-3 text-base font-semibold text-white">
+                        <i data-lucide="git-commit" class="h-5 w-5 text-blue-100"></i>
                         <span>Passing</span>
                     </div>
-                    <div class="flex-1 grid grid-cols-2 grid-rows-2 gap-x-6 gap-y-3 p-4">
+                    <div class="grid flex-1 grid-cols-1 gap-2 p-3 2xl:grid-cols-2">
                         {!! $statRow('Q', 'Successful Passes') !!}
                         {!! $statRow('E', 'Assist') !!}
                         {!! $statRow('W', 'Successful Crosses') !!}
@@ -195,100 +209,111 @@
                 </div>
 
                 <!-- Possession & Defending -->
-                <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 flex-[4] min-h-[380px]">
-                    <div class="bg-white rounded-2xl shadow-lg overflow-hidden flex flex-col">
-                        <div class="bg-gradient-to-r from-[#1e3a8a] to-[#3b82f6] text-white px-6 py-3 font-semibold text-[18px] shrink-0 flex items-center gap-2">
-                            <i data-lucide="activity" class="w-5 h-5"></i>
+                <div class="grid min-h-[300px] grid-cols-1 gap-3 2xl:grid-cols-2">
+                    <div class="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                        <div class="flex shrink-0 items-center gap-2 border-b border-blue-900 bg-[#183262] px-5 py-3 text-base font-semibold text-white">
+                            <i data-lucide="activity" class="h-5 w-5 text-blue-100"></i>
                             <span>Possession</span>
                         </div>
-                        <div class="flex-1 grid grid-rows-4 gap-3 p-4">
+                        <div class="grid flex-1 gap-2 p-3">
                             {!! $statRow('T', 'Dribble') !!}
                             {!! $statRow('Y', 'Successful Dribble') !!}
                             {!! $statRow('U', 'Unsuccessful Dribble') !!}
                         </div>
                     </div>
-                    <div class="bg-white rounded-2xl shadow-lg overflow-hidden flex flex-col">
-                        <div class="bg-gradient-to-r from-[#1e3a8a] to-[#3b82f6] text-white px-6 py-3 font-semibold text-[18px] shrink-0 flex items-center gap-2">
-                            <i data-lucide="shield" class="w-5 h-5"></i>
+                    <div class="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                        <div class="flex shrink-0 items-center gap-2 border-b border-blue-900 bg-[#183262] px-5 py-3 text-base font-semibold text-white">
+                            <i data-lucide="shield" class="h-5 w-5 text-blue-100"></i>
                             <span>Defending</span>
                         </div>
-                        <div class="flex-1 grid grid-rows-4 gap-3 p-4">
+                        <div class="grid flex-1 gap-2 p-3">
                             {!! $statRow('A', 'Tackles') !!}
                             {!! $statRow('S', 'Fouls Committed') !!}
                             {!! $statRow('F', 'Dribbled Past') !!}
                             {!! $statRow('D', 'Interceptions') !!}
                         </div>
-                        </div>
                     </div>
                 </div>
+            </div>
 
-                        <div id="goalkeeper-stats" class="hidden flex flex-col gap-4">
-                            <div class="bg-white rounded-2xl shadow-lg overflow-hidden">
-                                <div class="bg-gradient-to-r from-[#1e3a8a] to-[#3b82f6] text-white px-5 py-3 font-semibold text-[18px] flex items-center gap-2">
-                                    <i data-lucide="shield-check" class="w-5 h-5"></i>
-                                    <span>Goalkeeping</span>
-                                </div>
-                                <div class="grid grid-cols-1 xl:grid-cols-2 gap-3 p-4">
-                                    {!! $statRow('gk_shots_faced', 'Shots Faced', '1') !!}
-                                    {!! $statRow('gk_goals_conceded', 'Goals Conceded', '2') !!}
-                                    {!! $statRow('gk_clean_sheets', 'Clean Sheets', '3') !!}
-                                    {!! $statRow('gk_saves', 'Saves', '4') !!}
-                                    {!! $statRow('gk_penalty_saves', 'Penalty Saves', '5') !!}
-                                    {!! $statRow('gk_high_claims', 'High Claims', '6') !!}
-                                </div>
-                            </div>
-                            <div class="bg-white rounded-2xl shadow-lg overflow-hidden">
-                                <div class="bg-gradient-to-r from-[#1e3a8a] to-[#3b82f6] text-white px-5 py-3 font-semibold text-[18px] flex items-center gap-2">
-                                    <i data-lucide="hand" class="w-5 h-5"></i>
-                                    <span>Aerial &amp; Defensive</span>
-                                </div>
-                                <div class="grid grid-cols-1 xl:grid-cols-2 gap-3 p-4">
-                                    {!! $statRow('gk_punches', 'Punches', '7') !!}
-                                    {!! $statRow('gk_sweeper_actions', 'Sweeper Actions', '8') !!}
-                                    {!! $statRow('gk_catches', 'Catches', '9') !!}
-                                    {!! $statRow('gk_crosses_stopped', 'Crosses Stopped', 'Q') !!}
-                                </div>
-                            </div>
-                            <div class="bg-white rounded-2xl shadow-lg overflow-hidden">
-                                <div class="bg-gradient-to-r from-[#1e3a8a] to-[#3b82f6] text-white px-5 py-3 font-semibold text-[18px] flex items-center gap-2">
-                                    <i data-lucide="send" class="w-5 h-5"></i>
-                                    <span>Distribution</span>
-                                </div>
-                                <div class="grid grid-cols-1 xl:grid-cols-2 gap-3 p-4">
-                                    {!! $statRow('gk_successful_passes', 'Successful Passes', 'W') !!}
-                                    {!! $statRow('gk_accurate_goal_kicks', 'Accurate Goal Kicks', 'E') !!}
-                                    {!! $statRow('gk_unsuccessful_passes', 'Unsuccessful Passes', 'R') !!}
-                                    {!! $statRow('gk_accurate_throws', 'Accurate Throws', 'T') !!}
-                                </div>
-                            </div>
-                        </div>
+            <div id="goalkeeper-stats" class="hidden flex flex-col gap-3">
+                <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                    <div class="flex items-center gap-2 border-b border-blue-900 bg-[#183262] px-4 py-3 text-base font-semibold text-white">
+                        <i data-lucide="shield-check" class="h-5 w-5 text-blue-100"></i>
+                        <span>Goalkeeping</span>
+                    </div>
+                    <div class="grid grid-cols-1 gap-2 p-3 2xl:grid-cols-2">
+                        {!! $statRow('gk_shots_faced', 'Shots Faced', '1') !!}
+                        {!! $statRow('gk_goals_conceded', 'Goals Conceded', '2') !!}
+                        {!! $statRow('gk_clean_sheets', 'Clean Sheets', '3') !!}
+                        {!! $statRow('gk_saves', 'Saves', '4') !!}
+                        {!! $statRow('gk_penalty_saves', 'Penalty Saves', '5') !!}
+                        {!! $statRow('gk_high_claims', 'High Claims', '6') !!}
+                    </div>
+                </div>
+                <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                    <div class="flex items-center gap-2 border-b border-blue-900 bg-[#183262] px-4 py-3 text-base font-semibold text-white">
+                        <i data-lucide="hand" class="h-5 w-5 text-blue-100"></i>
+                        <span>Aerial &amp; Defensive</span>
+                    </div>
+                    <div class="grid grid-cols-1 gap-2 p-3 2xl:grid-cols-2">
+                        {!! $statRow('gk_punches', 'Punches', '7') !!}
+                        {!! $statRow('gk_sweeper_actions', 'Sweeper Actions', '8') !!}
+                        {!! $statRow('gk_catches', 'Catches', '9') !!}
+                        {!! $statRow('gk_crosses_stopped', 'Crosses Stopped', 'Q') !!}
+                    </div>
+                </div>
+                <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                    <div class="flex items-center gap-2 border-b border-blue-900 bg-[#183262] px-4 py-3 text-base font-semibold text-white">
+                        <i data-lucide="send" class="h-5 w-5 text-blue-100"></i>
+                        <span>Distribution</span>
+                    </div>
+                    <div class="grid grid-cols-1 gap-2 p-3 2xl:grid-cols-2">
+                        {!! $statRow('gk_successful_passes', 'Successful Passes', 'W') !!}
+                        {!! $statRow('gk_accurate_goal_kicks', 'Accurate Goal Kicks', 'E') !!}
+                        {!! $statRow('gk_unsuccessful_passes', 'Unsuccessful Passes', 'R') !!}
+                        {!! $statRow('gk_accurate_throws', 'Accurate Throws', 'T') !!}
+                    </div>
+                </div>
+            </div>
             </div>
 
             <!-- Placeholder sebelum player dipilih -->
-            <div id="stats-placeholder" class="absolute inset-0 flex flex-col items-center justify-center gap-3 text-[18px] text-slate-400 bg-white rounded-2xl shadow-lg text-center px-4 font-medium">
-                <i data-lucide="mouse-pointer-click" class="w-10 h-10 text-slate-300 animate-bounce"></i>
-                <span>Pilih Player Untuk Memunculkan Data</span>
+            <div id="stats-placeholder" class="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-4 text-center text-sm font-medium text-slate-400 shadow-sm">
+                <span class="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100">
+                    <i data-lucide="mouse-pointer-click" class="h-5 w-5 text-slate-400"></i>
+                </span>
+                <span>Pilih pemain di lapangan untuk melihat statistik.</span>
             </div>
+            @if($liveAnalyticsLocked)
+            <div class="absolute inset-0 z-30 flex flex-col items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white/95 px-6 text-center">
+                <span class="flex h-12 w-12 items-center justify-center rounded-full bg-rose-50 text-rose-600">
+                    <i data-lucide="lock" class="h-5 w-5"></i>
+                </span>
+                <p class="text-sm font-semibold text-slate-800">Live Analytics terkunci</p>
+                <p class="text-xs text-slate-500">Buka kunci untuk melanjutkan input statistik.</p>
+            </div>
+            @endif
         </div>
 
         <!-- Tombol Aksi Bawah -->
-        <div class="flex gap-4 shrink-0">
-            <button class="flex-1 h-[68px] bg-gradient-to-br from-[#00c060] to-[#008a45] hover:brightness-110 text-white rounded-2xl border-2 border-emerald-400/60 font-bold text-[20px] flex items-center justify-center gap-2 shadow-lg transition active:scale-95">
-                <i data-lucide="save" class="w-6 h-6"></i>
-                <span>SAVE</span>
+        <div class="flex shrink-0 flex-wrap gap-2">
+            <button {{ $liveAnalyticsLocked ? 'disabled aria-disabled="true"' : '' }} class="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-blue-700 px-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-40">
+                <i data-lucide="save" class="h-4 w-4"></i>
+                <span>Simpan</span>
             </button>
-            @if(auth()->user()->role === 'Analis')
-            <form action="{{ route('matches.lock', $match->id) }}" method="POST" class="m-0 flex-1" onsubmit="return confirm('Yakin ingin mengunci data? Data yang dikunci tidak bisa diubah lagi.');">
+            @if(auth()->user()->role === 'Analis' || session('active_role') === 'Analis')
+            <form action="{{ route($liveAnalyticsLocked ? 'matches.unlock' : 'matches.lock', $match) }}" method="POST" class="m-0 flex-1" onsubmit="return confirm('{{ $liveAnalyticsLocked ? 'Buka kembali kunci Live Analytics?' : 'Kunci Live Analytics? Data statistik tidak dapat diubah sampai dibuka kembali.' }}');">
                 @csrf
-                <button type="submit" class="w-full h-[68px] bg-gradient-to-br from-[#c00000] to-[#7a0000] hover:brightness-110 text-white rounded-2xl font-bold text-[20px] flex items-center justify-center gap-2 shadow-lg transition active:scale-95">
-                    <i data-lucide="lock" class="w-6 h-6"></i>
-                    <span>LOCK</span>
+                <button type="submit" class="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border px-3 text-sm font-semibold shadow-sm transition {{ $liveAnalyticsLocked ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100' }}">
+                    <i data-lucide="{{ $liveAnalyticsLocked ? 'unlock' : 'lock' }}" class="h-4 w-4"></i>
+                    <span>{{ $liveAnalyticsLocked ? 'UNLOCK' : 'LOCK' }}</span>
                 </button>
             </form>
             @endif
-            <a href="#" class="flex-1 h-[68px] bg-gradient-to-br from-[#3b82f6] to-[#1e3a8a] hover:brightness-110 text-white rounded-2xl border-2 border-blue-300/60 font-bold text-[20px] flex items-center justify-center gap-2 shadow-lg transition text-center active:scale-95">
-                <i data-lucide="download" class="w-6 h-6"></i>
-                <span>EXPORT</span>
+            <a href="{{ route('reports.match.csv', $match->id) }}" class="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 text-sm font-semibold text-blue-700 shadow-sm transition hover:bg-blue-100">
+                <i data-lucide="download" class="h-4 w-4"></i>
+                <span>Ekspor</span>
             </a>
         </div>
     </div>
@@ -298,6 +323,7 @@
 <script>
 let activePlayerId = null;
 let activePlayerPosition = null;
+const liveAnalyticsLocked = @js((bool) $match->live_analytics_locked);
 let inputMode = false;
 let matchId = {{ $match->id }};
 let csrfToken = '{{ csrf_token() }}';
@@ -307,14 +333,22 @@ function toggleInputMode() {
     inputMode = !inputMode;
     const dot = document.getElementById('input-toggle-dot');
     const toggle = document.getElementById('input-toggle');
+    const label = document.getElementById('input-mode-label');
+    toggle.setAttribute('aria-pressed', String(inputMode));
     if(inputMode) {
-        toggle.classList.remove('bg-slate-400');
-        toggle.classList.add('bg-[#2563eb]');
-        dot.classList.add('translate-x-6');
+        toggle.classList.remove('bg-slate-300');
+        toggle.classList.add('bg-blue-600');
+        toggle.setAttribute('aria-label', 'Matikan mode input cepat');
+        label.textContent = 'On';
+        label.classList.replace('text-slate-500', 'text-blue-700');
+        dot.classList.add('translate-x-5');
     } else {
-        toggle.classList.remove('bg-[#2563eb]');
-        toggle.classList.add('bg-slate-400');
-        dot.classList.remove('translate-x-6');
+        toggle.classList.remove('bg-blue-600');
+        toggle.classList.add('bg-slate-300');
+        toggle.setAttribute('aria-label', 'Aktifkan mode input cepat');
+        label.textContent = 'Off';
+        label.classList.replace('text-blue-700', 'text-slate-500');
+        dot.classList.remove('translate-x-5');
     }
 }
 
@@ -322,13 +356,16 @@ function selectPlayer(playerId, playerName, position = '') {
     activePlayerId = playerId;
     activePlayerPosition = position;
     const activeName = document.getElementById('active-player-name');
+    const iconWrap = document.createElement('span');
+    iconWrap.className = 'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-blue-100';
     const icon = document.createElement('i');
-    icon.dataset.lucide = 'user-check';
-    icon.className = 'w-7 h-7 text-blue-200';
+    icon.dataset.lucide = 'user-round';
+    icon.className = 'h-4 w-4';
+    iconWrap.appendChild(icon);
     const name = document.createElement('span');
-    name.className = 'truncate';
+    name.className = 'truncate text-xl font-semibold text-white';
     name.textContent = playerName;
-    activeName.replaceChildren(icon, name);
+    activeName.replaceChildren(iconWrap, name);
     document.getElementById('stats-placeholder').classList.add('hidden');
     document.getElementById('stats-panel').classList.remove('hidden');
     const isGoalkeeper = position === 'GK';
@@ -358,7 +395,7 @@ function selectPlayer(playerId, playerName, position = '') {
 }
 
 function executeStatUpdate(playerId, statKey, action, isUndo) {
-    if(!playerId) return;
+    if(!playerId || liveAnalyticsLocked) return;
     fetch(`/matches/${matchId}/statistics`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
@@ -479,10 +516,10 @@ function dropToPitch(e) {
         cloneDragged.removeAttribute('draggable');
         cloneDragged.removeAttribute('ondragstart');
         const pitchName = document.createElement('span');
-        pitchName.className = 'text-[13px] font-medium text-white mb-1.5 drop-shadow-md truncate max-w-[110px] text-center';
+        pitchName.className = 'mb-1.5 max-w-[110px] truncate text-center text-xs font-medium text-white';
         pitchName.textContent = draggedItem.dataset.name;
         const pitchNumber = document.createElement('div');
-        pitchNumber.className = 'pitch-circle w-11 h-11 rounded-full bg-[#111827] border-[3px] border-white text-white flex items-center justify-center text-[13px] font-bold transition-colors shadow-lg';
+        pitchNumber.className = 'pitch-circle flex h-10 w-10 items-center justify-center rounded-full border-2 border-white/80 bg-slate-800 text-xs font-bold text-white shadow-sm transition-colors';
         pitchNumber.textContent = draggedItem.dataset.number;
         cloneDragged.replaceChildren(pitchName, pitchNumber);
         cloneDragged.dataset.position = draggedItem.dataset.position;
@@ -491,7 +528,7 @@ function dropToPitch(e) {
         cloneDragged.setAttribute('aria-label', `Pilih ${draggedItem.dataset.name}`);
 
         const originalBench = document.createElement('div');
-        originalBench.className = 'bg-white border-b-[3px] border-[#eef0f4] px-5 py-3 flex items-center gap-4 cursor-grab hover:bg-slate-50 transition-colors bench-player';
+        originalBench.className = 'bench-player flex cursor-grab items-center gap-3 border-b border-slate-100 px-4 py-2.5 transition-colors hover:bg-slate-50';
         originalBench.draggable = true;
         originalBench.ondragstart = drag;
         originalBench.dataset.id = targetPlayer.dataset.id;
@@ -499,10 +536,10 @@ function dropToPitch(e) {
         originalBench.dataset.number = targetPlayer.querySelector('.pitch-circle').textContent;
         originalBench.dataset.position = targetPlayer.dataset.position;
         const benchNumber = document.createElement('div');
-        benchNumber.className = 'w-11 h-11 rounded-full bg-[#111c34] text-white flex items-center justify-center text-[14px] font-bold shrink-0';
+        benchNumber.className = 'flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#183262] text-xs font-semibold text-white';
         benchNumber.textContent = originalBench.dataset.number;
         const benchName = document.createElement('span');
-        benchName.className = 'text-[16px] font-medium text-slate-800 truncate';
+        benchName.className = 'truncate text-sm font-medium text-slate-700';
         benchName.textContent = originalBench.dataset.name;
         originalBench.replaceChildren(benchNumber, benchName);
         document.getElementById('bench-container').appendChild(originalBench);

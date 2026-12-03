@@ -86,8 +86,9 @@ class ReportController extends Controller
             ->join('players', 'vector_directions.player_id', '=', 'players.id')
             ->select('vector_directions.*', 'players.name as player_name', 'players.jersey_number')
             ->get();
+        $vectorGroups = $this->playerVectorGroups($vectors);
 
-        return compact('match', 'stats', 'teamStats', 'vectors');
+        return compact('match', 'stats', 'teamStats', 'vectors', 'vectorGroups');
     }
 
     private function authorizeTeamReport(): void
@@ -112,14 +113,76 @@ class ReportController extends Controller
             ->stream('Match_Report_' . Str::slug($match->title ?? 'match') . '_' . $match->id . '.pdf');
     }
 
+    public function exportMatchCsv(MatchSession $match)
+    {
+        $this->authorizeTeamReport();
+
+        $match->load(['players.club']);
+        $statisticColumns = $this->playerStatisticColumns();
+        $statisticSelects = array_map(
+            fn ($column) => "COALESCE(SUM({$column}),0) as {$column}",
+            $statisticColumns
+        );
+        $statsByPlayer = Statistic::where('match_id', $match->id)
+            ->selectRaw('player_id, ' . implode(', ', $statisticSelects))
+            ->groupBy('player_id')
+            ->get()
+            ->keyBy('player_id');
+
+        $statisticGroups = $this->playerStatisticGroups();
+        $headers = ['Pemain', 'Pertandingan', 'Tim', 'Lawan', 'Tanggal'];
+        foreach ($statisticGroups as $metrics) {
+            foreach ($metrics as $label) {
+                $headers[] = $label;
+            }
+        }
+
+        $matchTitle = $match->title ?? 'Pertandingan';
+        $opponent = $this->opponentOf($match);
+        $matchDate = Carbon::parse($match->match_date)->format('d/m/Y H:i');
+        $rows = $match->players->map(function ($player) use (
+            $statsByPlayer,
+            $statisticGroups,
+            $matchTitle,
+            $opponent,
+            $matchDate
+        ) {
+            $stats = $statsByPlayer->get($player->id);
+            $values = [
+                $player->popular_name ?: $player->name,
+                $matchTitle,
+                $player->club?->name ?? '',
+                $opponent,
+                $matchDate,
+            ];
+
+            foreach ($statisticGroups as $metrics) {
+                foreach (array_keys($metrics) as $field) {
+                    $values[] = (int) ($stats->{$field} ?? 0);
+                }
+            }
+
+            return $this->sanitizeCsvRow($values);
+        });
+
+        return response()->streamDownload(function () use ($headers, $rows) {
+            $output = fopen('php://output', 'w');
+            fwrite($output, "\xEF\xBB\xBF");
+            fputcsv($output, $headers, ';', '"', '');
+            foreach ($rows as $values) {
+                fputcsv($output, $values, ';', '"', '');
+            }
+            fclose($output);
+        }, 'Statistik_Match_' . $match->id . '.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
     /* ===================== LAPORAN PEMAIN ===================== */
 
-    /**
-     * Statistik satu pemain, dikelompokkan per pertandingan (key = match_id).
-     */
-    private function playerStatsPerMatch(int $playerId)
+    private function playerStatisticColumns(): array
     {
-        $columns = [
+        return [
             'goal',
             'shots',
             'shooting_on_target',
@@ -151,6 +214,14 @@ class ReportController extends Controller
             'unsuccessful_passes',
             'accurate_throws',
         ];
+    }
+
+    /**
+     * Statistik satu pemain, dikelompokkan per pertandingan (key = match_id).
+     */
+    private function playerStatsPerMatch(int $playerId)
+    {
+        $columns = $this->playerStatisticColumns();
         $selects = array_map(fn ($column) => "COALESCE(SUM({$column}),0) as {$column}", $columns);
 
         return Statistic::where('player_id', $playerId)
@@ -496,10 +567,7 @@ class ReportController extends Controller
             }
         }
 
-        $values = array_map(fn ($value) => is_string($value)
-            && preg_match('/^\s*[=+\-@]/u', $value)
-                ? "'" . $value
-                : $value, $values);
+        $values = $this->sanitizeCsvRow($values);
 
         return response()->streamDownload(function () use ($headers, $values) {
             $output = fopen('php://output', 'w');
@@ -510,6 +578,14 @@ class ReportController extends Controller
         }, 'Statistik_' . Str::slug($playerName) . '_Match_' . $match->id . '.csv', [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
+    }
+
+    private function sanitizeCsvRow(array $values): array
+    {
+        return array_map(fn ($value) => is_string($value)
+            && preg_match('/^\s*[=+\-@]/u', $value)
+                ? "'" . $value
+                : $value, $values);
     }
 
     /**

@@ -56,8 +56,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/matches/{match}/live', [MatchController::class, 'live'])->name('matches.live');
     Route::post('/matches/{match}/statistics', [MatchController::class, 'storeStatistic'])->name('matches.storeStatistic');
     Route::post('/matches/{match}/lock', [MatchController::class, 'lockMatch'])->name('matches.lock');
+    Route::post('/matches/{match}/unlock', [MatchController::class, 'unlockMatch'])->name('matches.unlock');
     Route::post('/matches/{match}/vectors', [MatchController::class, 'storeVector'])->name('matches.storeVector');
     Route::get('/matches/{match}/vector', [MatchController::class, 'vector'])->name('matches.vector');
+    Route::post('/matches/{match}/vector/lock', [MatchController::class, 'lockVector'])->name('matches.vector.lock');
+    Route::post('/matches/{match}/vector/unlock', [MatchController::class, 'unlockVector'])->name('matches.vector.unlock');
     Route::get('/matches/{match}/player-stats/{player}', [MatchController::class, 'getPlayerStats'])->name('matches.getPlayerStats');
 
    // Modul Export Laporan
@@ -65,6 +68,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/reports/matches/{match}', [ReportController::class, 'showMatchReport'])->name('reports.match.show');
     Route::get('/reports/matches/{match}/detail', [ReportController::class, 'showMatchReport'])->name('reports.match.detail');
     Route::get('/reports/matches/{match}/pdf', [ReportController::class, 'exportMatchPdf'])->name('reports.match.pdf');
+    Route::get('/reports/matches/{match}/csv', [ReportController::class, 'exportMatchCsv'])->name('reports.match.csv');
 
     Route::get('/reports/players/{player}', [ReportController::class, 'showPlayerReport'])->name('reports.player.show');
     

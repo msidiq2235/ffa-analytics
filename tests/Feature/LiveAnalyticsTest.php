@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Club;
 use App\Models\MatchSession;
 use App\Models\Player;
+use App\Models\Statistic;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -20,6 +21,7 @@ class LiveAnalyticsTest extends TestCase
         $this->actingAs($analyst)
             ->get(route('matches.live', $match))
             ->assertOk()
+            ->assertSee(route('reports.match.csv', $match->id), false)
             ->assertSee('Keeper One')
             ->assertDontSee('Full Goalkeeper Name')
             ->assertSee('class="flex flex-col items-center cursor-pointer pitch-player group', false)
@@ -128,6 +130,68 @@ class LiveAnalyticsTest extends TestCase
             'stat_key' => 'gk_saves',
             'action' => 'increment',
         ])->assertUnprocessable();
+    }
+
+    public function test_live_analytics_csv_exports_all_match_players_in_performance_format(): void
+    {
+        [$analyst, $match, $goalkeeper, $outfieldPlayer] = $this->createMatchWithPlayers();
+        Statistic::create([
+            'match_id' => $match->id,
+            'player_id' => $goalkeeper->id,
+            'analyst_id' => $analyst->id,
+            'goal' => 2,
+            'saves' => 4,
+        ]);
+        Statistic::create([
+            'match_id' => $match->id,
+            'player_id' => $outfieldPlayer->id,
+            'analyst_id' => $analyst->id,
+            'goal' => 1,
+            'successful_passes' => 12,
+        ]);
+
+        $teamCsv = $this->actingAs($analyst)
+            ->get(route('reports.match.csv', $match))
+            ->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8')
+            ->streamedContent();
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $teamCsv);
+        $teamCsv = substr($teamCsv, 3);
+        $teamRows = array_map(
+            fn ($line) => str_getcsv($line, ';', '"', ''),
+            array_values(array_filter(
+                preg_split('/\r\n|\n|\r/', $teamCsv),
+                fn ($line) => trim($line) !== ''
+            ))
+        );
+
+        $playerCsv = $this->get(route('reports.player.match.csv', [$outfieldPlayer, $match]))
+            ->assertOk()
+            ->streamedContent();
+        $playerCsv = substr($playerCsv, 3);
+        $playerRows = array_map(
+            fn ($line) => str_getcsv($line, ';', '"', ''),
+            array_values(array_filter(
+                preg_split('/\r\n|\n|\r/', $playerCsv),
+                fn ($line) => trim($line) !== ''
+            ))
+        );
+
+        $this->assertCount(3, $teamRows);
+        $this->assertSame($playerRows[0], $teamRows[0]);
+        $this->assertSame(['Pemain', 'Pertandingan', 'Tim', 'Lawan', 'Tanggal'], array_slice($teamRows[0], 0, 5));
+
+        $playersByName = collect(array_slice($teamRows, 1))->keyBy(fn ($row) => $row[0]);
+        $goalColumn = array_search('Gol', $teamRows[0], true);
+        $saveColumn = array_search('Saves', $teamRows[0], true);
+        $this->assertNotFalse($goalColumn);
+        $this->assertNotFalse($saveColumn);
+        $this->assertSame('2', $playersByName['Keeper One'][$goalColumn]);
+        $this->assertSame('4', $playersByName['Keeper One'][$saveColumn]);
+        $this->assertSame('1', $playersByName['Striker One'][$goalColumn]);
+        $this->assertSame('0', $playersByName['Striker One'][$saveColumn]);
+        $this->assertCount(count($teamRows[0]), $teamRows[1]);
+        $this->assertCount(count($teamRows[0]), $teamRows[2]);
     }
 
     private function createMatchWithPlayers(): array
