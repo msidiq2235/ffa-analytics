@@ -199,7 +199,8 @@ class PlayerPersonalDetailsTest extends TestCase
             'name' => 'Jason Skylar',
             'position' => 'ST',
             'club_id' => $club->id,
-        ])->assertRedirect(route('players.index'));
+        ])->assertRedirect(route('players.index'))
+            ->assertSessionHas('success', 'Pemain berhasil ditambahkan dan akun pengguna dengan role Pemain sudah dibuat. Email login: jasonskylar@mail.com. Password default: password123.');
 
         $player = Player::where('name', 'Jason Skylar')->firstOrFail();
         $user = User::where('email', 'jasonskylar@mail.com')->firstOrFail();
@@ -263,7 +264,8 @@ class PlayerPersonalDetailsTest extends TestCase
             'name' => 'Alya Putri',
             'position' => 'ST',
             'club_id' => $club->id,
-        ])->assertRedirect();
+        ])->assertRedirect()
+            ->assertSessionHas('success', 'Pemain berhasil ditambahkan dan akun pengguna dengan role Pemain sudah dibuat. Email login: alyaputri@mail.com. Password default: password123.');
 
         $player = Player::where('name', 'Alya Putri')->firstOrFail();
         $this->assertDatabaseHas('users', [

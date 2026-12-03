@@ -119,7 +119,7 @@ class PlayerController extends Controller
             'email' => 'nullable|email|max:255',
         ]);
 
-        DB::transaction(function () use ($request): void {
+        $accountEmail = DB::transaction(function () use ($request): string {
             $player = Player::create([
                 'name' => $request->name,
                 'popular_name' => $request->popular_name,
@@ -144,14 +144,16 @@ class PlayerController extends Controller
                 'status' => 'Aktif',
             ]);
 
-            $this->createPlayerAccount($player);
+            return $this->createPlayerAccount($player);
         });
 
+        $successMessage = "Pemain berhasil ditambahkan dan akun pengguna dengan role Pemain sudah dibuat. Email login: {$accountEmail}. Password default: password123.";
+
         if ($request->boolean('_quick')) {
-            return redirect()->back()->with('success', 'Pemain berhasil ditambahkan ke squad!');
+            return redirect()->back()->with('success', $successMessage);
         }
 
-        return redirect()->route('players.index')->with('success', 'Data pemain berhasil ditambahkan!');
+        return redirect()->route('players.index')->with('success', $successMessage);
     }
 
     public function import(Request $request)
@@ -330,7 +332,7 @@ class PlayerController extends Controller
         });
 
         return redirect()->route('players.index')
-            ->with('success', count($rows) . ' pemain berhasil diimpor.');
+            ->with('success', count($rows) . ' pemain berhasil diimpor dan akun pengguna dengan role Pemain sudah dibuat. Password default: password123.');
     }
 
     public function show($id)
@@ -406,7 +408,7 @@ class PlayerController extends Controller
         return redirect()->route('players.index')->with('success', 'Data pemain berhasil dihapus!');
     }
 
-    private function createPlayerAccount(Player $player): void
+    private function createPlayerAccount(Player $player): string
     {
         $username = Str::slug($player->name, '');
         if ($username === '') {
@@ -433,6 +435,8 @@ class PlayerController extends Controller
 
         $player->user()->associate($user);
         $player->save();
+
+        return $email;
     }
 
     public function performance(Request $request)

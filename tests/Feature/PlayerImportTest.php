@@ -39,7 +39,7 @@ class PlayerImportTest extends TestCase
         $this->actingAs($admin)
             ->post(route('players.import'), ['file' => $file])
             ->assertRedirect(route('players.index'))
-            ->assertSessionHas('success', '1 pemain berhasil diimpor.');
+            ->assertSessionHas('success', '1 pemain berhasil diimpor dan akun pengguna dengan role Pemain sudah dibuat. Password default: password123.');
 
         $this->assertDatabaseHas('players', [
             'name' => 'Pemain Impor',

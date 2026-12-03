@@ -335,7 +335,7 @@
 
             <div class="flex items-center gap-2 px-3.5 py-2.5 bg-emerald-50 border border-emerald-100 rounded-xl text-[12px] text-emerald-700">
                 {!! $icon('shield-check', 'w-4 h-4 shrink-0') !!}
-                Status pemain baru otomatis <span class="font-bold">Aktif</span>.
+                Status pemain otomatis <span class="font-bold">Aktif</span>.
             </div>
 
             <div class="flex items-center justify-end gap-3 pt-2">

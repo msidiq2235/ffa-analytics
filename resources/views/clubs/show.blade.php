@@ -25,6 +25,12 @@
     $quickErrors = old('_quick') && $errors->any();
 @endphp
 
+@if(session('success'))
+    <div class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-[13px] font-medium text-emerald-700" role="status">
+        {{ session('success') }}
+    </div>
+@endif
+
 <div class="space-y-6">
     <!-- Card Container -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-[0_2px_10px_rgb(0,0,0,0.02)] p-6 md:p-8">
@@ -193,7 +199,7 @@
 
             <div class="flex items-center gap-2 px-3.5 py-2.5 bg-emerald-50 border border-emerald-100 rounded-xl text-[12px] text-emerald-700">
                 {!! $icon('shield-check', 'w-4 h-4 shrink-0') !!}
-                Status pemain baru otomatis <span class="font-bold">Aktif</span>, dan langsung tampil di Database Pemain.
+                Status pemain otomatis <span class="font-bold">Aktif</span>. Data langsung masuk ke Database Pemain.
             </div>
 
             <div class="flex items-center justify-end gap-3 pt-2">
