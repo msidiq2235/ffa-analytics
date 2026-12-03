@@ -60,6 +60,7 @@ class AnalystDashboardTest extends TestCase
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Pusat Pertandingan')
+            ->assertDontSee('Tren Gol Dicatat')
             ->assertDontSee('Pantau. Analisis. Tingkatkan.')
             ->assertSee('data-analyst-filter="Live"', false)
             ->assertSee('id="analyst-match-search"', false)

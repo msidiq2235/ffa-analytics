@@ -35,24 +35,35 @@
                     {{ $player->jersey_number ?? '-' }}
                 </button>
                 @endforeach
+                @if($substitutePlayers->isNotEmpty())
+                <span aria-hidden="true" class="shrink-0 px-1 text-slate-300">|</span>
+                <span class="shrink-0 text-[10px] font-bold tracking-wider text-slate-400">CADANGAN</span>
+                @foreach($substitutePlayers as $player)
+                <button id="btn-player-{{ $player->id }}" onclick="setPlayer({{ $player->id }}, @js($player->jersey_number), @js($player->name))" class="player-btn h-9 min-w-9 shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2 text-sm font-bold text-slate-600 transition-colors hover:border-blue-200 hover:bg-blue-50">
+                    {{ $player->jersey_number ?? '-' }}
+                </button>
+                @endforeach
+                @endif
             </div>
         </div>
 
         <div class="relative flex min-h-[400px] flex-1 flex-col">
             <div class="relative flex-1 overflow-hidden rounded-xl border-4 border-white bg-[#164a27] shadow-lg" id="pitch-container">
-                <div class="pointer-events-none absolute inset-[5%] rounded border-2 border-white/40"></div>
-                <div class="pointer-events-none absolute bottom-[5%] left-1/2 top-[5%] border-l-2 border-white/40"></div>
-                <div class="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[18%] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/40"></div>
-                <div class="pointer-events-none absolute left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/40"></div>
-                <div class="pointer-events-none absolute bottom-[25%] left-[5%] top-[25%] w-[21%] border-2 border-l-0 border-white/40"></div>
-                <div class="pointer-events-none absolute bottom-[37%] left-[5%] top-[37%] w-[8%] border-2 border-l-0 border-white/40"></div>
-                <div class="pointer-events-none absolute bottom-[25%] right-[5%] top-[25%] w-[21%] border-2 border-r-0 border-white/40"></div>
-                <div class="pointer-events-none absolute bottom-[37%] right-[5%] top-[37%] w-[8%] border-2 border-r-0 border-white/40"></div>
-                <canvas id="vectorCanvas" class="absolute inset-0 z-10 h-full w-full touch-none cursor-crosshair"></canvas>
+                <div class="relative mx-auto h-full w-[88%] bg-[#164a27]" id="pitch-surface">
+                    <div class="pointer-events-none absolute inset-[5%] rounded border-2 border-white/40"></div>
+                    <div class="pointer-events-none absolute bottom-[5%] left-1/2 top-[5%] border-l-2 border-white/40"></div>
+                    <div class="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[18%] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/40"></div>
+                    <div class="pointer-events-none absolute left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/40"></div>
+                    <div class="pointer-events-none absolute bottom-[25%] left-[5%] top-[25%] w-[21%] border-2 border-l-0 border-white/40"></div>
+                    <div class="pointer-events-none absolute bottom-[37%] left-[5%] top-[37%] w-[8%] border-2 border-l-0 border-white/40"></div>
+                    <div class="pointer-events-none absolute bottom-[25%] right-[5%] top-[25%] w-[21%] border-2 border-r-0 border-white/40"></div>
+                    <div class="pointer-events-none absolute bottom-[37%] right-[5%] top-[37%] w-[8%] border-2 border-r-0 border-white/40"></div>
+                    <canvas id="vectorCanvas" class="absolute inset-0 z-10 h-full w-full touch-none cursor-crosshair"></canvas>
+                </div>
             </div>
             <div id="vector-legend" class="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 rounded-lg bg-slate-900 px-4 py-3 text-[10px] font-semibold text-slate-300 sm:grid-cols-3 lg:grid-cols-4">
                 <span class="col-span-full text-slate-400">SHOT: garis utuh · PASS: garis putus-putus · CROSS: garis melengkung</span>
-                <span class="col-span-full text-emerald-300">48-POINT GRID · Klik titik awal, lalu klik titik akhir</span>
+                <span class="col-span-full text-emerald-300">62-POINT GRID · Klik titik awal, lalu klik titik akhir</span>
             </div>
         </div>
     </section>
@@ -71,7 +82,7 @@
             </div>
             <div id="event-subtypes" class="mt-3 hidden border-t border-slate-100 pt-3">
                 <div id="subtype-title" class="mb-2 text-[10px] font-bold tracking-wider text-slate-400">PILIH SUBTYPE</div>
-                <div id="subtype-buttons" class="space-y-2"></div>
+                <div id="subtype-buttons" class="flex flex-wrap gap-2"></div>
             </div>
         </div>
 
@@ -196,6 +207,13 @@ let currentStartPoint = null;
 let gridPoints = [];
 let pendingVectors = [];
 let pendingManualVector = null;
+const GOAL_SIDE_POINT_ROWS = [1, 2, 3, 4, 5, 6];
+const EXTRA_GOAL_POINTS = [
+    ...GOAL_SIDE_POINT_ROWS.map(row => ({ x: 2, y: (row / 7) * 100 })),
+    ...GOAL_SIDE_POINT_ROWS.map(row => ({ x: 98, y: (row / 7) * 100 })),
+    { x: 5, y: 50, type: 'goal' },
+    { x: 95, y: 50, type: 'goal' }
+];
 const savedVectors = @js($vectors);
 
 const canvas = document.getElementById('vectorCanvas');
@@ -230,15 +248,22 @@ function calculateGrid() {
             gridPoints.push({ x: i * spacingX, y: j * spacingY });
         }
     }
+
+    EXTRA_GOAL_POINTS.forEach(point => {
+        gridPoints.push({
+            x: (point.x / 100) * canvas.width,
+            y: (point.y / 100) * canvas.height,
+            type: point.type || 'outside-goal'
+        });
+    });
 }
 
 function drawGrid() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
-    ctx.lineWidth = 2;
-
     gridPoints.forEach(p => {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(p.x, p.y, 6, 0, Math.PI * 2);
         ctx.fill();
@@ -315,7 +340,7 @@ function renderSubtypeButtons() {
         button.dataset.action = selectedAction;
         button.dataset.subtype = item.key;
         button.textContent = item.label;
-        button.className = 'subtype-btn rounded-md px-2.5 py-1.5 text-[9px] font-bold transition-colors bg-slate-100 text-slate-500';
+        button.className = 'subtype-btn inline-flex items-center justify-center rounded-lg border px-3 py-2 text-[10px] font-bold transition-colors';
         button.addEventListener('click', () => setSubtype(item.key));
         btnWrapper.appendChild(button);
     });
@@ -369,7 +394,7 @@ function renderVectorLegend() {
 
     const instructions = document.createElement('span');
     instructions.className = 'col-span-full text-emerald-300';
-    instructions.textContent = '48-POINT GRID · Klik titik awal, lalu klik titik akhir';
+    instructions.textContent = '62-POINT GRID · Klik titik awal, lalu klik titik akhir';
     legend.appendChild(instructions);
 }
 
@@ -410,8 +435,8 @@ function updateSubtypeSelection() {
     document.querySelectorAll('.subtype-btn').forEach(button => {
         const isSelected = button.dataset.action === selectedAction && button.dataset.subtype === selectedSubtype;
         const item = config.subtypes.find(subtype => subtype.key === button.dataset.subtype);
-        button.className = `subtype-btn rounded-md px-2.5 py-1.5 text-[9px] font-bold transition-colors ${
-            isSelected && item ? `ring-1 ${item.badge}` : 'bg-slate-100 text-slate-500'
+        button.className = `subtype-btn inline-flex items-center justify-center rounded-lg border px-3 py-2 text-[10px] font-bold transition-colors ${
+            isSelected && item ? `border-transparent ring-1 ${item.badge}` : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
         }`;
     });
 }
@@ -553,13 +578,15 @@ function drawSummary() {
     summaryCanvas.height = summaryCanvas.offsetHeight;
     const width = summaryCanvas.width;
     const height = summaryCanvas.height;
+    const pitchLeft = width * 0.06;
+    const pitchWidth = width * 0.88;
 
     summaryCtx.clearRect(0, 0, width, height);
     summaryCtx.fillStyle = '#164a27';
     summaryCtx.fillRect(0, 0, width, height);
     summaryCtx.strokeStyle = 'rgba(255,255,255,0.35)';
     summaryCtx.lineWidth = 1;
-    summaryCtx.strokeRect(width * 0.06, height * 0.06, width * 0.88, height * 0.88);
+    summaryCtx.strokeRect(pitchLeft + pitchWidth * 0.05, height * 0.06, pitchWidth * 0.9, height * 0.88);
     summaryCtx.beginPath();
     summaryCtx.moveTo(width / 2, height * 0.06);
     summaryCtx.lineTo(width / 2, height * 0.94);
@@ -567,23 +594,29 @@ function drawSummary() {
     summaryCtx.beginPath();
     summaryCtx.arc(width / 2, height / 2, Math.min(width, height) * 0.12, 0, Math.PI * 2);
     summaryCtx.stroke();
-    summaryCtx.strokeRect(width * 0.06, height * 0.32, width * 0.2, height * 0.36);
-    summaryCtx.strokeRect(width * 0.74, height * 0.32, width * 0.2, height * 0.36);
+    summaryCtx.strokeRect(pitchLeft + pitchWidth * 0.05, height * 0.32, pitchWidth * 0.21, height * 0.36);
+    summaryCtx.strokeRect(pitchLeft + pitchWidth * 0.74, height * 0.32, pitchWidth * 0.21, height * 0.36);
 
     summaryCtx.fillStyle = 'rgba(255,255,255,0.3)';
     for (let column = 1; column <= 8; column++) {
         for (let row = 1; row <= 6; row++) {
             summaryCtx.beginPath();
-            summaryCtx.arc((column * width) / 9, (row * height) / 7, 2, 0, Math.PI * 2);
+            summaryCtx.arc(pitchLeft + ((column * pitchWidth) / 9), (row * height) / 7, 2, 0, Math.PI * 2);
             summaryCtx.fill();
         }
     }
+    EXTRA_GOAL_POINTS.forEach(point => {
+        summaryCtx.beginPath();
+        summaryCtx.arc(pitchLeft + (point.x / 100) * pitchWidth, (point.y / 100) * height, 2.5, 0, Math.PI * 2);
+        summaryCtx.fillStyle = 'rgba(255,255,255,0.8)';
+        summaryCtx.fill();
+    });
 
     const vectors = getSelectedPlayerVectors();
     vectors.forEach(vector => {
-        const fromX = (vector.start_x / 100) * width;
+        const fromX = pitchLeft + (vector.start_x / 100) * pitchWidth;
         const fromY = (vector.start_y / 100) * height;
-        const toX = (vector.end_x / 100) * width;
+        const toX = pitchLeft + (vector.end_x / 100) * pitchWidth;
         const toY = (vector.end_y / 100) * height;
         drawVectorArrow(
             summaryCtx,

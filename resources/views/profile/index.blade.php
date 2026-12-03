@@ -1,252 +1,89 @@
 @extends('layouts.app')
-@section('title', 'Kelola User - FFA Analytics')
-@section('header', 'Kelola User')
-@section('subheader', 'Manajemen akun Football')
+
+@section('title', 'Pengaturan Akun - FFA Analytics')
+@section('header', 'Kelola Akun Saya')
+@section('subheader', 'Informasi profil dan pengaturan keamanan akun Anda')
+
 @section('content')
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-5">
+        <section class="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm lg:col-span-1">
+            <div class="flex flex-col items-center text-center">
+                <div class="flex h-20 w-20 items-center justify-center rounded-full bg-slate-100 text-3xl font-semibold text-slate-500">
+                    {{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}
+                </div>
+                <h3 class="mt-4 text-base font-bold text-slate-800">{{ auth()->user()->name }}</h3>
+                <p class="mt-1 break-all text-sm text-slate-500">{{ auth()->user()->email }}</p>
+                <span class="mt-3 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-medium text-blue-600">
+                    {{ auth()->user()->role }}
+                </span>
+            </div>
+        </section>
 
-<style>
-    [data-lucide] { flex-shrink: 0; }
-</style>
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-4">
+            <h3 class="text-sm font-bold text-slate-800">Pengaturan Password</h3>
 
-<div class="space-y-6">
-    <!-- Top Metric Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <!-- Akun Aktif -->
-        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-[0_2px_10px_rgb(0,0,0,0.02)] flex items-center justify-between">
-            <div>
-                <h3 class="text-3xl font-black text-[#1e293b] leading-none mb-2">4</h3>
-                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Akun Aktif</p>
-            </div>
-            <div class="w-10 h-10 rounded-full bg-emerald-50 text-emerald-500 flex items-center justify-center shrink-0">
-                <i data-lucide="user-check" class="w-5 h-5"></i>
-            </div>
-        </div>
+            @if(session('success'))
+                <div role="status" class="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+                    {{ session('success') }}
+                </div>
+            @endif
 
-        <!-- Akun Nonaktif -->
-        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-[0_2px_10px_rgb(0,0,0,0.02)] flex items-center justify-between">
-            <div>
-                <h3 class="text-3xl font-black text-[#1e293b] leading-none mb-2">0</h3>
-                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Akun Nonaktif</p>
-            </div>
-            <div class="w-10 h-10 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center shrink-0">
-                <i data-lucide="user-x" class="w-5 h-5"></i>
-            </div>
-        </div>
+            <form action="{{ route('password.update') }}" method="POST" class="mt-5 space-y-4">
+                @csrf
 
-        <!-- Online Sekarang -->
-        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-[0_2px_10px_rgb(0,0,0,0.02)] flex items-center justify-between">
-            <div>
-                <h3 class="text-3xl font-black text-[#1e293b] leading-none mb-2">1</h3>
-                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Online Sekarang</p>
-            </div>
-            <div class="w-10 h-10 rounded-full bg-blue-50 text-[#4062D6] flex items-center justify-center shrink-0">
-                <i data-lucide="wifi" class="w-5 h-5"></i>
-            </div>
-        </div>
+                @foreach([
+                    'current_password' => 'Password Saat Ini',
+                    'new_password' => 'Password Baru',
+                    'new_password_confirmation' => 'Konfirmasi Password Baru',
+                ] as $field => $label)
+                    <div>
+                        <label for="{{ $field }}" class="mb-2 block text-xs font-semibold text-slate-700">{{ $label }}</label>
+                        <div class="relative">
+                            <input
+                                id="{{ $field }}"
+                                name="{{ $field }}"
+                                type="password"
+                                @if($field === 'new_password') minlength="8" @endif
+                                required
+                                autocomplete="{{ $field === 'current_password' ? 'current-password' : 'new-password' }}"
+                                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 pr-11 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100 @error($field) border-rose-400 @enderror"
+                            >
+                            <button
+                                type="button"
+                                class="password-toggle absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-slate-600"
+                                data-target="{{ $field }}"
+                                aria-label="Tampilkan {{ strtolower($label) }}"
+                                aria-pressed="false"
+                            >
+                                <i data-lucide="eye" class="h-4 w-4"></i>
+                            </button>
+                        </div>
+                        @error($field)
+                            <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                @endforeach
+
+                <div class="flex justify-end pt-1">
+                    <button type="submit" class="rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300 focus:ring-offset-2">
+                        Perbarui Password
+                    </button>
+                </div>
+            </form>
+        </section>
     </div>
 
-    <!-- Action Button & Table -->
-    <div class="flex flex-col space-y-4">
-        <div class="flex justify-end">
-            <a href="#" class="inline-flex items-center gap-2 px-5 py-2.5 bg-[#4062D6] hover:bg-[#3251b5] text-white text-[12px] font-bold rounded-xl transition-colors shadow-sm active:scale-95">
-                <i data-lucide="user-plus" class="w-4 h-4"></i>
-                Tambah User
-            </a>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-[0_2px_10px_rgb(0,0,0,0.02)] overflow-x-auto">
-            <table class="w-full text-left border-collapse min-w-[800px]">
-                <thead>
-                    <tr class="border-b border-slate-100">
-                        <th class="py-4 px-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Nama Pengguna</th>
-                        <th class="py-4 px-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Email</th>
-                        <th class="py-4 px-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Role</th>
-                        <th class="py-4 px-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Status</th>
-                        <th class="py-4 px-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-50">
-                    <!-- Row 1: Pemain -->
-                    <tr class="hover:bg-slate-50/50 transition-colors group">
-                        <td class="py-4 px-6">
-                            <div class="flex items-center gap-4">
-                                <div class="w-10 h-10 rounded-full bg-[#2f3f58] text-white flex items-center justify-center text-[13px] font-bold shrink-0">
-                                    P
-                                </div>
-                                <div>
-                                    <h4 class="text-[13px] font-bold text-[#1e293b]">pemain1</h4>
-                                    <p class="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1">
-                                        <i data-lucide="clock" class="w-3 h-3"></i> Belum pernah aktif
-                                    </p>
-                                </div>
-                            </div>
-                        </td>
-                        <td class="py-4 px-6 text-[13px] text-slate-500 font-medium">
-                            <span class="inline-flex items-center gap-2"><i data-lucide="mail" class="w-3.5 h-3.5 text-slate-400"></i>pemain1@email.com</span>
-                        </td>
-                        <td class="py-4 px-6">
-                            <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-100/50 text-emerald-600 rounded-full text-[11px] font-bold">
-                                <i data-lucide="user" class="w-3 h-3"></i> Pemain
-                            </span>
-                        </td>
-                        <td class="py-4 px-6">
-                            <div class="flex items-center gap-1.5">
-                                <i data-lucide="circle-check" class="w-3.5 h-3.5 text-emerald-500"></i>
-                                <span class="text-[12px] font-bold text-emerald-500">Aktif</span>
-                            </div>
-                        </td>
-                        <td class="py-4 px-6">
-                            <div class="flex items-center gap-2">
-                                <button type="button" title="Edit" aria-label="Edit pemain1" class="w-8 h-8 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-100 flex items-center justify-center text-slate-400 hover:text-[#4062D6] transition-colors">
-                                    <i data-lucide="square-pen" class="w-4 h-4"></i>
-                                </button>
-                                <button type="button" title="Hapus" aria-label="Hapus pemain1" class="w-8 h-8 rounded-lg bg-slate-50 hover:bg-rose-50 border border-slate-100 flex items-center justify-center text-slate-400 hover:text-rose-500 transition-colors">
-                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-
-                    <!-- Row 2: Analis -->
-                    <tr class="hover:bg-slate-50/50 transition-colors group">
-                        <td class="py-4 px-6">
-                            <div class="flex items-center gap-4">
-                                <div class="w-10 h-10 rounded-full bg-[#2f3f58] text-white flex items-center justify-center text-[13px] font-bold shrink-0">
-                                    A
-                                </div>
-                                <div>
-                                    <h4 class="text-[13px] font-bold text-[#1e293b]">Analis1</h4>
-                                    <p class="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1">
-                                        <i data-lucide="clock" class="w-3 h-3"></i> Belum pernah aktif
-                                    </p>
-                                </div>
-                            </div>
-                        </td>
-                        <td class="py-4 px-6 text-[13px] text-slate-500 font-medium">
-                            <span class="inline-flex items-center gap-2"><i data-lucide="mail" class="w-3.5 h-3.5 text-slate-400"></i>analis1@email.com</span>
-                        </td>
-                        <td class="py-4 px-6">
-                            <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-orange-100/50 text-orange-600 rounded-full text-[11px] font-bold">
-                                <i data-lucide="chart-column" class="w-3 h-3"></i> Analis
-                            </span>
-                        </td>
-                        <td class="py-4 px-6">
-                            <div class="flex items-center gap-1.5">
-                                <i data-lucide="circle-check" class="w-3.5 h-3.5 text-emerald-500"></i>
-                                <span class="text-[12px] font-bold text-emerald-500">Aktif</span>
-                            </div>
-                        </td>
-                        <td class="py-4 px-6">
-                            <div class="flex items-center gap-2">
-                                <button type="button" title="Edit" aria-label="Edit Analis1" class="w-8 h-8 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-100 flex items-center justify-center text-slate-400 hover:text-[#4062D6] transition-colors">
-                                    <i data-lucide="square-pen" class="w-4 h-4"></i>
-                                </button>
-                                <button type="button" title="Hapus" aria-label="Hapus Analis1" class="w-8 h-8 rounded-lg bg-slate-50 hover:bg-rose-50 border border-slate-100 flex items-center justify-center text-slate-400 hover:text-rose-500 transition-colors">
-                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-
-                    <!-- Row 3: Pelatih -->
-                    <tr class="hover:bg-slate-50/50 transition-colors group">
-                        <td class="py-4 px-6">
-                            <div class="flex items-center gap-4">
-                                <div class="w-10 h-10 rounded-full bg-[#2f3f58] text-white flex items-center justify-center text-[13px] font-bold shrink-0">
-                                    P
-                                </div>
-                                <div>
-                                    <h4 class="text-[13px] font-bold text-[#1e293b]">Pelatih1</h4>
-                                    <p class="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1">
-                                        <i data-lucide="clock" class="w-3 h-3"></i> Aktif 1 hour ago
-                                    </p>
-                                </div>
-                            </div>
-                        </td>
-                        <td class="py-4 px-6 text-[13px] text-slate-500 font-medium">
-                            <span class="inline-flex items-center gap-2"><i data-lucide="mail" class="w-3.5 h-3.5 text-slate-400"></i>pelatih1@email.com</span>
-                        </td>
-                        <td class="py-4 px-6">
-                            <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-100/50 text-[#4062D6] rounded-full text-[11px] font-bold">
-                                <i data-lucide="clipboard-list" class="w-3 h-3"></i> Pelatih
-                            </span>
-                        </td>
-                        <td class="py-4 px-6">
-                            <div class="flex items-center gap-1.5">
-                                <i data-lucide="circle-check" class="w-3.5 h-3.5 text-emerald-500"></i>
-                                <span class="text-[12px] font-bold text-emerald-500">Aktif</span>
-                            </div>
-                        </td>
-                        <td class="py-4 px-6">
-                            <div class="flex items-center gap-2">
-                                <button type="button" title="Edit" aria-label="Edit Pelatih1" class="w-8 h-8 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-100 flex items-center justify-center text-slate-400 hover:text-[#4062D6] transition-colors">
-                                    <i data-lucide="square-pen" class="w-4 h-4"></i>
-                                </button>
-                                <button type="button" title="Hapus" aria-label="Hapus Pelatih1" class="w-8 h-8 rounded-lg bg-slate-50 hover:bg-rose-50 border border-slate-100 flex items-center justify-center text-slate-400 hover:text-rose-500 transition-colors">
-                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-
-                    <!-- Row 4: Admin (Online) -->
-                    <tr class="hover:bg-slate-50/50 transition-colors group">
-                        <td class="py-4 px-6">
-                            <div class="flex items-center gap-4">
-                                <div class="relative w-10 h-10 rounded-full bg-[#2f3f58] text-white flex items-center justify-center text-[13px] font-bold shrink-0">
-                                    S
-                                    <div class="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full"></div>
-                                </div>
-                                <div>
-                                    <div class="flex items-center gap-2">
-                                        <h4 class="text-[13px] font-bold text-[#1e293b]">Admin FFA</h4>
-                                        <span class="inline-flex items-center gap-1 px-1.5 py-0.5 bg-emerald-50 border border-emerald-100 text-emerald-600 rounded text-[9px] font-black uppercase tracking-wider">
-                                            <i data-lucide="wifi" class="w-2.5 h-2.5"></i> Online
-                                        </span>
-                                    </div>
-                                    <p class="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1">
-                                        <i data-lucide="clock" class="w-3 h-3"></i> Aktif 21 seconds ago
-                                    </p>
-                                </div>
-                            </div>
-                        </td>
-                        <td class="py-4 px-6 text-[13px] text-slate-500 font-medium">
-                            <span class="inline-flex items-center gap-2"><i data-lucide="mail" class="w-3.5 h-3.5 text-slate-400"></i>admin@ffa.com</span>
-                        </td>
-                        <td class="py-4 px-6">
-                            <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-rose-100/50 text-rose-600 rounded-full text-[11px] font-bold">
-                                <i data-lucide="shield-check" class="w-3 h-3"></i> Admin
-                            </span>
-                        </td>
-                        <td class="py-4 px-6">
-                            <div class="flex items-center gap-1.5">
-                                <i data-lucide="circle-check" class="w-3.5 h-3.5 text-emerald-500"></i>
-                                <span class="text-[12px] font-bold text-emerald-500">Aktif</span>
-                            </div>
-                        </td>
-                        <td class="py-4 px-6">
-                            <div class="flex items-center gap-2">
-                                <button type="button" title="Edit" aria-label="Edit Admin FFA" class="w-8 h-8 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-100 flex items-center justify-center text-slate-400 hover:text-[#4062D6] transition-colors">
-                                    <i data-lucide="square-pen" class="w-4 h-4"></i>
-                                </button>
-                                <button type="button" title="Hapus" aria-label="Hapus Admin FFA" class="w-8 h-8 rounded-lg bg-slate-50 hover:bg-rose-50 border border-slate-100 flex items-center justify-center text-slate-400 hover:text-rose-500 transition-colors">
-                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
-
-<!-- Lucide Icons (hapus baris ini jika layouts.app sudah memuat Lucide) -->
-<script src="https://unpkg.com/lucide@latest"></script>
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        if (window.lucide) lucide.createIcons({ attrs: { 'stroke-width': 2 } });
-    });
-</script>
-
+    <script>
+        document.querySelectorAll('.password-toggle').forEach((button) => {
+            button.addEventListener('click', () => {
+                const input = document.getElementById(button.dataset.target);
+                const visible = input.type === 'password';
+                input.type = visible ? 'text' : 'password';
+                button.setAttribute('aria-pressed', String(visible));
+                button.setAttribute('aria-label', `${visible ? 'Sembunyikan' : 'Tampilkan'} password`);
+                button.innerHTML = `<i data-lucide="${visible ? 'eye-off' : 'eye'}" class="h-4 w-4"></i>`;
+                if (window.lucide) lucide.createIcons();
+            });
+        });
+    </script>
 @endsection

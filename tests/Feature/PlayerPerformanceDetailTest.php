@@ -229,15 +229,42 @@ class PlayerPerformanceDetailTest extends TestCase
             'status' => 'Aktif',
             'position' => 'CM',
         ]);
+        $substitute = Player::create([
+            'club_id' => $club->id,
+            'name' => 'Substitute Player',
+            'jersey_number' => 12,
+            'status' => 'Aktif',
+            'position' => 'CM',
+        ]);
         $match = $this->createMatch($analyst, 'Vector Match', now());
-        $match->players()->attach($player->id, ['position' => 'CM']);
+        $match->update(['status' => 'Live']);
+        $match->players()->attach([
+            $player->id => ['position' => 'CM'],
+            $substitute->id => ['position' => 'Cadangan'],
+        ]);
 
         $this->actingAs($analyst)
             ->get(route('matches.vector', $match))
             ->assertOk()
+            ->assertSee('CADANGAN')
+            ->assertSee('id="btn-player-'.$substitute->id.'"', false)
+            ->assertSee('aria-hidden="true" class="shrink-0 px-1 text-slate-300">|</span>', false)
+            ->assertSee('id="pitch-surface"', false)
+            ->assertSee('w-[88%] bg-[#164a27]', false)
             ->assertSee('id="event-subtypes" class="mt-3 hidden', false)
+            ->assertSee('id="subtype-buttons" class="flex flex-wrap gap-2"', false)
             ->assertSee('Cross · Unsuccess')
             ->assertSee('Pass · Assist')
+            ->assertSee('62-POINT GRID')
+            ->assertSee('const GOAL_SIDE_POINT_ROWS = [1, 2, 3, 4, 5, 6];', false)
+            ->assertSee('const EXTRA_GOAL_POINTS = [', false)
+            ->assertSee("({ x: 2, y: (row / 7) * 100 })", false)
+            ->assertSee("({ x: 98, y: (row / 7) * 100 })", false)
+            ->assertSee("{ x: 5, y: 50, type: 'goal' }", false)
+            ->assertSee("{ x: 95, y: 50, type: 'goal' }", false)
+            ->assertSee('ctx.arc(p.x, p.y, 6, 0, Math.PI * 2)', false)
+            ->assertSee('point.x / 100) * pitchWidth, (point.y / 100) * height, 2.5', false)
+            ->assertDontSee("isGoalCenter ? '#facc15'", false)
             ->assertDontSee('id="shot-subtypes"', false)
             ->assertSee("canvas.addEventListener('click'", false)
             ->assertDontSee("canvas.addEventListener('pointerdown'", false)

@@ -61,7 +61,6 @@ class MatchController extends Controller
 
         $matchDate = Carbon::parse($request->match_date);
         $formattedDate = $matchDate->toDateTimeString();
-        $status = $matchDate->isPast() ? 'Selesai' : 'Upcoming';
 
         MatchSession::create([
             'title'      => $request->title,
@@ -70,7 +69,7 @@ class MatchController extends Controller
             'venue'      => $request->venue,
             'opponent'   => $request->opponent,
             'formation'  => $request->formation,
-            'status'     => $status,
+            'status'     => 'Upcoming',
             'created_by' => Auth::id(),
         ]);
 
@@ -185,6 +184,10 @@ class MatchController extends Controller
             return response()->json(['error' => 'Admin tidak memiliki akses untuk menyimpan statistik.'], 403);
         }
 
+        if ($match->status === 'Selesai') {
+            return response()->json(['error' => 'Pertandingan sudah dikunci dan tidak dapat diubah.'], 423);
+        }
+
         $validated = $request->validate([
             'player_id' => 'required|integer|exists:players,id',
             'stat_key'  => 'required|string',
@@ -277,6 +280,7 @@ class MatchController extends Controller
         }]);
 
         $startingEleven = $match->players->where('pivot.position', '!=', 'Cadangan');
+        $substitutePlayers = $match->players->where('pivot.position', 'Cadangan');
         $vectors = \App\Models\VectorDirection::query()
             ->join('players', 'vector_directions.player_id', '=', 'players.id')
             ->where('vector_directions.match_id', $match->id)
@@ -296,13 +300,17 @@ class MatchController extends Controller
             ->orderBy('vector_directions.created_at')
             ->get();
 
-        return view('matches.vector', compact('match', 'startingEleven', 'vectors'));
+        return view('matches.vector', compact('match', 'startingEleven', 'substitutePlayers', 'vectors'));
     }
 
     public function storeVector(Request $request, MatchSession $match)
     {
         if ($this->isAdminRole()) {
             return response()->json(['message' => 'Admin tidak memiliki akses untuk menyimpan data vektor.'], 403);
+        }
+
+        if ($match->status === 'Selesai') {
+            return response()->json(['message' => 'Pertandingan sudah dikunci dan tidak dapat diubah.'], 423);
         }
 
         $allowedSubtypes = match ($request->action_type) {
@@ -360,16 +368,12 @@ class MatchController extends Controller
             'venue'      => 'nullable|string|max:255',
             'match_date' => 'required|date',
             'formation'  => 'nullable|string|max:50',
+            'status'     => 'sometimes|required|in:Upcoming,Live,Selesai',
         ]);
 
         $matchDate = Carbon::parse($request->match_date);
         $formattedDate = $matchDate->toDateTimeString();
         $match = MatchSession::findOrFail($id);
-
-        $status = $match->status;
-        if ($status !== 'Live') {
-            $status = $matchDate->isPast() ? 'Selesai' : 'Upcoming';
-        }
 
         $match->update([
             'title'      => $request->title,
@@ -377,7 +381,7 @@ class MatchController extends Controller
             'opponent'   => $request->opponent,
             'venue'      => $request->venue,
             'match_date' => $formattedDate,
-            'status'     => $status,
+            'status'     => $validated['status'] ?? $match->status,
             'formation'  => $request->formation,
         ]);
 

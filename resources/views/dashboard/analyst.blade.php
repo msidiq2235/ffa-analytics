@@ -103,26 +103,6 @@
 
         <div class="space-y-6">
             <section class="bg-white rounded-2xl border border-slate-200 p-6">
-                <div class="flex items-center justify-between gap-3 mb-4">
-                    <div>
-                        <h2 class="font-bold text-base text-[#1e293b]">Tren Gol Dicatat</h2>
-                        <p class="text-xs text-slate-500 mt-1">6 bulan terakhir</p>
-                    </div>
-                    <i data-lucide="chart-no-axes-column-increasing" class="w-4 h-4 text-[#4062D6]"></i>
-                </div>
-                <div class="flex h-44 items-end gap-2 border-b border-slate-100 pb-2">
-                    @php $maxMonthlyGoals = max(1, (int) $analystMonthlyGoals->max('goals')); @endphp
-                    @foreach($analystMonthlyGoals as $month)
-                        <div class="flex h-full flex-1 flex-col items-center justify-end gap-2" title="{{ $month['goals'] }} gol">
-                            <span class="text-[11px] font-bold text-slate-600">{{ $month['goals'] }}</span>
-                            <div class="w-full max-w-8 rounded-t-md bg-gradient-to-t from-[#4062D6] to-blue-300 transition-all" style="height: {{ max(6, (int) round($month['goals'] / $maxMonthlyGoals * 84)) }}%"></div>
-                            <span class="text-[11px] font-semibold text-slate-500">{{ $month['label'] }}</span>
-                        </div>
-                    @endforeach
-                </div>
-            </section>
-
-            <section class="bg-white rounded-2xl border border-slate-200 p-6">
                 <div class="flex items-center justify-between mb-4">
                     <div>
                         <h2 class="font-bold text-base text-[#1e293b]">Kontributor Teratas</h2>
