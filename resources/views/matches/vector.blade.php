@@ -212,6 +212,7 @@ let selectedAction = null;
 let selectedSubtype = null;
 let liveMode = false;
 let currentStartPoint = null;
+let activeDrag = null;
 let gridPoints = [];
 let pendingVectors = [];
 let pendingManualVector = null;
@@ -287,6 +288,21 @@ function redrawAll() {
         drawVectorArrow(ctx, start.x, start.y, end.x, end.y, v.action_type, v.subtype);
     });
 
+    if (activeDrag && selectedAction) {
+        ctx.save();
+        ctx.globalAlpha = 0.75;
+        drawVectorArrow(
+            ctx,
+            activeDrag.start.x,
+            activeDrag.start.y,
+            activeDrag.end.x,
+            activeDrag.end.y,
+            selectedAction,
+            selectedSubtype
+        );
+        ctx.restore();
+    }
+
     if (currentStartPoint) {
         const start = getPointFromPct(currentStartPoint.x, currentStartPoint.y);
         ctx.beginPath();
@@ -301,14 +317,19 @@ function redrawAll() {
 }
 
 function resizeCanvas() {
-    canvas.width = canvas.offsetWidth;
-    canvas.height = canvas.offsetHeight;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = Math.round(rect.width);
+    canvas.height = Math.round(rect.height);
     calculateGrid();
     redrawAll();
     drawSummary();
 }
 
 window.addEventListener('resize', resizeCanvas);
+if ('ResizeObserver' in window) {
+    const pitchResizeObserver = new ResizeObserver(resizeCanvas);
+    pitchResizeObserver.observe(document.getElementById('pitch-surface'));
+}
 setTimeout(resizeCanvas, 100);
 
 function setPlayer(id, number, name) {
@@ -402,7 +423,7 @@ function renderVectorLegend() {
 
     const instructions = document.createElement('span');
     instructions.className = 'col-span-full text-emerald-300';
-    instructions.textContent = '62-POINT GRID · Klik titik awal, lalu klik titik akhir';
+    instructions.textContent = '62-POINT GRID · Klik dua titik atau seret dari awal ke akhir';
     legend.appendChild(instructions);
 }
 
@@ -708,7 +729,10 @@ function drawVectorArrow(context, fromX, fromY, toX, toY, action, subtype, lineW
 
 function getCanvasPosition(e) {
     const rect = canvas.getBoundingClientRect();
-    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    return {
+        x: (e.clientX - rect.left) * (canvas.width / rect.width),
+        y: (e.clientY - rect.top) * (canvas.height / rect.height)
+    };
 }
 
 function addVector(startPoint, endPoint, playerId, playerName, action, subtype = selectedSubtype) {
@@ -811,7 +835,8 @@ function showNotification(message, type = 'info') {
     }, 5000);
 }
 
-canvas.addEventListener('click', (e) => {
+canvas.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
     if (vectorLocked) {
         return showNotification('Input vektor sedang dikunci. Buka kunci untuk melanjutkan input.', 'warning');
     }
@@ -825,24 +850,87 @@ canvas.addEventListener('click', (e) => {
         return showNotification('Klik salah satu titik pada grid untuk menentukan posisi.', 'info');
     }
 
-    if (!currentStartPoint) {
-        currentStartPoint = {
-            x: (nearest.x / canvas.width) * 100,
-            y: (nearest.y / canvas.height) * 100
-        };
-        indicator.textContent = `${selectedPlayerName} · Titik awal dipilih, klik titik akhir`;
+    e.preventDefault();
+    canvas.setPointerCapture(e.pointerId);
+    const completesClickSelection = Boolean(currentStartPoint);
+    const start = completesClickSelection
+        ? getPointFromPct(currentStartPoint.x, currentStartPoint.y)
+        : nearest;
+    activeDrag = {
+        pointerId: e.pointerId,
+        start,
+        end: nearest,
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        moved: false,
+        completesClickSelection
+    };
+    redrawAll();
+});
+
+canvas.addEventListener('pointermove', (e) => {
+    if (!activeDrag || activeDrag.pointerId !== e.pointerId) return;
+
+    const pos = getCanvasPosition(e);
+    const nearest = getNearestPoint(pos.x, pos.y);
+    if (!nearest) return;
+
+    activeDrag.end = nearest;
+    activeDrag.moved = activeDrag.moved || Math.hypot(
+        e.clientX - activeDrag.startClientX,
+        e.clientY - activeDrag.startClientY
+    ) > 6;
+    redrawAll();
+});
+
+canvas.addEventListener('pointerup', (e) => {
+    if (!activeDrag || activeDrag.pointerId !== e.pointerId) return;
+
+    const drag = activeDrag;
+    const pos = getCanvasPosition(e);
+    const endPoint = getNearestPoint(pos.x, pos.y) || drag.end;
+    drag.moved = drag.moved || Math.hypot(
+        e.clientX - drag.startClientX,
+        e.clientY - drag.startClientY
+    ) > 6;
+    activeDrag = null;
+
+    if (Math.hypot(endPoint.x - drag.start.x, endPoint.y - drag.start.y) < 1) {
+        if (drag.completesClickSelection) {
+            showNotification('Pilih titik akhir yang berbeda dari titik awal.', 'info');
+        } else {
+            currentStartPoint = {
+                x: (drag.start.x / canvas.width) * 100,
+                y: (drag.start.y / canvas.height) * 100
+            };
+            indicator.textContent = `${selectedPlayerName} · Titik awal dipilih, klik atau seret ke titik akhir`;
+        }
         redrawAll();
         return;
     }
 
-    const startPoint = getPointFromPct(currentStartPoint.x, currentStartPoint.y);
-    if (Math.hypot(nearest.x - startPoint.x, nearest.y - startPoint.y) < 1) {
-        return showNotification('Pilih titik akhir yang berbeda dari titik awal.', 'info');
+    if (!drag.completesClickSelection && !drag.moved) {
+        currentStartPoint = {
+            x: (drag.start.x / canvas.width) * 100,
+            y: (drag.start.y / canvas.height) * 100
+        };
+        indicator.textContent = `${selectedPlayerName} · Titik awal dipilih, klik atau seret ke titik akhir`;
+        redrawAll();
+        return;
     }
 
+    const startPoint = drag.completesClickSelection
+        ? getPointFromPct(currentStartPoint.x, currentStartPoint.y)
+        : drag.start;
     currentStartPoint = null;
-    addVector(startPoint, nearest, selectedPlayerId, selectedPlayerName, selectedAction, selectedSubtype);
+    addVector(startPoint, endPoint, selectedPlayerId, selectedPlayerName, selectedAction, selectedSubtype);
     updateIndicator();
+    redrawAll();
+});
+
+canvas.addEventListener('pointercancel', (e) => {
+    if (!activeDrag || activeDrag.pointerId !== e.pointerId) return;
+    activeDrag = null;
     redrawAll();
 });
 
