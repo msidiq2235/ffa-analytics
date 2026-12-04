@@ -182,6 +182,11 @@
                                             <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
                                             PDF
                                         </a>
+                                        <a href="{{ route('reports.match.csv', $match->id) }}"
+                                           class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-emerald-200 hover:bg-emerald-50 text-emerald-700 text-[11px] font-bold rounded-lg transition-colors">
+                                            <i data-lucide="sheet" class="w-3.5 h-3.5"></i>
+                                            CSV
+                                        </a>
                                     </div>
                                 </td>
                             </tr>

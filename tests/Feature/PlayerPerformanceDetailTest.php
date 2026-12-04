@@ -142,13 +142,15 @@ class PlayerPerformanceDetailTest extends TestCase
 
         $this->get(route('reports.index', ['tab' => 'match']))
             ->assertOk()
-            ->assertSee(route('reports.match.detail', $latestMatch->id), false);
+            ->assertSee(route('reports.match.detail', $latestMatch->id), false)
+            ->assertSee(route('reports.match.csv', $latestMatch->id), false);
         $this->get(route('reports.match.detail', $latestMatch->id))
             ->assertOk()
             ->assertSee('Statistik Pemain')
             ->assertSee('Performance Player')
             ->assertSee('Peta Vektor Pertandingan')
             ->assertSee('Umpan · SUCCESS')
+            ->assertSee(route('reports.match.csv', $latestMatch->id), false)
             ->assertSee('stroke="#22c55e"', false);
         $this->get(route('reports.match.show', $latestMatch->id))
             ->assertOk()

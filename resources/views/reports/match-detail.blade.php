@@ -38,6 +38,10 @@
                     <i data-lucide="file-down" class="h-4 w-4"></i>
                     Unduh PDF
                 </a>
+                <a href="{{ route('reports.match.csv', $match->id) }}" class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-[11px] font-extrabold text-white transition hover:bg-white/20">
+                    <i data-lucide="sheet" class="h-4 w-4"></i>
+                    Unduh CSV
+                </a>
             </div>
         </div>
     </section>
