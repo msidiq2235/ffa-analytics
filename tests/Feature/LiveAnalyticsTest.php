@@ -182,6 +182,8 @@ class LiveAnalyticsTest extends TestCase
             ->streamedContent();
         $this->assertStringStartsWith("\xEF\xBB\xBF", $teamCsv);
         $teamCsv = substr($teamCsv, 3);
+        $this->assertStringStartsWith("sep=;\r\n", $teamCsv);
+        $teamCsv = substr($teamCsv, strlen("sep=;\r\n"));
         $teamRows = array_map(
             fn ($line) => str_getcsv($line, ';', '"', ''),
             array_values(array_filter(
@@ -204,7 +206,43 @@ class LiveAnalyticsTest extends TestCase
 
         $this->assertCount(3, $teamRows);
         $this->assertSame($playerRows[0], $teamRows[0]);
-        $this->assertSame(['Pemain', 'Pertandingan', 'Tim', 'Lawan', 'Tanggal'], array_slice($teamRows[0], 0, 5));
+        $this->assertSame([
+            'Pemain',
+            'Pertandingan',
+            'Tim',
+            'Lawan',
+            'Tanggal',
+            'Gol',
+            'Total tembakan',
+            'Tembakan tepat sasaran',
+            'Tembakan tidak tepat sasaran',
+            'Gol penalti',
+            'Tembakan tepat sasaran (alternatif)',
+            'Assist',
+            'Peluang tercipta',
+            'Umpan berhasil',
+            'Umpan silang berhasil',
+            'Dribel',
+            'Dribel berhasil',
+            'Dribel gagal',
+            'Tackle',
+            'Pelanggaran',
+            'Intersepsi',
+            'Dilewati lawan',
+            'Shots faced',
+            'Goals conceded',
+            'Clean sheets',
+            'Saves',
+            'Penalty saves',
+            'High claims',
+            'Punches',
+            'Sweeper actions',
+            'Catches',
+            'Crosses stopped',
+            'Tendangan gawang akurat',
+            'Umpan tidak berhasil',
+            'Lemparan akurat',
+        ], $teamRows[0]);
 
         $playersByName = collect(array_slice($teamRows, 1))->keyBy(fn ($row) => $row[0]);
         $goalColumn = array_search('Gol', $teamRows[0], true);
