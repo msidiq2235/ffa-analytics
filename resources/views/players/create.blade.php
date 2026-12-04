@@ -186,8 +186,9 @@
 
                 <div>
                     <label for="email" class="block text-[13px] font-bold text-slate-700 mb-2">Alamat Email</label>
-                    <input type="email" id="email" name="email" value="{{ old('email') }}" placeholder="pemain@email.com"
-                           class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-[13px] text-slate-700 focus:outline-none focus:border-[#4062D6] shadow-sm">
+                    <input type="email" id="email" name="email" value="{{ old('email') }}" placeholder="Terisi otomatis dari nama pemain" readonly aria-readonly="true" autocomplete="off"
+                           class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-[13px] text-slate-700 focus:outline-none shadow-sm cursor-not-allowed">
+                    <p class="mt-1 text-[11px] text-slate-500">Email akun pemain akan terisi otomatis berdasarkan nama pemain.</p>
                 </div>
 
                 <div class="md:col-span-2">
@@ -243,6 +244,23 @@
         textSpan.classList.add('text-slate-700');
         document.getElementById('club-options-box').classList.add('hidden');
     }
+
+    const playerNameField = document.getElementById('name');
+    const playerEmailField = document.getElementById('email');
+
+    function updatePlayerEmail() {
+        const username = playerNameField.value
+            .trim()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .replace(/[^a-z0-9]/g, '');
+
+        playerEmailField.value = username ? `${username}@mail.com` : '';
+    }
+
+    playerNameField.addEventListener('input', updatePlayerEmail);
+    if (playerNameField.value) updatePlayerEmail();
 
     document.addEventListener('click', function() {
         document.querySelectorAll('[id$="-options-box"]').forEach(box => {

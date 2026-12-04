@@ -116,7 +116,6 @@ class PlayerController extends Controller
             'address' => 'nullable|string|max:255',
             'province' => 'nullable|string|max:255',
             'phone' => 'nullable|string|max:20',
-            'email' => 'nullable|email|max:255',
         ]);
 
         $accountEmail = DB::transaction(function () use ($request): string {
@@ -140,11 +139,13 @@ class PlayerController extends Controller
                 'address' => $request->address,
                 'province' => $request->province,
                 'phone' => $request->phone,
-                'email' => $request->email,
                 'status' => 'Aktif',
             ]);
 
-            return $this->createPlayerAccount($player);
+            $accountEmail = $this->createPlayerAccount($player);
+            $player->update(['email' => $accountEmail]);
+
+            return $accountEmail;
         });
 
         $successMessage = "Pemain berhasil ditambahkan dan akun pengguna dengan role Pemain sudah dibuat. Email login: {$accountEmail}. Password default: password123.";
@@ -343,12 +344,14 @@ class PlayerController extends Controller
 
     public function edit(Player $player)
     {
+        $player->loadMissing('user');
         $clubs = Club::orderBy('name', 'asc')->get();
         return view('players.edit', compact('player', 'clubs'));
     }
 
     public function update(Request $request, Player $player)
     {
+        $player->loadMissing('user');
         $request->validate([
             'name' => ['required', 'string', 'max:255', 'regex:/^[\p{L} ]+$/u'],
             'popular_name' => 'nullable|string|max:255',
@@ -393,7 +396,7 @@ class PlayerController extends Controller
             'address' => $request->address,
             'province' => $request->province,
             'phone' => $request->phone,
-            'email' => $request->email,
+            'email' => $player->user?->email ?? $request->email,
             'status' => $request->status,
         ]);
 
@@ -402,8 +405,12 @@ class PlayerController extends Controller
 
     public function destroy($id)
     {
-        $player = Player::findOrFail($id);
-        $player->delete();
+        $player = Player::with('user')->findOrFail($id);
+
+        DB::transaction(function () use ($player): void {
+            $player->delete();
+            $player->user?->delete();
+        });
 
         return redirect()->route('players.index')->with('success', 'Data pemain berhasil dihapus!');
     }

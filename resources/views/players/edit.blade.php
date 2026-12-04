@@ -177,8 +177,11 @@
 
                 <div>
                     <label for="email" class="block text-[13px] font-bold text-slate-700 mb-2">Alamat Email</label>
-                    <input type="email" id="email" name="email" value="{{ old('email', $player->email) }}" placeholder="pemain@email.com"
-                           class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-[13px] text-slate-700 focus:outline-none focus:border-[#4062D6] shadow-sm">
+                    <input type="email" id="email" name="email" value="{{ $player->user?->email ?? old('email', $player->email) }}" placeholder="pemain@email.com" @if($player->user) readonly aria-readonly="true" autocomplete="off" @endif
+                           class="w-full px-4 py-3 {{ $player->user ? 'bg-slate-50 cursor-not-allowed' : 'bg-white' }} border border-slate-200 rounded-xl text-[13px] text-slate-700 focus:outline-none focus:border-[#4062D6] shadow-sm">
+                    @if($player->user)
+                        <p class="mt-1 text-[11px] text-slate-500">Email mengikuti akun pengguna pemain yang terdaftar.</p>
+                    @endif
                 </div>
 
                 <div class="md:col-span-2">

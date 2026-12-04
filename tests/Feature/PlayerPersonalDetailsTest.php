@@ -33,7 +33,9 @@ class PlayerPersonalDetailsTest extends TestCase
             ->assertSee('Tanggal Lahir')
             ->assertSee('name="second_club"', false)
             ->assertSee('<option value="Akademi Cadangan"', false)
-            ->assertSee('type="date"', false);
+            ->assertSee('type="date"', false)
+            ->assertSee('id="email" name="email"', false)
+            ->assertSee('readonly aria-readonly="true"', false);
 
         $this->post(route('players.store'), [
             'name' => 'Pemain Contoh',
@@ -253,6 +255,7 @@ class PlayerPersonalDetailsTest extends TestCase
             'name' => 'Jason Skylar',
             'position' => 'ST',
             'club_id' => $club->id,
+            'email' => 'contact@example.com',
         ])->assertRedirect(route('players.index'))
             ->assertSessionHas('success', 'Pemain berhasil ditambahkan dan akun pengguna dengan role Pemain sudah dibuat. Email login: jasonskylar@mail.com. Password default: password123.');
 
@@ -260,9 +263,29 @@ class PlayerPersonalDetailsTest extends TestCase
         $user = User::where('email', 'jasonskylar@mail.com')->firstOrFail();
 
         $this->assertSame($user->id, $player->user_id);
+        $this->assertSame($user->email, $player->email);
         $this->assertSame('Pemain', $user->role);
         $this->assertSame('Aktif', $user->status);
         $this->assertTrue(Hash::check('password123', $user->password));
+
+        $player->update(['email' => null]);
+        $this->get(route('players.edit', $player))
+            ->assertOk()
+            ->assertSee('value="jasonskylar@mail.com"', false)
+            ->assertSee('readonly aria-readonly="true" autocomplete="off"', false);
+
+        $this->put(route('players.update', $player), [
+            'name' => 'Jason Skylar',
+            'position' => 'ST',
+            'club_id' => $club->id,
+            'email' => 'contact@example.com',
+            'status' => 'Aktif',
+        ])->assertRedirect(route('players.index'));
+
+        $this->assertDatabaseHas('players', [
+            'id' => $player->id,
+            'email' => $user->email,
+        ]);
 
         $this->post('/', [
             'email' => 'jasonskylar@mail.com',
@@ -275,7 +298,12 @@ class PlayerPersonalDetailsTest extends TestCase
             'club_id' => $club->id,
         ])->assertRedirect(route('players.index'));
 
-        $this->assertDatabaseHas('users', ['email' => 'jasonskylar2@mail.com']);
+        $secondPlayer = Player::where('name', 'Jason Skylar')
+            ->where('id', '<>', $player->id)
+            ->firstOrFail();
+        $secondUser = User::where('email', 'jasonskylar2@mail.com')->firstOrFail();
+        $this->assertSame($secondUser->id, $secondPlayer->user_id);
+        $this->assertSame($secondUser->email, $secondPlayer->email);
     }
 
     public function test_player_name_only_accepts_letters_and_spaces(): void
@@ -327,5 +355,32 @@ class PlayerPersonalDetailsTest extends TestCase
             'email' => 'alyaputri@mail.com',
             'role' => 'Pemain',
         ]);
+    }
+
+    public function test_deleting_a_player_also_deletes_the_linked_login_account(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin',
+            'email' => 'admin@example.com',
+            'password' => 'password',
+            'role' => 'Super Admin',
+            'status' => 'Aktif',
+        ]);
+        $club = Club::create(['name' => 'Akademi FC']);
+
+        $this->actingAs($admin)->post(route('players.store'), [
+            'name' => 'Pemain Hapus',
+            'position' => 'ST',
+            'club_id' => $club->id,
+        ])->assertRedirect(route('players.index'));
+
+        $player = Player::where('name', 'Pemain Hapus')->firstOrFail();
+        $userId = $player->user_id;
+
+        $this->delete(route('players.destroy', $player))
+            ->assertRedirect(route('players.index'));
+
+        $this->assertDatabaseMissing('players', ['id' => $player->id]);
+        $this->assertDatabaseMissing('users', ['id' => $userId]);
     }
 }
