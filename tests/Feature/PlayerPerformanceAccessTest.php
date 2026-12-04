@@ -22,6 +22,14 @@ class PlayerPerformanceAccessTest extends TestCase
             'name' => $playerUser->name,
             'status' => 'Aktif',
         ]);
+        $match = MatchSession::create([
+            'title' => 'Own Club',
+            'opponent' => 'Opponent FC',
+            'match_date' => now()->subDay(),
+            'status' => 'Selesai',
+            'created_by' => $playerUser->id,
+        ]);
+        $match->players()->attach($ownPlayer->id, ['position' => 'ST']);
         $otherPlayer = Player::create([
             'club_id' => $club->id,
             'name' => 'Other Player',
@@ -36,6 +44,11 @@ class PlayerPerformanceAccessTest extends TestCase
             ->assertOk()
             ->assertViewIs('reports.player')
             ->assertSee('Own Player')
+            ->assertSee('Performa Saya')
+            ->assertSee('Laporan Per Turnamen')
+            ->assertSee('Opponent FC')
+            ->assertSee('Unduh PDF')
+            ->assertSee('aria-label="Navigasi pemain"', false)
             ->assertDontSee('Other Player');
 
         $this->get(route('reports.player.show', $otherPlayer))->assertForbidden();

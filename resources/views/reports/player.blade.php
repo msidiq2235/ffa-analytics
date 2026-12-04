@@ -2,6 +2,10 @@
 @section('title', 'Laporan Performa Pemain - FFA Analytics')
 @section('header', 'Laporan Performa Pemain')
 @section('subheader', 'Pantau perkembangan dan kontribusi pemain')
+@if(auth()->user()->role === 'Pemain')
+    @section('mobile_header', 'Performa Saya')
+    @section('mobile_subheader', 'Riwayat pertandingan dan laporan turnamen')
+@endif
 
 @section('content')
 @php
@@ -22,7 +26,104 @@
     ];
 @endphp
 
-<div class="space-y-6">
+@if(auth()->user()->role === 'Pemain')
+<div class="space-y-4 lg:hidden">
+    <section class="rounded-[22px] border border-slate-200 bg-white p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-[10px] font-bold uppercase tracking-[.14em] text-slate-400">Total Kontribusi</p>
+                <p class="mt-1 text-xs font-medium text-slate-500">{{ $totals->matches }} pertandingan tercatat</p>
+            </div>
+            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600"><i data-lucide="chart-no-axes-combined" class="h-5 w-5"></i></span>
+        </div>
+        <div class="mt-4 grid grid-cols-2 gap-3">
+            <div class="rounded-xl bg-slate-50 px-3 py-3">
+                <p class="text-2xl font-black text-slate-800">{{ number_format($totals->goals) }}</p>
+                <p class="mt-1 text-[10px] font-semibold text-slate-500">Gol</p>
+            </div>
+            <div class="rounded-xl bg-slate-50 px-3 py-3">
+                <p class="text-2xl font-black text-slate-800">{{ number_format($totals->assists) }}</p>
+                <p class="mt-1 text-[10px] font-semibold text-slate-500">Assist</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="overflow-hidden rounded-[22px] border border-slate-200 bg-white shadow-sm">
+        <div class="flex items-center justify-between border-b border-slate-100 px-4 py-4">
+            <div>
+                <h2 class="text-sm font-extrabold text-slate-800">Riwayat Pertandingan</h2>
+                <p class="mt-1 text-[10px] text-slate-400">Statistik dan evaluasi setiap match</p>
+            </div>
+            <span class="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold text-blue-700">{{ $matches->count() }} Match</span>
+        </div>
+        <div class="divide-y divide-slate-100 px-4">
+            @forelse($matches as $match)
+                @php $matchStats = $perMatch->get($match->id); @endphp
+                <article class="py-4">
+                    <div class="flex items-start gap-3">
+                        <span class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                            <i data-lucide="trophy" class="h-4 w-4"></i>
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate text-[10px] font-bold uppercase tracking-wide text-blue-600">{{ $match->matchType?->tournament_name ?: $match->title ?: 'Pertandingan' }}</p>
+                            <h3 class="mt-1 truncate text-xs font-extrabold text-slate-800">{{ $match->title ?: 'Pertandingan' }} <span class="font-medium text-slate-400">vs</span> {{ $opponentOf($match) }}</h3>
+                            <p class="mt-1.5 text-[10px] text-slate-400">{{ \Carbon\Carbon::parse($match->match_date)->translatedFormat('d M Y') }}</p>
+                        </div>
+                        <span class="shrink-0 rounded-full bg-slate-100 px-2 py-1 text-[9px] font-bold text-slate-500">{{ $match->status }}</span>
+                    </div>
+                    <div class="mt-3 flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2.5">
+                        <div class="flex gap-4">
+                            <span class="text-[10px] text-slate-500"><strong class="mr-1 text-sm text-slate-800">{{ optional($matchStats)->total_goals ?? 0 }}</strong>Gol</span>
+                            <span class="text-[10px] text-slate-500"><strong class="mr-1 text-sm text-slate-800">{{ optional($matchStats)->total_assists ?? 0 }}</strong>Assist</span>
+                        </div>
+                        <a href="{{ route('reports.player.match.pdf', [$player->id, $match->id]) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-[10px] font-bold text-white">
+                            <i data-lucide="file-down" class="h-3.5 w-3.5"></i> Unduh PDF
+                        </a>
+                    </div>
+                    <a href="{{ route('reports.player.match.show', [$player->id, $match->id]) }}" class="mt-2 inline-flex items-center gap-1 text-[10px] font-bold text-blue-700">
+                        Lihat detail pertandingan <i data-lucide="arrow-up-right" class="h-3 w-3"></i>
+                    </a>
+                </article>
+            @empty
+                <div class="py-10 text-center">
+                    <i data-lucide="calendar-x" class="mx-auto h-7 w-7 text-slate-300"></i>
+                    <p class="mt-2 text-[11px] font-semibold text-slate-500">Belum ada riwayat pertandingan</p>
+                </div>
+            @endforelse
+        </div>
+    </section>
+
+    <section class="overflow-hidden rounded-[22px] border border-slate-200 bg-white shadow-sm">
+        <div class="flex items-center gap-3 border-b border-slate-100 px-4 py-4">
+            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600"><i data-lucide="medal" class="h-4 w-4"></i></span>
+            <div>
+                <h2 class="text-sm font-extrabold text-slate-800">Laporan Per Turnamen</h2>
+                <p class="mt-1 text-[10px] text-slate-400">Rekap statistik tiap kompetisi</p>
+            </div>
+        </div>
+        <div class="divide-y divide-slate-100 px-4">
+            @forelse($tournaments as $tournament)
+                <article class="flex items-center justify-between gap-3 py-4">
+                    <div class="flex min-w-0 items-center gap-3">
+                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600"><i data-lucide="trophy" class="h-4 w-4"></i></span>
+                        <div class="min-w-0">
+                            <h3 class="truncate text-xs font-extrabold text-slate-800">{{ $tournament->name }}</h3>
+                            <p class="mt-1 text-[10px] text-slate-400">{{ $tournament->matches }} pertandingan pemain</p>
+                        </div>
+                    </div>
+                    <a href="{{ route('reports.player.tournament.pdf', [$player->id, $tournament->id]) }}" target="_blank" rel="noopener" aria-label="Unduh PDF turnamen {{ $tournament->name }}" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white">
+                        <i data-lucide="download" class="h-4 w-4"></i>
+                    </a>
+                </article>
+            @empty
+                <p class="py-8 text-center text-[11px] font-medium text-slate-500">Belum ada laporan turnamen.</p>
+            @endforelse
+        </div>
+    </section>
+</div>
+@endif
+
+<div class="{{ auth()->user()->role === 'Pemain' ? 'hidden space-y-6 lg:block' : 'space-y-6' }}">
     <section class="relative isolate overflow-hidden rounded-[28px] bg-[#183262] p-6 text-white shadow-xl shadow-slate-900/10 sm:p-8">
         <div class="pointer-events-none absolute -right-14 -top-24 h-72 w-72 rounded-full border-[34px] border-white/[.04]"></div>
         <div class="pointer-events-none absolute -bottom-36 right-1/3 h-72 w-72 rounded-full bg-blue-300/[.07] blur-2xl"></div>

@@ -17,7 +17,82 @@
         $maxContribution = max(1, (int) $playerMonthlyTrend->max(fn ($month) => $month['goals'] + $month['assists']));
     @endphp
 
-    <div class="space-y-6">
+    <div class="space-y-4 lg:hidden">
+        <section class="relative overflow-hidden rounded-[24px] bg-gradient-to-r from-[#183262] to-[#3157a6] p-5 text-white shadow-lg shadow-blue-950/10">
+            <div class="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full border-[20px] border-white/[.06]"></div>
+            <div class="relative flex items-center gap-4">
+                <div class="relative flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-full border-2 border-white/30 bg-white/10 text-xl font-black uppercase text-white">
+                    {{ $playerInitials ?: 'P' }}
+                    <span class="absolute -bottom-1 -right-1 rounded-full border-2 border-[#3157a6] bg-white px-2 py-0.5 text-[9px] font-extrabold text-blue-800">#{{ $playerProfile->jersey_number ?? '-' }}</span>
+                </div>
+                <div class="min-w-0">
+                    <h2 class="truncate text-lg font-extrabold">{{ $playerDisplayName }}</h2>
+                    <p class="mt-1 truncate text-xs font-medium text-blue-100">{{ $playerProfile->club->name ?? 'Tanpa Tim' }}</p>
+                    <p class="mt-1 text-[11px] text-blue-100/80">{{ $playerProfile->position ?: 'Posisi belum diatur' }}</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="grid grid-cols-3 gap-2.5" aria-label="Ringkasan performa pemain">
+            @foreach([
+                ['label' => 'Pertandingan', 'value' => $playerDashboardTotals->matches, 'icon' => 'calendar-check', 'tone' => 'text-blue-600 bg-blue-50'],
+                ['label' => 'Gol', 'value' => $playerDashboardTotals->goals, 'icon' => 'goal', 'tone' => 'text-orange-600 bg-orange-50'],
+                ['label' => 'Assist', 'value' => $playerDashboardTotals->assists, 'icon' => 'handshake', 'tone' => 'text-violet-600 bg-violet-50'],
+            ] as $metric)
+                <article class="rounded-2xl border border-slate-200 bg-white px-3 py-3.5 shadow-sm">
+                    <span class="flex h-8 w-8 items-center justify-center rounded-lg {{ $metric['tone'] }}">
+                        <i data-lucide="{{ $metric['icon'] }}" class="h-4 w-4"></i>
+                    </span>
+                    <p class="mt-3 text-xl font-black text-slate-800">{{ number_format($metric['value']) }}</p>
+                    <p class="mt-0.5 text-[10px] font-semibold text-slate-500">{{ $metric['label'] }}</p>
+                </article>
+            @endforeach
+        </section>
+
+        <section class="overflow-hidden rounded-[22px] border border-slate-200 bg-white shadow-sm">
+            <div class="flex items-center justify-between border-b border-slate-100 px-4 py-4">
+                <div>
+                    <h2 class="text-sm font-extrabold text-slate-800">Riwayat Pertandingan</h2>
+                    <p class="mt-1 text-[10px] text-slate-400">Pertandingan terakhir yang diikuti</p>
+                </div>
+                <i data-lucide="history" class="h-5 w-5 text-blue-600"></i>
+            </div>
+            <div class="divide-y divide-slate-100 px-4">
+                @forelse($playerRecentMatches as $match)
+                    @php $matchStats = $playerMatchStats->get($match->id); @endphp
+                    <article class="py-4">
+                        <div class="flex items-start gap-3">
+                            <span class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                                <i data-lucide="circle-check" class="h-4 w-4"></i>
+                            </span>
+                            <div class="min-w-0 flex-1">
+                                <p class="truncate text-xs font-extrabold text-slate-800">{{ $match->title }}</p>
+                                <p class="mt-1 truncate text-[11px] text-slate-500">vs {{ $match->opponent ?: 'Lawan belum ditentukan' }}</p>
+                                <p class="mt-1.5 text-[10px] text-slate-400">{{ $match->match_date->translatedFormat('d M Y') }}</p>
+                            </div>
+                            <div class="flex shrink-0 gap-3 text-center">
+                                <div><p class="text-sm font-black text-slate-800">{{ $matchStats->goals ?? 0 }}</p><p class="text-[9px] font-semibold text-slate-400">Gol</p></div>
+                                <div><p class="text-sm font-black text-slate-800">{{ $matchStats->assists ?? 0 }}</p><p class="text-[9px] font-semibold text-slate-400">Assist</p></div>
+                            </div>
+                        </div>
+                        <a href="{{ route('reports.player.match.show', [$playerProfile, $match]) }}" class="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 py-2 text-[10px] font-bold text-slate-600">
+                            <i data-lucide="file-text" class="h-3.5 w-3.5"></i> Lihat Evaluasi
+                        </a>
+                    </article>
+                @empty
+                    <div class="py-10 text-center">
+                        <i data-lucide="calendar-x" class="mx-auto h-7 w-7 text-slate-300"></i>
+                        <p class="mt-2 text-[11px] font-semibold text-slate-500">Belum ada pertandingan yang tercatat.</p>
+                    </div>
+                @endforelse
+            </div>
+            <a href="{{ route('reports.player.show', $playerProfile) }}" class="flex items-center justify-center gap-2 border-t border-slate-100 bg-slate-50/60 px-4 py-3.5 text-xs font-bold text-blue-700">
+                Lihat Evaluasi Lengkap <i data-lucide="arrow-right" class="h-4 w-4"></i>
+            </a>
+        </section>
+    </div>
+
+    <div class="hidden space-y-6 lg:block">
         <section class="relative isolate overflow-hidden rounded-[28px] bg-[#183262] p-6 text-white shadow-xl shadow-slate-900/10 sm:p-8">
             <div class="pointer-events-none absolute -right-14 -top-24 h-72 w-72 rounded-full border-[34px] border-white/[.04]"></div>
             <div class="pointer-events-none absolute -bottom-36 right-1/3 h-72 w-72 rounded-full bg-blue-300/[.07] blur-2xl"></div>
@@ -59,7 +134,7 @@
                         <span class="flex h-9 w-9 items-center justify-center rounded-xl {{ $metric['tone'] }}">
                             <i data-lucide="{{ $metric['icon'] }}" class="h-4 w-4"></i>
                         </span>
-                        <span data-player-metric="{{ $metric['key'] }}" class="text-2xl font-black text-[#1e293b]">{{ number_format($metric['value']) }}</span>
+                        <span class="text-2xl font-black text-[#1e293b]" data-player-metric="{{ $metric['key'] }}">{{ number_format($metric['value']) }}</span>
                     </div>
                     <p class="mt-3 text-[9px] font-bold uppercase tracking-widest text-slate-400">{{ $metric['label'] }}</p>
                 </article>

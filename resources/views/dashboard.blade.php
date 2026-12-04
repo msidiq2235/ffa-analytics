@@ -5,6 +5,10 @@ $activeRole = $activeRole ?? (auth()->user()->role ?? 'Super Admin');
 @endphp
 @section('header', 'Dashboard ' . $activeRole)
 @section('subheader', 'Selamat datang di FFA Analytics. Di sini Anda dapat mengelola data pemain, tim, dan pertandingan dengan mudah. Gunakan menu navigasi untuk mengakses fitur-fitur yang tersedia.')
+@if($activeRole === 'Pemain')
+    @section('mobile_header', 'Dashboard Pemain')
+    @section('mobile_subheader', 'Overview data, jadwal, dan statistik performa')
+@endif
 @section('content')
 
 <style>

@@ -32,6 +32,13 @@ class ProfileSettingsTest extends TestCase
                 ->assertSee('Password Saat Ini')
                 ->assertSee('Perbarui Password')
                 ->assertDontSee('Tambah User');
+
+            if ($role === 'Pemain') {
+                $this->get(route('profile.index'))
+                    ->assertOk()
+                    ->assertSee('Keluar dari Akun')
+                    ->assertSee('aria-label="Navigasi pemain"', false);
+            }
         }
     }
 
