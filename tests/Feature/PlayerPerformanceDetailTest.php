@@ -112,6 +112,8 @@ class PlayerPerformanceDetailTest extends TestCase
         $csvContent = $matchCsv->streamedContent();
         $this->assertStringStartsWith("\xEF\xBB\xBF", $csvContent);
         $csvContent = substr($csvContent, 3);
+        $this->assertStringStartsWith("sep=;\r\n", $csvContent);
+        $csvContent = substr($csvContent, strlen("sep=;\r\n"));
         $csvLines = array_values(array_filter(
             preg_split('/\r\n|\n|\r/', $csvContent),
             fn ($line) => trim($line) !== ''

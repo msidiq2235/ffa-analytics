@@ -575,7 +575,7 @@ class ReportController extends Controller
 
         return response()->streamDownload(function () use ($headers, $values) {
             $output = fopen('php://output', 'w');
-            fwrite($output, "\xEF\xBB\xBF");
+            fwrite($output, "\xEF\xBB\xBFsep=;\r\n");
             fputcsv($output, $headers, ';', '"', '');
             fputcsv($output, $values, ';', '"', '');
             fclose($output);

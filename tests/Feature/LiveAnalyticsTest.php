@@ -195,7 +195,10 @@ class LiveAnalyticsTest extends TestCase
         $playerCsv = $this->get(route('reports.player.match.csv', [$outfieldPlayer, $match]))
             ->assertOk()
             ->streamedContent();
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $playerCsv);
         $playerCsv = substr($playerCsv, 3);
+        $this->assertStringStartsWith("sep=;\r\n", $playerCsv);
+        $playerCsv = substr($playerCsv, strlen("sep=;\r\n"));
         $playerRows = array_map(
             fn ($line) => str_getcsv($line, ';', '"', ''),
             array_values(array_filter(
