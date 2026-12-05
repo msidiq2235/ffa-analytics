@@ -28,7 +28,11 @@ class CoachClubVisibilityTest extends TestCase
 
         $this->get(route('clubs.show', $assignedClub))
             ->assertOk()
-            ->assertSee('Future FC');
+            ->assertSee('Future FC')
+            ->assertSee('aria-label="Navigasi pelatih"', false)
+            ->assertSee('xl:hidden', false)
+            ->assertSee('xl:static', false)
+            ->assertSee('coach-sidebar-backdrop');
 
         $this->get(route('clubs.show', $otherClub))
             ->assertNotFound();
@@ -56,7 +60,8 @@ class CoachClubVisibilityTest extends TestCase
             ->get(route('clubs.index'))
             ->assertOk()
             ->assertSee('Assigned FC')
-            ->assertSee('Unassigned FC');
+            ->assertSee('Unassigned FC')
+            ->assertSee('aria-label="Navigasi pelatih"', false);
     }
 
     private function createCoach(): User

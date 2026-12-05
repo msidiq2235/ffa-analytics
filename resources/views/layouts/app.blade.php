@@ -25,9 +25,12 @@ $activeRole = in_array($realRole, ['Super Admin', 'Admin'], true)
 ? session('active_role', $realRole)
 : $realRole;
 $isPlayerRole = $realRole === 'Pemain';
+$isCoachRole = $activeRole === 'Pelatih';
+$hasMobileDrawer = $isPlayerRole || $isCoachRole;
+$mobileDrawerBreakpoint = $isCoachRole ? 1280 : 1024;
 @endphp
 <div class="flex min-h-screen overflow-hidden">
-<aside id="sidebar" class="{{ $isPlayerRole ? 'fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full lg:static lg:z-20 lg:translate-x-0' : 'flex' }} w-64 bg-[#183262] text-slate-300 flex-col shrink-0 min-h-screen transition-all duration-300 ease-in-out">
+<aside id="sidebar" class="{{ $isCoachRole ? 'fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full xl:static xl:z-20 xl:translate-x-0' : ($isPlayerRole ? 'fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full lg:static lg:z-20 lg:translate-x-0' : 'flex') }} w-64 bg-[#183262] text-slate-300 flex-col shrink-0 min-h-screen transition-all duration-300 ease-in-out">
 <div class="h-20 flex items-center px-6 border-b border-white/10 shrink-0 sidebar-header transition-all">
 <div class="flex items-center gap-3 sidebar-item w-full">
 <div class="w-9 h-9 bg-white rounded-lg flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
@@ -168,7 +171,7 @@ $isPlayerRole = $realRole === 'Pemain';
 </div>
 </aside>
 <script>
-if (window.matchMedia('(min-width: 1024px)').matches && localStorage.getItem('sidebar_state') === 'collapsed') {
+if (window.matchMedia('(min-width: {{ $mobileDrawerBreakpoint }}px)').matches && localStorage.getItem('sidebar_state') === 'collapsed') {
 const sidebar = document.getElementById('sidebar');
 sidebar.classList.remove('w-64');
 sidebar.classList.add('w-20', 'is-collapsed');
@@ -191,20 +194,42 @@ setTimeout(() => { sidebar.classList.add('transition-all', 'duration-300'); }, 5
 @yield('header_action')
 </div>
 </header>
-<main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 bg-[#F8FAFC]">
+<main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 {{ $isCoachRole ? 'pb-24 xl:pb-8' : '' }} bg-[#F8FAFC]">
 @yield('content')
 </main>
 </div>
 </div>
-@if($isPlayerRole)
-<button id="player-sidebar-backdrop" type="button" class="fixed inset-0 z-30 hidden bg-slate-950/40 lg:hidden" aria-label="Tutup navigasi" onclick="toggleSidebar(false)"></button>
+@if($hasMobileDrawer)
+<button id="{{ $isCoachRole ? 'coach-sidebar-backdrop' : 'player-sidebar-backdrop' }}" type="button" class="fixed inset-0 z-30 hidden bg-slate-950/40 {{ $isCoachRole ? 'xl:hidden' : 'lg:hidden' }}" aria-label="Tutup navigasi" onclick="toggleSidebar(false)"></button>
+@endif
+@if($isCoachRole)
+<nav class="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-2 pt-2 shadow-[0_-4px_16px_rgb(15,23,42,0.08)] backdrop-blur xl:hidden" style="padding-bottom: max(env(safe-area-inset-bottom), 0.5rem)" aria-label="Navigasi pelatih">
+    <div class="mx-auto grid max-w-xl grid-cols-5">
+        @foreach([
+            ['label' => 'Home', 'icon' => 'layout-dashboard', 'route' => 'dashboard', 'active' => request()->routeIs('dashboard')],
+            ['label' => 'Jadwal', 'icon' => 'calendar-days', 'route' => 'matches.index', 'active' => request()->routeIs('matches.*')],
+            ['label' => 'Tim', 'icon' => 'shield', 'route' => 'clubs.index', 'active' => request()->routeIs('clubs.*')],
+            ['label' => 'Pemain', 'icon' => 'users-round', 'route' => 'players.index', 'active' => request()->routeIs('players.*')],
+            ['label' => 'Performa', 'icon' => 'chart-no-axes-combined', 'route' => 'performa.index', 'active' => request()->routeIs('performa.*', 'reports.*')],
+        ] as $item)
+            <a href="{{ route($item['route']) }}" class="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl {{ $item['active'] ? 'text-[#4062D6]' : 'text-slate-400 hover:text-slate-600' }}">
+                <i data-lucide="{{ $item['icon'] }}" class="h-5 w-5"></i>
+                <span class="text-[9px] font-bold">{{ $item['label'] }}</span>
+            </a>
+        @endforeach
+    </div>
+</nav>
 @endif
 <script>
+const mobileDrawerBreakpoint = {{ $mobileDrawerBreakpoint }};
+const desktopSidebarQuery = '(min-width: ' + mobileDrawerBreakpoint + 'px)';
+const sidebarBackdropId = '{{ $isCoachRole ? 'coach-sidebar-backdrop' : 'player-sidebar-backdrop' }}';
+
 function toggleSidebar(forceOpen) {
 const sidebar = document.getElementById('sidebar');
-if (sidebar.classList.contains('fixed') && !window.matchMedia('(min-width: 1024px)').matches) {
+if (sidebar.classList.contains('fixed') && !window.matchMedia(desktopSidebarQuery).matches) {
     const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : sidebar.classList.contains('-translate-x-full');
-    const backdrop = document.getElementById('player-sidebar-backdrop');
+    const backdrop = document.getElementById(sidebarBackdropId);
     sidebar.classList.toggle('-translate-x-full', !shouldOpen);
     if (backdrop) backdrop.classList.toggle('hidden', !shouldOpen);
     document.body.classList.toggle('overflow-hidden', shouldOpen);
@@ -221,7 +246,7 @@ localStorage.setItem('sidebar_state', 'expanded');
 }
 
 document.addEventListener('keydown', function (event) {
-if (event.key === 'Escape' && window.matchMedia('(max-width: 1023px)').matches) toggleSidebar(false);
+if (event.key === 'Escape' && document.getElementById(sidebarBackdropId) && !window.matchMedia(desktopSidebarQuery).matches) toggleSidebar(false);
 });
 
 // Inisialisasi Lucide Icons
