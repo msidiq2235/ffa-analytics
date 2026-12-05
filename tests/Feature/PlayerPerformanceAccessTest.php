@@ -44,11 +44,11 @@ class PlayerPerformanceAccessTest extends TestCase
             ->assertOk()
             ->assertViewIs('reports.player')
             ->assertSee('Own Player')
-            ->assertSee('Performa Saya')
             ->assertSee('Laporan Per Turnamen')
             ->assertSee('Opponent FC')
             ->assertSee('Unduh PDF')
-            ->assertSee('aria-label="Navigasi pemain"', false)
+            ->assertSee('aria-label="Buka navigasi"', false)
+            ->assertDontSee('aria-label="Navigasi pemain"', false)
             ->assertDontSee('Other Player');
 
         $this->get(route('reports.player.show', $otherPlayer))->assertForbidden();

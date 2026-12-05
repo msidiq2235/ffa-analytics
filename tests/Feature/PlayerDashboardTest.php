@@ -58,9 +58,9 @@ class PlayerDashboardTest extends TestCase
             ->assertSee('data-player-metric="shots">5</span>', false)
             ->assertSee('data-player-metric="passes">12</span>', false)
             ->assertSee('data-player-metric="dribbles">4</span>', false)
-            ->assertSee('aria-label="Navigasi pemain"', false)
-            ->assertSee('id="player-mobile-menu"', false)
-            ->assertSee('Overview data, jadwal, dan statistik performa')
+            ->assertSee('aria-label="Buka navigasi"', false)
+            ->assertSee('id="player-sidebar-backdrop"', false)
+            ->assertDontSee('aria-label="Navigasi pemain"', false)
             ->assertSee('Lawan FC')
             ->assertDontSee('Yazid Ardiyan');
     }

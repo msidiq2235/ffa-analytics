@@ -36,8 +36,9 @@ class ProfileSettingsTest extends TestCase
             if ($role === 'Pemain') {
                 $this->get(route('profile.index'))
                     ->assertOk()
-                    ->assertSee('Keluar dari Akun')
-                    ->assertSee('aria-label="Navigasi pemain"', false);
+                    ->assertSee('Keluar Sistem')
+                    ->assertSee('aria-label="Buka navigasi"', false)
+                    ->assertDontSee('aria-label="Navigasi pemain"', false);
             }
         }
     }

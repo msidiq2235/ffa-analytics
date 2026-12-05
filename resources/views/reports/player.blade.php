@@ -2,10 +2,6 @@
 @section('title', 'Laporan Performa Pemain - FFA Analytics')
 @section('header', 'Laporan Performa Pemain')
 @section('subheader', 'Pantau perkembangan dan kontribusi pemain')
-@if(auth()->user()->role === 'Pemain')
-    @section('mobile_header', 'Performa Saya')
-    @section('mobile_subheader', 'Riwayat pertandingan dan laporan turnamen')
-@endif
 
 @section('content')
 @php

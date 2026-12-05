@@ -25,17 +25,9 @@ $activeRole = in_array($realRole, ['Super Admin', 'Admin'], true)
 ? session('active_role', $realRole)
 : $realRole;
 $isPlayerRole = $realRole === 'Pemain';
-$mobileHeader = trim($__env->yieldContent('mobile_header'));
-$mobileSubheader = trim($__env->yieldContent('mobile_subheader'));
-if ($mobileHeader === '') {
-    $mobileHeader = trim($__env->yieldContent('header', 'Dashboard'));
-}
-if ($mobileSubheader === '') {
-    $mobileSubheader = trim($__env->yieldContent('subheader'));
-}
 @endphp
 <div class="flex min-h-screen overflow-hidden">
-<aside id="sidebar" class="{{ $isPlayerRole ? 'hidden lg:flex' : 'flex' }} w-64 bg-[#183262] text-slate-300 flex-col shrink-0 min-h-screen z-20 transition-all duration-300 ease-in-out">
+<aside id="sidebar" class="{{ $isPlayerRole ? 'fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full lg:static lg:z-20 lg:translate-x-0' : 'flex' }} w-64 bg-[#183262] text-slate-300 flex-col shrink-0 min-h-screen transition-all duration-300 ease-in-out">
 <div class="h-20 flex items-center px-6 border-b border-white/10 shrink-0 sidebar-header transition-all">
 <div class="flex items-center gap-3 sidebar-item w-full">
 <div class="w-9 h-9 bg-white rounded-lg flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
@@ -176,7 +168,7 @@ if ($mobileSubheader === '') {
 </div>
 </aside>
 <script>
-if (localStorage.getItem('sidebar_state') === 'collapsed') {
+if (window.matchMedia('(min-width: 1024px)').matches && localStorage.getItem('sidebar_state') === 'collapsed') {
 const sidebar = document.getElementById('sidebar');
 sidebar.classList.remove('w-64');
 sidebar.classList.add('w-20', 'is-collapsed');
@@ -185,106 +177,39 @@ setTimeout(() => { sidebar.classList.add('transition-all', 'duration-300'); }, 5
 }
 </script>
 <div class="flex-1 flex flex-col h-screen overflow-hidden">
-@if($isPlayerRole)
-<section class="lg:hidden shrink-0 rounded-b-[24px] bg-[#183262] px-5 pb-6 pt-4 text-white">
-    <div class="flex h-12 items-center justify-between">
-        <button type="button" class="flex h-10 w-10 items-center justify-center rounded-xl text-white transition hover:bg-white/10" aria-label="Buka menu" aria-controls="player-mobile-menu" aria-expanded="false" onclick="togglePlayerMobileMenu()">
-            <i data-lucide="menu" class="h-6 w-6"></i>
-        </button>
-        <div class="text-center">
-            <p class="text-base font-extrabold tracking-wide">FFA Analytics</p>
-            <p class="mt-0.5 text-[9px] font-semibold uppercase tracking-[.2em] text-blue-200">Pro Suite Platform</p>
-        </div>
-        <button type="button" class="relative flex h-10 w-10 items-center justify-center rounded-xl text-white" aria-label="Notifikasi">
-            <i data-lucide="bell" class="h-5 w-5"></i>
-            <span class="absolute right-2 top-2 h-2 w-2 rounded-full bg-rose-500"></span>
-        </button>
-    </div>
-    <div class="mt-5">
-        <h1 class="text-[22px] font-bold leading-tight">{{ $mobileHeader }}</h1>
-        @if($mobileSubheader !== '')
-            <p class="mt-1.5 text-sm leading-5 text-blue-100">{{ $mobileSubheader }}</p>
-        @endif
-    </div>
-</section>
-@endif
-<header class="{{ $isPlayerRole ? 'hidden lg:flex' : 'flex' }} h-20 bg-white border-b border-slate-200 items-center justify-between px-8 shrink-0">
-<div class="flex items-center gap-4">
-<button onclick="toggleSidebar()" class="text-slate-400 hover:text-slate-600 focus:outline-none transition-transform active:scale-95">
+<header class="min-h-16 bg-white border-b border-slate-200 flex items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:h-20 lg:px-8 lg:py-0 shrink-0">
+<div class="flex min-w-0 items-center gap-3 sm:gap-4">
+<button onclick="toggleSidebar()" aria-label="Buka navigasi" class="shrink-0 text-slate-400 hover:text-slate-600 focus:outline-none transition-transform active:scale-95">
 <i data-lucide="menu" class="w-6 h-6"></i>
 </button>
-<div class="flex flex-col">
-<h2 class="text-xl font-bold text-slate-800 tracking-tight">@yield('header', 'Dashboard')</h2>
-<p class="text-xs text-slate-400 font-medium mt-0.5">@yield('subheader')</p>
+<div class="flex min-w-0 flex-col">
+<h2 class="truncate text-base font-bold text-slate-800 tracking-tight sm:text-lg lg:text-xl">@yield('header', 'Dashboard')</h2>
+<p class="mt-0.5 hidden max-w-3xl truncate text-xs font-medium text-slate-400 sm:block">@yield('subheader')</p>
 </div>
 </div>
 <div>
 @yield('header_action')
 </div>
 </header>
-<main class="flex-1 overflow-y-auto {{ $isPlayerRole ? 'p-4 pb-24 lg:p-8' : 'p-8' }} bg-[#F8FAFC]">
+<main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 bg-[#F8FAFC]">
 @yield('content')
 </main>
-@if($isPlayerRole)
-<nav class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-slate-200 bg-white px-3 pb-2 pt-2 shadow-[0_-4px_18px_rgba(15,23,42,0.06)] lg:hidden" aria-label="Navigasi pemain">
-    <a href="{{ route('dashboard') }}" class="flex flex-col items-center gap-1 py-1 text-[10px] font-medium {{ request()->routeIs('dashboard') ? 'text-blue-600' : 'text-slate-400' }}">
-        <i data-lucide="house" class="h-5 w-5"></i>
-        <span>Home</span>
-        @if(request()->routeIs('dashboard'))<span class="h-1 w-1 rounded-full bg-blue-600"></span>@endif
-    </a>
-    <a href="{{ route('performa.index') }}" class="flex flex-col items-center gap-1 py-1 text-[10px] font-medium {{ request()->routeIs('performa.*', 'reports.player.*') ? 'text-blue-600' : 'text-slate-400' }}">
-        <i data-lucide="chart-no-axes-column-increasing" class="h-5 w-5"></i>
-        <span>Performa</span>
-        @if(request()->routeIs('performa.*', 'reports.player.*'))<span class="h-1 w-1 rounded-full bg-blue-600"></span>@endif
-    </a>
-    <a href="{{ route('profile.index') }}" class="flex flex-col items-center gap-1 py-1 text-[10px] font-medium {{ request()->routeIs('profile.*') ? 'text-blue-600' : 'text-slate-400' }}">
-        <i data-lucide="user-round" class="h-5 w-5"></i>
-        <span>Profil</span>
-        @if(request()->routeIs('profile.*'))<span class="h-1 w-1 rounded-full bg-blue-600"></span>@endif
-    </a>
-</nav>
-@endif
 </div>
 </div>
 @if($isPlayerRole)
-<div id="player-mobile-menu" class="fixed inset-0 z-50 hidden lg:hidden" role="dialog" aria-modal="true" aria-label="Menu pemain">
-    <button type="button" class="absolute inset-0 h-full w-full bg-slate-950/45" aria-label="Tutup menu" onclick="togglePlayerMobileMenu(false)"></button>
-    <aside class="relative flex h-full w-[min(82vw,20rem)] flex-col bg-[#183262] px-5 py-6 text-blue-100 shadow-2xl">
-        <div class="flex items-center gap-3 border-b border-white/10 pb-6">
-            <span class="flex h-14 w-14 items-center justify-center rounded-full bg-blue-600 text-xl font-bold text-white">{{ mb_strtoupper(mb_substr(auth()->user()->name ?? 'P', 0, 1)) }}</span>
-            <div class="min-w-0">
-                <p class="truncate text-base font-bold text-white">{{ auth()->user()->name }}</p>
-                <p class="mt-1 text-xs font-medium uppercase tracking-wider text-blue-200">Pemain</p>
-            </div>
-            <button type="button" class="ml-auto flex h-9 w-9 items-center justify-center rounded-lg text-blue-200 hover:bg-white/10" aria-label="Tutup menu" onclick="togglePlayerMobileMenu(false)">
-                <i data-lucide="x" class="h-5 w-5"></i>
-            </button>
-        </div>
-        <nav class="mt-7 space-y-2" aria-label="Menu utama pemain">
-            <a href="{{ route('dashboard') }}" class="flex items-center gap-3 rounded-xl px-4 py-3.5 text-sm font-semibold {{ request()->routeIs('dashboard') ? 'bg-blue-600 text-white' : 'text-blue-100 hover:bg-white/10' }}">
-                <i data-lucide="house" class="h-5 w-5"></i> Dashboard
-            </a>
-            <a href="{{ route('performa.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3.5 text-sm font-semibold {{ request()->routeIs('performa.*', 'reports.player.*') ? 'bg-blue-600 text-white' : 'text-blue-100 hover:bg-white/10' }}">
-                <i data-lucide="chart-no-axes-column-increasing" class="h-5 w-5"></i> Laporan Performa
-            </a>
-        </nav>
-        <div class="mt-auto space-y-2 border-t border-white/10 pt-5">
-            <a href="{{ route('profile.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3.5 text-sm font-semibold {{ request()->routeIs('profile.*') ? 'bg-white/10 text-white' : 'text-blue-100 hover:bg-white/10' }}">
-                <i data-lucide="settings" class="h-5 w-5"></i> Pengaturan Akun
-            </a>
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit" class="flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-left text-sm font-semibold text-rose-300 hover:bg-rose-500/10">
-                    <i data-lucide="log-out" class="h-5 w-5"></i> Keluar Sistem
-                </button>
-            </form>
-        </div>
-    </aside>
-</div>
+<button id="player-sidebar-backdrop" type="button" class="fixed inset-0 z-30 hidden bg-slate-950/40 lg:hidden" aria-label="Tutup navigasi" onclick="toggleSidebar(false)"></button>
 @endif
 <script>
-function toggleSidebar() {
+function toggleSidebar(forceOpen) {
 const sidebar = document.getElementById('sidebar');
+if (sidebar.classList.contains('fixed') && !window.matchMedia('(min-width: 1024px)').matches) {
+    const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : sidebar.classList.contains('-translate-x-full');
+    const backdrop = document.getElementById('player-sidebar-backdrop');
+    sidebar.classList.toggle('-translate-x-full', !shouldOpen);
+    if (backdrop) backdrop.classList.toggle('hidden', !shouldOpen);
+    document.body.classList.toggle('overflow-hidden', shouldOpen);
+    return;
+}
 sidebar.classList.toggle('w-64');
 sidebar.classList.toggle('w-20');
 sidebar.classList.toggle('is-collapsed');
@@ -295,18 +220,8 @@ localStorage.setItem('sidebar_state', 'expanded');
 }
 }
 
-function togglePlayerMobileMenu(forceOpen) {
-    const menu = document.getElementById('player-mobile-menu');
-    if (!menu) return;
-    const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : menu.classList.contains('hidden');
-    menu.classList.toggle('hidden', !shouldOpen);
-    document.body.classList.toggle('overflow-hidden', shouldOpen);
-    const trigger = document.querySelector('[aria-controls="player-mobile-menu"]');
-    if (trigger) trigger.setAttribute('aria-expanded', String(shouldOpen));
-}
-
 document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape') togglePlayerMobileMenu(false);
+if (event.key === 'Escape' && window.matchMedia('(max-width: 1023px)').matches) toggleSidebar(false);
 });
 
 // Inisialisasi Lucide Icons
