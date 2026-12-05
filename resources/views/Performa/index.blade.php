@@ -19,6 +19,14 @@
 <div class="space-y-6">
     <!-- Form Filter Section -->
     <div class="bg-white rounded-[20px] border border-slate-200 shadow-[0_2px_10px_rgb(0,0,0,0.02)] p-6">
+        @php
+            $hasAdvancedFilters = request()->filled('position')
+                || request()->filled('number')
+                || request()->filled('club_id');
+            $activeFilterCount = collect(request()->only(['position', 'number', 'club_id']))
+                ->filter(fn ($value) => filled($value))
+                ->count();
+        @endphp
         <h3 class="text-[13px] font-bold text-[#334155] mb-4 flex items-center gap-2">
             <i data-lucide="users" class="w-4 h-4 text-slate-400"></i>
             Pilih Pemain
@@ -29,9 +37,13 @@
                     <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                     <input type="text" name="name" value="{{ request('name') }}" placeholder="Cari nama pemain..." class="w-full pl-10 pr-4 py-2.5 bg-white border border-[#e2e8f0] rounded-xl text-[13px] text-[#334155] focus:outline-none focus:border-[#4062D6]">
                 </div>
-                <button type="button" class="px-5 py-2.5 bg-[#4062D6] hover:bg-[#3251b5] active:scale-95 text-white text-[13px] font-bold rounded-xl transition shadow-sm flex items-center gap-2">
+                <button type="button" onclick="togglePerformanceFilters()" aria-controls="performance-filters" aria-expanded="{{ $hasAdvancedFilters ? 'true' : 'false' }}" class="px-5 py-2.5 bg-white hover:bg-slate-50 active:scale-95 text-[#4062D6] text-[13px] font-bold rounded-xl transition border border-slate-200 shadow-sm flex items-center gap-2">
                     <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
                     Filter
+                    @if($activeFilterCount)
+                        <span class="flex h-5 min-w-5 items-center justify-center rounded-full bg-blue-50 px-1.5 text-[10px]">{{ $activeFilterCount }}</span>
+                    @endif
+                    <i id="performance-filter-chevron" data-lucide="chevron-down" class="h-3.5 w-3.5 transition-transform {{ $hasAdvancedFilters ? 'rotate-180' : '' }}"></i>
                 </button>
                 <button type="submit" class="px-5 py-2.5 bg-[#4062D6] hover:bg-[#3251b5] active:scale-95 text-white text-[13px] font-bold rounded-xl transition shadow-sm flex items-center gap-2">
                     <i data-lucide="search" class="w-4 h-4"></i>
@@ -45,14 +57,7 @@
                 @endif
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 pt-2">
-                <div>
-                    <label class="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                        <i data-lucide="user" class="w-3.5 h-3.5"></i> Nama Pemain
-                    </label>
-                    <input type="text" name="name" value="{{ request('name') }}" placeholder="Nama pemain" class="w-full px-3 py-2 bg-slate-50 border border-[#e2e8f0] rounded-lg text-[12px] text-[#334155] focus:outline-none focus:border-[#4062D6]">
-                </div>
-
+            <div id="performance-filters" class="{{ $hasAdvancedFilters ? '' : 'hidden' }} grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 border-t border-slate-100 pt-4">
                 <div>
                     <label class="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
                         <i data-lucide="map-pin" class="w-3.5 h-3.5"></i> Posisi
@@ -150,6 +155,12 @@
             </table>
         </div>
     </div>
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p class="text-xs font-medium text-slate-500">
+            Menampilkan {{ $players->firstItem() ?? 0 }} sampai {{ $players->lastItem() ?? 0 }} dari {{ $players->total() }} pemain
+        </p>
+        {{ $players->links() }}
+    </div>
 </div>
 
 <!-- Modal Konfirmasi Hapus -->
@@ -186,6 +197,17 @@
 <!-- Lucide Icons (hapus baris ini jika layouts.app sudah memuat Lucide) -->
 <script src="https://unpkg.com/lucide@latest"></script>
 <script>
+    function togglePerformanceFilters() {
+        const panel = document.getElementById('performance-filters');
+        const button = document.querySelector('[aria-controls="performance-filters"]');
+        const chevron = document.getElementById('performance-filter-chevron');
+        const expanded = button.getAttribute('aria-expanded') === 'true';
+
+        panel.classList.toggle('hidden', expanded);
+        button.setAttribute('aria-expanded', String(!expanded));
+        chevron.classList.toggle('rotate-180', !expanded);
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         if (window.lucide) lucide.createIcons({ attrs: { 'stroke-width': 2 } });
 

@@ -81,6 +81,35 @@ class PlayerPerformanceAccessTest extends TestCase
         $this->get(route('reports.match.pdf', $match))->assertForbidden();
     }
 
+    public function test_performance_player_list_is_paginated_to_twenty_and_preserves_filters(): void
+    {
+        $admin = $this->createUser('Admin FFA', 'Super Admin');
+        $club = Club::create(['name' => 'Academy Club']);
+
+        for ($index = 1; $index <= 21; $index++) {
+            Player::create([
+                'club_id' => $club->id,
+                'name' => "Selected Player {$index}",
+                'position' => 'ST',
+                'status' => 'Aktif',
+            ]);
+        }
+
+        $this->actingAs($admin)
+            ->get(route('performa.index', ['position' => 'ST']))
+            ->assertOk()
+            ->assertViewHas('players', fn ($players) => $players->count() === 20
+                && $players->total() === 21
+                && $players->perPage() === 20)
+            ->assertSee('page=2');
+
+        $this->get(route('performa.index', ['position' => 'ST', 'page' => 2]))
+            ->assertOk()
+            ->assertViewHas('players', fn ($players) => $players->count() === 1
+                && $players->currentPage() === 2
+                && $players->total() === 21);
+    }
+
     public function test_super_admin_can_select_and_open_any_player_report(): void
     {
         $admin = $this->createUser('Admin FFA', 'Super Admin');
@@ -95,7 +124,15 @@ class PlayerPerformanceAccessTest extends TestCase
             ->get(route('performa.index'))
             ->assertOk()
             ->assertViewIs('performa.index')
-            ->assertSee('Selected Player');
+            ->assertSee('Selected Player')
+            ->assertSee('id="performance-filters"', false)
+            ->assertSee('aria-expanded="false"', false)
+            ->assertSee('togglePerformanceFilters()', false);
+
+        $this->get(route('performa.index', ['position' => 'ST']))
+            ->assertOk()
+            ->assertSee('aria-expanded="true"', false)
+            ->assertDontSee('id="performance-filters" class="hidden', false);
 
         $this->followingRedirects()
             ->get(route('performa.show', $player))

@@ -80,10 +80,22 @@ class DashboardController extends Controller
             if ($isAssignedCoach) {
                 $playerStats->whereIn('players.club_id', $clubIds);
             }
-            $data['coachPlayerStats'] = $playerStats
+            $coachPlayerStats = $playerStats
                 ->groupBy('statistics.player_id')
                 ->get()
                 ->keyBy('player_id');
+            $data['coachPlayerStats'] = $coachPlayerStats;
+            $data['coachFeaturedPlayers'] = $players
+                ->sort(function ($first, $second) use ($coachPlayerStats) {
+                    $firstStats = $coachPlayerStats->get($first->id);
+                    $secondStats = $coachPlayerStats->get($second->id);
+
+                    return (($secondStats->goals ?? 0) <=> ($firstStats->goals ?? 0))
+                        ?: (($secondStats->assists ?? 0) <=> ($firstStats->assists ?? 0))
+                        ?: strcasecmp($first->name, $second->name);
+                })
+                ->take(6)
+                ->values();
         } elseif ($activeRole === 'Analis') {
             $isOwnAnalyst = $user->role === 'Analis';
             $analystStatistics = fn () => Statistic::query()

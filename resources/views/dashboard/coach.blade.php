@@ -11,6 +11,48 @@
         </div>
     @endif
 
+    <section class="rounded-3xl bg-gradient-to-br from-[#183262] to-[#4062D6] p-5 text-white shadow-sm sm:p-7">
+        <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+            <div class="flex items-center gap-4">
+                <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-blue-200">
+                    <i data-lucide="shield-check" class="h-7 w-7"></i>
+                </div>
+                <div>
+                    <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-200">Trainer's Command Center</p>
+                    <h2 class="mt-1 text-xl font-black sm:text-2xl">Selamat datang, {{ auth()->user()->name }}</h2>
+                    <p class="mt-1 text-xs text-slate-300">
+                        {{ $isAssignedCoach ? 'Pantau jadwal dan perkembangan squad tim Anda.' : 'Pantau jadwal dan perkembangan seluruh tim.' }}
+                    </p>
+                </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('clubs.index') }}" class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-[#183262] transition hover:bg-blue-50">
+                    <i data-lucide="shield" class="h-4 w-4"></i>
+                    Profil Tim
+                </a>
+                <a href="{{ route('players.index') }}" class="inline-flex items-center gap-2 rounded-xl border border-white/20 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-white/10">
+                    <i data-lucide="users" class="h-4 w-4"></i>
+                    Database Pemain
+                </a>
+            </div>
+        </div>
+        @if($coachClubs->isNotEmpty())
+            <div class="mt-5 flex flex-wrap gap-2 border-t border-white/10 pt-4">
+                <span class="mr-1 self-center text-[10px] font-semibold uppercase tracking-wider text-slate-400">Tim</span>
+                @foreach($coachClubs as $club)
+                    <a href="{{ route('clubs.show', $club) }}" class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-slate-100 hover:bg-white/15">
+                        @if($club->logo_path)
+                            <img src="{{ asset('storage/' . $club->logo_path) }}" alt="" class="h-5 w-5 rounded-full bg-white object-contain">
+                        @else
+                            <span class="flex h-5 w-5 items-center justify-center rounded-full bg-blue-200 text-[9px] font-black text-[#183262]">{{ strtoupper(substr($club->name, 0, 1)) }}</span>
+                        @endif
+                        {{ $club->name }}
+                    </a>
+                @endforeach
+            </div>
+        @endif
+    </section>
+
     <div class="grid grid-cols-2 xl:grid-cols-6 gap-4">
         @foreach([
             ['label' => $isAssignedCoach ? 'Tim Ditangani' : 'Total Tim', 'value' => $coachClubs->count(), 'icon' => 'shield', 'color' => 'text-blue-600 bg-blue-50'],
@@ -174,76 +216,54 @@
         </section>
     </div>
 
-    <section class="bg-white rounded-2xl border border-slate-200 p-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_2px_10px_rgb(0,0,0,0.02)]">
+        <div class="flex flex-col gap-4 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
             <div>
-                <h2 class="font-bold text-[#1e293b] text-sm">Squad Pemain</h2>
-                <p class="text-[11px] text-slate-400 mt-1">{{ $isAssignedCoach ? 'Pemain yang terdaftar pada tim yang Anda tangani' : 'Pemain dari seluruh tim' }}</p>
+                <div class="flex items-center gap-2">
+                    <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-[#4062D6]">
+                        <i data-lucide="award" class="h-4 w-4"></i>
+                    </span>
+                    <div>
+                        <h2 class="font-bold text-[#1e293b] text-sm">Pemain Unggulan</h2>
+                        <p class="mt-1 text-[11px] text-slate-400">{{ $isAssignedCoach ? 'Sorotan pemain dari tim yang Anda tangani' : 'Sorotan pemain dari seluruh tim' }}</p>
+                    </div>
+                </div>
             </div>
-            <div class="flex items-center gap-2">
-                <label for="coach-club-filter" class="text-[11px] font-semibold text-slate-500">Filter tim</label>
-                <select id="coach-club-filter" class="rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-700 focus:border-[#4062D6] focus:outline-none">
-                    <option value="all">Semua tim</option>
-                    @foreach($coachClubs as $club)
-                        <option value="{{ $club->id }}">{{ $club->name }}</option>
-                    @endforeach
-                </select>
+            <div class="flex items-center gap-3">
+                <span class="text-[11px] font-medium text-slate-500">Menampilkan {{ $coachFeaturedPlayers->count() }} dari {{ $coachPlayers->count() }} pemain</span>
+                <a href="{{ route('players.index') }}" class="inline-flex items-center gap-1 text-[11px] font-bold text-[#4062D6] hover:text-[#3251b5]">
+                    Lihat semua <i data-lucide="arrow-up-right" class="h-3.5 w-3.5"></i>
+                </a>
             </div>
         </div>
-        <div class="overflow-x-auto">
-            <table class="w-full text-left">
-                <thead>
-                    <tr class="border-b border-slate-100">
-                        <th class="py-3 px-3 text-[9px] font-bold uppercase tracking-widest text-slate-400">Pemain</th>
-                        <th class="py-3 px-3 text-[9px] font-bold uppercase tracking-widest text-slate-400">Tim</th>
-                        <th class="py-3 px-3 text-[9px] font-bold uppercase tracking-widest text-slate-400 text-center">Posisi</th>
-                        <th class="py-3 px-3 text-[9px] font-bold uppercase tracking-widest text-slate-400 text-center">Main</th>
-                        <th class="py-3 px-3 text-[9px] font-bold uppercase tracking-widest text-slate-400 text-center">Gol</th>
-                        <th class="py-3 px-3 text-[9px] font-bold uppercase tracking-widest text-slate-400 text-center">Assist</th>
-                    </tr>
-                </thead>
-                <tbody id="coach-player-list" class="divide-y divide-slate-50">
-                    @forelse($coachPlayers as $player)
-                        @php $stats = $coachPlayerStats->get($player->id); @endphp
-                        <tr data-coach-player data-club-id="{{ $player->club_id }}" class="hover:bg-slate-50">
-                            <td class="py-3 px-3">
-                                <span class="block text-xs font-bold text-slate-700">{{ $player->name }}</span>
-                                <span class="text-[10px] text-slate-400">#{{ $player->jersey_number ?? '-' }}</span>
-                            </td>
-                            <td class="py-3 px-3 text-xs text-slate-600">{{ $player->club?->name ?? '-' }}</td>
-                            <td class="py-3 px-3 text-xs text-slate-600 text-center">{{ $player->position ?: '-' }}</td>
-                            <td class="py-3 px-3 text-xs text-slate-600 text-center">{{ $stats->matches ?? 0 }}</td>
-                            <td class="py-3 px-3 text-xs font-bold text-slate-700 text-center">{{ $stats->goals ?? 0 }}</td>
-                            <td class="py-3 px-3 text-xs text-slate-600 text-center">{{ $stats->assists ?? 0 }}</td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="6" class="py-8 text-center text-xs text-slate-400">{{ $isAssignedCoach ? 'Belum ada pemain pada tim yang Anda tangani.' : 'Belum ada pemain terdaftar.' }}</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-            <p id="coach-player-empty-filter" class="hidden py-8 text-center text-xs text-slate-400">Tidak ada pemain di tim yang dipilih.</p>
+        <div class="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-3">
+            @forelse($coachFeaturedPlayers as $player)
+                @php $stats = $coachPlayerStats->get($player->id); @endphp
+                <article class="rounded-2xl border border-slate-200 bg-white p-4 transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex min-w-0 items-center gap-3">
+                            <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#eaf0ff] text-sm font-black text-[#3155b5]">
+                                {{ strtoupper(substr($player->popular_name ?: $player->name, 0, 1)) }}
+                            </span>
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-bold text-slate-800">{{ $player->popular_name ?: $player->name }}</p>
+                                <p class="mt-1 truncate text-[10px] text-slate-500">{{ $player->club?->name ?? 'Belum ada tim' }}</p>
+                            </div>
+                        </div>
+                        <span class="shrink-0 rounded-lg bg-emerald-50 px-2 py-1 text-[10px] font-black text-emerald-700">#{{ $player->jersey_number ?? '-' }}</span>
+                    </div>
+                    <div class="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                        <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-600">{{ $player->position ?: 'Posisi belum diatur' }}</span>
+                        <div class="flex items-center gap-3 text-[10px] text-slate-500">
+                            <span title="Pertandingan"><i data-lucide="calendar-check" class="mr-1 inline h-3.5 w-3.5 text-slate-400"></i>{{ $stats->matches ?? 0 }}</span>
+                            <span title="Gol"><i data-lucide="goal" class="mr-1 inline h-3.5 w-3.5 text-blue-500"></i>{{ $stats->goals ?? 0 }}</span>
+                            <span title="Assist"><i data-lucide="handshake" class="mr-1 inline h-3.5 w-3.5 text-emerald-500"></i>{{ $stats->assists ?? 0 }}</span>
+                        </div>
+                    </div>
+                </article>
+            @empty
+                <p class="col-span-full rounded-xl bg-slate-50 p-6 text-center text-xs text-slate-500">{{ $isAssignedCoach ? 'Belum ada pemain pada tim yang Anda tangani.' : 'Belum ada pemain terdaftar.' }}</p>
+            @endforelse
         </div>
     </section>
 </div>
-
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const filter = document.getElementById('coach-club-filter');
-        const rows = document.querySelectorAll('[data-coach-player]');
-        const emptyState = document.getElementById('coach-player-empty-filter');
-
-        if (!filter) return;
-
-        filter.addEventListener('change', function () {
-            let visibleCount = 0;
-            rows.forEach(function (row) {
-                const visible = filter.value === 'all' || row.dataset.clubId === filter.value;
-                row.classList.toggle('hidden', !visible);
-                if (visible) visibleCount++;
-            });
-            emptyState.classList.toggle('hidden', visibleCount > 0 || rows.length === 0);
-        });
-    });
-</script>

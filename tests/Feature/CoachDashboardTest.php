@@ -81,7 +81,31 @@ class CoachDashboardTest extends TestCase
             ->assertDontSee('Pemain Rival')
             ->assertDontSee('Rival FC')
             ->assertSee('Total Gol')
-            ->assertSee('>2</td>', false);
+            ->assertSee('>2</span>', false)
+            ->assertSee('Jadwal Pertandingan')
+            ->assertSee('Pemain Unggulan');
+    }
+
+    public function test_coach_dashboard_limits_featured_squad_to_six_players(): void
+    {
+        $coach = $this->createUser('Pelatih', 'coach@example.com');
+        $club = Club::create(['name' => 'Future FC', 'coach_id' => $coach->id]);
+
+        for ($number = 1; $number <= 7; $number++) {
+            Player::create([
+                'club_id' => $club->id,
+                'name' => "Player {$number}",
+                'status' => 'Aktif',
+            ]);
+        }
+
+        $this->actingAs($coach)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertViewHas('coachFeaturedPlayers', fn ($players) => $players->count() === 6)
+            ->assertSee('Menampilkan 6 dari 7 pemain')
+            ->assertSee('Player 1')
+            ->assertDontSee('Player 7');
     }
 
     public function test_admin_can_switch_to_coach_dashboard_and_see_global_data(): void

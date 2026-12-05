@@ -486,7 +486,10 @@ class PlayerController extends Controller
             $query->where('club_id', $request->club_id);
         }
 
-        $players = $query->get();
+        $players = $query
+            ->orderBy('players.id')
+            ->paginate(20)
+            ->withQueryString();
         $clubs = Club::orderBy('name', 'asc',)->get();
 
         return view('performa.index', compact('players', 'clubs'));
