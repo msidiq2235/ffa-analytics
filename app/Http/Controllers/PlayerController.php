@@ -40,14 +40,17 @@ class PlayerController extends Controller
             });
         }
 
-        $players = $query->get();
+        $players = $query
+            ->orderBy('players.id')
+            ->paginate(20)
+            ->withQueryString();
         $clubs = Club::orderBy('name', 'asc')->get();
 
         $selectedClub = $request->filled('club')
             ? $clubs->firstWhere('name', $request->club)
             : null;
 
-        $lineups = $this->buildLineups($players->pluck('id')->all());
+        $lineups = $this->buildLineups($players->getCollection()->pluck('id')->all());
 
         return view('players.index', compact('players', 'clubs', 'selectedClub', 'lineups'));
     }
@@ -336,9 +339,10 @@ class PlayerController extends Controller
             ->with('success', count($rows) . ' pemain berhasil diimpor dan akun pengguna dengan role Pemain sudah dibuat. Password default: password123.');
     }
 
-    public function show($id)
+    public function show(Player $player)
     {
-        $player = Player::with('club')->findOrFail($id);
+        $player->load(['club', 'user']);
+
         return view('players.show', compact('player'));
     }
 

@@ -8,6 +8,7 @@
     // ===== Ikon Lucide (inline SVG, tidak butuh CDN) =====
     $icons = [
         'search'         => '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+        'eye'            => '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
         'plus'           => '<path d="M5 12h14"/><path d="M12 5v14"/>',
         'user-plus'      => '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/>',
         'upload'         => '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
@@ -131,7 +132,7 @@
                 <h3 class="text-[13px] font-bold text-[#1e293b]">
                     {{ $selectedClub ? 'Daftar Squad ' . $selectedClub->name : 'Daftar Squad Semua Tim' }}
                 </h3>
-                <p class="text-[11px] text-slate-500 mt-0.5">{{ count($players ?? []) }} pemain ditampilkan{{ $selectedClub ? '' : ' · pilih Tim Asal untuk melihat satu squad' }}</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">{{ $players->count() }} pemain ditampilkan dari {{ $players->total() }} total{{ $selectedClub ? '' : ' · pilih Tim Asal untuk melihat satu squad' }}</p>
             </div>
         </div>
         <button type="button" onclick="openModal('quick-add-modal')" class="px-4 py-2.5 bg-white hover:bg-blue-50 border border-blue-200 text-[#4062D6] rounded-xl text-[12px] font-bold flex items-center justify-center gap-2 transition-colors shadow-sm active:scale-95">
@@ -151,9 +152,9 @@
                     <th class="py-4 px-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest w-[8%]">Posisi</th>
                     <th class="py-4 px-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest w-[14%]">Klub Asal</th>
                     <th class="py-4 px-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest w-[12%]">Klub Kedua</th>
-                    <th class="py-4 px-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest w-[18%]">Line-up</th>
-                    <th class="py-4 px-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest w-[10%]">Status</th>
-                    <th class="py-4 px-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest w-[10%] text-right">Aksi</th>
+                    <th class="py-4 px-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest w-[14%]">Line-up</th>
+                    <th class="py-4 px-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest w-[8%]">Status</th>
+                    <th class="py-4 px-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest w-[16%] text-right">Aksi</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-50">
@@ -211,6 +212,11 @@
 
                     <td class="py-4 px-6 text-right">
                         <div class="flex items-center justify-end gap-2">
+                            <a href="{{ route('players.show', $player->id) }}" aria-label="Detail data {{ $player->name }}"
+                               class="group relative w-8 h-8 rounded-lg bg-slate-50 hover:bg-blue-50 border border-slate-100 flex items-center justify-center text-slate-400 hover:text-[#4062D6] transition-colors shadow-sm">
+                                {!! $icon('eye', 'w-4 h-4') !!}
+                                <span class="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-800 px-2 py-1 text-[11px] font-medium text-white opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity z-20" role="tooltip">Detail</span>
+                            </a>
                             <a href="{{ route('players.edit', $player->id) }}" aria-label="Edit data {{ $player->name }}"
                                class="group relative w-8 h-8 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-100 flex items-center justify-center text-slate-400 hover:text-[#4062D6] transition-colors shadow-sm">
                                 {!! $icon('square-pen', 'w-4 h-4') !!}
@@ -236,6 +242,12 @@
             </tbody>
         </table>
     </div>
+</div>
+<div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <p class="text-xs font-medium text-slate-500">
+        Menampilkan {{ $players->firstItem() ?? 0 }} sampai {{ $players->lastItem() ?? 0 }} dari {{ $players->total() }} pemain
+    </p>
+    {{ $players->links() }}
 </div>
 
 <!-- ================= POP-UP ================= -->
