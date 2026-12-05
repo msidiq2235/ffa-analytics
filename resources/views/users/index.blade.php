@@ -246,6 +246,12 @@
         </table>
     </div>
 </div>
+<div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <p class="text-xs font-medium text-slate-500">
+        Menampilkan {{ $users->firstItem() ?? 0 }} sampai {{ $users->lastItem() ?? 0 }} dari {{ $users->total() }} pengguna
+    </p>
+    {{ $users->links() }}
+</div>
 
 <!-- Modal Konfirmasi Hapus Custom -->
 <div id="delete-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs hidden">

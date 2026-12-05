@@ -68,6 +68,7 @@
                     </label>
                     <div class="relative">
                         <select id="role" name="role" required
+                                onchange="togglePlayerFields()"
                                 class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-[13px] text-slate-700 appearance-none focus:outline-none focus:border-[#4062D6] focus:ring-1 focus:ring-[#4062D6] transition-all shadow-sm cursor-pointer">
                             <option value="" disabled {{ old('role') ? '' : 'selected' }}>Pilih Role</option>
                             @foreach(['Super Admin', 'Pelatih', 'Analis', 'Pemain'] as $r)
@@ -77,6 +78,49 @@
                         <div class="absolute inset-y-0 right-4 flex items-center pointer-events-none text-slate-400">
                             <i data-lucide="chevron-down" class="w-4 h-4"></i>
                         </div>
+                    </div>
+                </div>
+
+                <div id="player-fields" class="{{ old('role') === 'Pemain' ? 'space-y-5' : 'hidden space-y-5' }} rounded-xl border border-blue-100 bg-blue-50/40 p-4">
+                    <div>
+                        <label for="club_id" class="block text-[12px] font-bold text-slate-700 mb-2">Klub Utama <span class="text-rose-500">*</span></label>
+                        <select id="club_id" name="club_id" data-player-required required
+                                class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-[13px] text-slate-700 focus:outline-none focus:border-[#4062D6] focus:ring-1 focus:ring-[#4062D6] shadow-sm cursor-pointer">
+                            <option value="">Pilih Klub Utama</option>
+                            @foreach($clubs as $club)
+                                <option value="{{ $club->id }}" {{ old('club_id') == $club->id ? 'selected' : '' }}>{{ $club->name }}</option>
+                            @endforeach
+                        </select>
+                        @if($clubs->isEmpty())
+                            <p class="mt-2 text-[11px] text-amber-700">Belum ada klub. <a href="{{ route('clubs.create') }}" class="font-bold underline">Buat klub terlebih dahulu</a>.</p>
+                        @endif
+                        @error('club_id')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div>
+                        <label for="position" class="block text-[12px] font-bold text-slate-700 mb-2">Posisi Utama <span class="text-rose-500">*</span></label>
+                        <select id="position" name="position" data-player-required required
+                                class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-[13px] text-slate-700 focus:outline-none focus:border-[#4062D6] focus:ring-1 focus:ring-[#4062D6] shadow-sm cursor-pointer">
+                            <option value="">Pilih Posisi</option>
+                            <option value="ST" {{ old('position') === 'ST' ? 'selected' : '' }}>ST (Striker)</option>
+                            <option value="AM" {{ old('position') === 'AM' ? 'selected' : '' }}>AM (Attacking Midfielder)</option>
+                            <option value="RW" {{ old('position') === 'RW' ? 'selected' : '' }}>RW (Right Winger)</option>
+                            <option value="LW" {{ old('position') === 'LW' ? 'selected' : '' }}>LW (Left Winger)</option>
+                            <option value="CM" {{ old('position') === 'CM' ? 'selected' : '' }}>CM (Central Midfielder)</option>
+                            <option value="DM" {{ old('position') === 'DM' ? 'selected' : '' }}>DM (Defensive Midfielder)</option>
+                            <option value="RB" {{ old('position') === 'RB' ? 'selected' : '' }}>RB (Right Back)</option>
+                            <option value="CB" {{ old('position') === 'CB' ? 'selected' : '' }}>CB (Centre-Back)</option>
+                            <option value="LB" {{ old('position') === 'LB' ? 'selected' : '' }}>LB (Left Back)</option>
+                            <option value="GK" {{ old('position') === 'GK' ? 'selected' : '' }}>GK (Goalkeeper)</option>
+                        </select>
+                        @error('position')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div>
+                        <label for="jersey_number" class="block text-[12px] font-bold text-slate-700 mb-2">Nomor Punggung <span class="font-normal text-slate-400">(opsional)</span></label>
+                        <input type="number" id="jersey_number" name="jersey_number" value="{{ old('jersey_number') }}" min="0" placeholder="Contoh: 10"
+                               class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-[13px] text-slate-700 focus:outline-none focus:border-[#4062D6] focus:ring-1 focus:ring-[#4062D6] shadow-sm">
+                        @error('jersey_number')<p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>@enderror
                     </div>
                 </div>
 
@@ -115,6 +159,17 @@
 <!-- Lucide Icons (hapus baris ini jika layouts.app sudah memuat Lucide) -->
 <script src="https://unpkg.com/lucide@latest"></script>
 <script>
+    function togglePlayerFields() {
+        const playerFields = document.getElementById('player-fields');
+        const isPlayer = document.getElementById('role').value === 'Pemain';
+        playerFields.classList.toggle('hidden', !isPlayer);
+        playerFields.querySelectorAll('[data-player-required]').forEach((input) => {
+            input.required = isPlayer;
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', togglePlayerFields);
+
     function renderIcons() {
         if (window.lucide) lucide.createIcons({ attrs: { 'stroke-width': 2 } });
     }

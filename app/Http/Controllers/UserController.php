@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Club;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -34,7 +35,7 @@ class UserController extends Controller
             $sort = 'newest';
         }
 
-        $query = User::query();
+        $query = User::query()->where('role', '!=', 'Admin');
 
         // Filter role (tab)
         if ($role) {
@@ -63,10 +64,11 @@ class UserController extends Controller
         }
         $query->orderBy('id', 'desc'); // tie-breaker agar urutan stabil
 
-        $users = $query->get();
+        $users = $query->paginate(20)->withQueryString();
 
         // Jumlah user per role untuk badge pada tab
-        $roleCounts = User::select('role', DB::raw('COUNT(*) as total'))
+        $roleCounts = User::where('role', '!=', 'Admin')
+            ->select('role', DB::raw('COUNT(*) as total'))
             ->groupBy('role')
             ->pluck('total', 'role');
         $totalAll = $roleCounts->sum();
@@ -86,25 +88,43 @@ class UserController extends Controller
 
     public function create()
     {
-        return view('users.create');
+        $clubs = Club::orderBy('name')->get();
+
+        return view('users.create', compact('clubs'));
     }
 
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:8',
             'role' => 'required|in:' . implode(',', self::ROLES),
+            'club_id' => 'exclude_unless:role,Pemain|required|exists:clubs,id',
+            'position' => 'exclude_unless:role,Pemain|required|in:ST,GK,CM,CB,LW,RW,RB,LB,DM,AM',
+            'jersey_number' => 'exclude_unless:role,Pemain|nullable|integer|min:0',
         ]);
 
-        User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-            'role' => $request->role,
-            'status' => 'Aktif', // status default otomatis untuk akun baru
-        ]);
+        DB::transaction(function () use ($validated): void {
+            $user = User::create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'password' => Hash::make($validated['password']),
+                'role' => $validated['role'],
+                'status' => 'Aktif',
+            ]);
+
+            if ($validated['role'] === 'Pemain') {
+                $user->player()->create([
+                    'club_id' => $validated['club_id'],
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'position' => $validated['position'],
+                    'jersey_number' => $validated['jersey_number'],
+                    'status' => 'Aktif',
+                ]);
+            }
+        });
 
         return redirect()->route('users.index')->with('success', 'Pengguna baru berhasil ditambahkan!');
     }

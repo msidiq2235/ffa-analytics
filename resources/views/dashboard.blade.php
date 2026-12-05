@@ -44,10 +44,6 @@ $activeRole = $activeRole ?? (auth()->user()->role ?? 'Super Admin');
     ];
     $attentionTotal = collect($attention)->sum('count');
 
-    // ===== DATA SEKUNDER: ringkasan statistik (dari input Analis) =====
-    $statGoals    = $totalGoals ?? 0;
-    $statAssists  = $totalAssists ?? 0;
-    $statAvgGoals = $cntTotal > 0 ? number_format($statGoals / $cntTotal, 1) : '0.0';
 @endphp
 
 <div class="space-y-6">
@@ -368,28 +364,6 @@ $activeRole = $activeRole ?? (auth()->user()->role ?? 'Super Admin');
                             </div>
                         </div>
                     @endforeach
-                </div>
-            </div>
-
-            <!-- Ringkasan Statistik (data sekunder) -->
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-[0_2px_10px_rgb(0,0,0,0.02)] p-6">
-                <div class="flex items-center gap-2 mb-4">
-                    <i data-lucide="chart-column" class="w-5 h-5 text-[#4062D6]"></i>
-                    <h3 class="font-bold text-[#1e293b] text-[14px]">Ringkasan Statistik</h3>
-                </div>
-                <div class="grid grid-cols-3 gap-3">
-                    <div class="bg-orange-50 rounded-xl py-3 text-center">
-                        <p class="text-[18px] font-black text-orange-600">{{ $statGoals }}</p>
-                        <p class="text-[9px] font-bold text-orange-500 uppercase tracking-wider mt-0.5">Total Gol</p>
-                    </div>
-                    <div class="bg-emerald-50 rounded-xl py-3 text-center">
-                        <p class="text-[18px] font-black text-emerald-600">{{ $statAssists }}</p>
-                        <p class="text-[9px] font-bold text-emerald-500 uppercase tracking-wider mt-0.5">Assist</p>
-                    </div>
-                    <div class="bg-blue-50 rounded-xl py-3 text-center">
-                        <p class="text-[18px] font-black text-blue-600">{{ $statAvgGoals }}</p>
-                        <p class="text-[9px] font-bold text-blue-500 uppercase tracking-wider mt-0.5">Gol / Match</p>
-                    </div>
                 </div>
             </div>
 
