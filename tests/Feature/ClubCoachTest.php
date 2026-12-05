@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Club;
+use App\Models\Player;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -65,6 +66,35 @@ class ClubCoachTest extends TestCase
         $this->get(route('clubs.show', $club))
             ->assertOk()
             ->assertSee($coach->name);
+    }
+
+    public function test_coaches_and_admins_can_sort_the_squad_on_the_club_profile(): void
+    {
+        $admin = $this->createUser('Admin', 'admin@example.com');
+        $coach = $this->createUser('Pelatih', 'coach@example.com');
+        $club = Club::create([
+            'name' => 'Future FC',
+            'coach_id' => $coach->id,
+        ]);
+        Player::create([
+            'club_id' => $club->id,
+            'name' => 'Budi Striker',
+            'position' => 'ST',
+            'jersey_number' => 9,
+            'status' => 'Aktif',
+        ]);
+
+        foreach ([$coach, $admin] as $user) {
+            $this->actingAs($user)
+                ->get(route('clubs.show', $club))
+                ->assertOk()
+                ->assertSee('Urutkan Squad')
+                ->assertSee('Nomor punggung')
+                ->assertSee('Abjad nama')
+                ->assertSee('Posisi')
+                ->assertSee('data-squad-player', false)
+                ->assertSee('Budi Striker');
+        }
     }
 
     private function createUser(string $role, string $email): User

@@ -229,14 +229,14 @@
                     </div>
                 </div>
             </div>
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center gap-3">
                 <span class="text-[11px] font-medium text-slate-500">Menampilkan {{ $coachFeaturedPlayers->count() }} dari {{ $coachPlayers->count() }} pemain</span>
                 <a href="{{ route('players.index') }}" class="inline-flex items-center gap-1 text-[11px] font-bold text-[#4062D6] hover:text-[#3251b5]">
                     Lihat semua <i data-lucide="arrow-up-right" class="h-3.5 w-3.5"></i>
                 </a>
             </div>
         </div>
-        <div class="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-3">
+        <div id="coach-featured-players" class="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-3">
             @forelse($coachFeaturedPlayers as $player)
                 @php $stats = $coachPlayerStats->get($player->id); @endphp
                 <article class="rounded-2xl border border-slate-200 bg-white p-4 transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md">

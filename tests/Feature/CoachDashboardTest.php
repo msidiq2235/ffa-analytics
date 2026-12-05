@@ -83,7 +83,8 @@ class CoachDashboardTest extends TestCase
             ->assertSee('Total Gol')
             ->assertSee('>2</span>', false)
             ->assertSee('Jadwal Pertandingan')
-            ->assertSee('Pemain Unggulan');
+            ->assertSee('Pemain Unggulan')
+            ->assertDontSee('coach-player-sort');
     }
 
     public function test_coach_dashboard_limits_featured_squad_to_six_players(): void

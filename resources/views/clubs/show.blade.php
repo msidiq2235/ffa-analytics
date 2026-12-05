@@ -58,18 +58,26 @@
             </div>
 
             <!-- Form Pencarian -->
-            <form method="GET" action="{{ route('clubs.show', $club->id) }}" class="flex items-center gap-3">
-                <div class="flex-1">
-                    <label for="search" class="block text-[12px] font-bold text-slate-700 mb-1.5">Cari Nama Pemain</label>
-                    <input type="text" id="search" name="search" value="{{ request('search') }}" placeholder="Cari berdasarkan nama..."
-                           class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-[13px] text-slate-700 placeholder-slate-400 focus:outline-none focus:border-[#4062D6] focus:ring-1 focus:ring-[#4062D6] transition-all shadow-sm">
-                </div>
-                <div class="pt-5">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <form method="GET" action="{{ route('clubs.show', $club->id) }}" class="flex min-w-0 flex-1 items-end gap-3">
+                    <div class="min-w-0 flex-1">
+                        <label for="search" class="block text-[12px] font-bold text-slate-700 mb-1.5">Cari Nama Pemain</label>
+                        <input type="text" id="search" name="search" value="{{ request('search') }}" placeholder="Cari berdasarkan nama..."
+                               class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-[13px] text-slate-700 placeholder-slate-400 focus:outline-none focus:border-[#4062D6] focus:ring-1 focus:ring-[#4062D6] transition-all shadow-sm">
+                    </div>
                     <button type="submit" aria-label="Cari pemain" class="w-10 h-10 bg-[#4062D6] hover:bg-[#3251b5] text-white rounded-xl flex items-center justify-center transition-colors shadow-sm active:scale-95 shrink-0">
                         {!! $icon('search', 'w-4 h-4') !!}
                     </button>
+                </form>
+                <div class="sm:w-52">
+                    <label for="club-squad-sort" class="block text-[12px] font-bold text-slate-700 mb-1.5">Urutkan Squad</label>
+                    <select id="club-squad-sort" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-[12px] text-slate-700 focus:outline-none focus:border-[#4062D6] focus:ring-1 focus:ring-[#4062D6] shadow-sm">
+                        <option value="number">Nomor punggung</option>
+                        <option value="name">Abjad nama</option>
+                        <option value="position">Posisi</option>
+                    </select>
                 </div>
-            </form>
+            </div>
         </div>
 
         <!-- Tabel Anggota Tim -->
@@ -84,9 +92,15 @@
                         <th class="py-3 px-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest w-[15%] text-right">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-50">
+                <tbody id="club-squad-list" class="divide-y divide-slate-50">
                     @forelse($squad as $player)
-                    <tr class="hover:bg-slate-50/50 transition-colors">
+                    <tr
+                        data-squad-player
+                        data-player-name="{{ $player->name }}"
+                        data-jersey-number="{{ $player->jersey_number ?? '' }}"
+                        data-player-position="{{ $player->position ?? '' }}"
+                        class="hover:bg-slate-50/50 transition-colors"
+                    >
                         <td class="py-4 px-4 text-[13px] font-bold text-[#1e293b]">
                             #{{ $player->jersey_number ?? '-' }}
                         </td>
@@ -215,6 +229,43 @@
 <script>
 (function () {
     let lastFocused = null;
+    const squadSort = document.getElementById('club-squad-sort');
+    const squadList = document.getElementById('club-squad-list');
+
+    if (squadSort && squadList) {
+        const positionOrder = ['ST', 'RW', 'LW', 'AM', 'CM', 'DM', 'RB', 'LB', 'CB', 'GK'];
+        const compareText = (first, second) => first.localeCompare(second, undefined, { sensitivity: 'base' });
+        const sortSquad = () => {
+            const players = Array.from(squadList.querySelectorAll('[data-squad-player]'));
+            players.sort((first, second) => {
+                if (squadSort.value === 'number') {
+                    const firstNumber = first.dataset.jerseyNumber;
+                    const secondNumber = second.dataset.jerseyNumber;
+                    if (!firstNumber) return secondNumber ? 1 : 0;
+                    if (!secondNumber) return -1;
+                    return Number(firstNumber) - Number(secondNumber)
+                        || compareText(first.dataset.playerName, second.dataset.playerName);
+                }
+
+                if (squadSort.value === 'name') {
+                    return compareText(first.dataset.playerName, second.dataset.playerName);
+                }
+
+                const firstPosition = positionOrder.indexOf(first.dataset.playerPosition);
+                const secondPosition = positionOrder.indexOf(second.dataset.playerPosition);
+                const firstRank = firstPosition < 0 ? positionOrder.length : firstPosition;
+                const secondRank = secondPosition < 0 ? positionOrder.length : secondPosition;
+
+                return firstRank - secondRank
+                    || compareText(first.dataset.playerName, second.dataset.playerName);
+            });
+
+            players.forEach(player => squadList.appendChild(player));
+        };
+
+        squadSort.addEventListener('change', sortSquad);
+        sortSquad();
+    }
 
     window.openModal = function (id) {
         const el = document.getElementById(id);
