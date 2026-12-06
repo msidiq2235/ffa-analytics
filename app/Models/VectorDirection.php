@@ -1,9 +1,14 @@
 <?php
 
 namespace App\Models;
+
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
 class VectorDirection extends Model
 {
+    use SoftDeletes;
+
     public const SUBTYPE_COLORS = [
         'SHOT' => [
             'ON_TARGET' => '#4ade80',

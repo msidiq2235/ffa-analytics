@@ -58,6 +58,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/matches/{match}/lock', [MatchController::class, 'lockMatch'])->name('matches.lock');
     Route::post('/matches/{match}/unlock', [MatchController::class, 'unlockMatch'])->name('matches.unlock');
     Route::post('/matches/{match}/vectors', [MatchController::class, 'storeVector'])->name('matches.storeVector');
+    Route::patch('/matches/{match}/vectors/{vectorId}', [MatchController::class, 'updateVector'])->name('matches.updateVector');
+    Route::delete('/matches/{match}/vectors/{vectorId}', [MatchController::class, 'destroyVector'])->name('matches.deleteVector');
+    Route::post('/matches/{match}/vectors/{vectorId}/restore', [MatchController::class, 'restoreVector'])->name('matches.restoreVector');
     Route::get('/matches/{match}/vector', [MatchController::class, 'vector'])->name('matches.vector');
     Route::post('/matches/{match}/vector/lock', [MatchController::class, 'lockVector'])->name('matches.vector.lock');
     Route::post('/matches/{match}/vector/unlock', [MatchController::class, 'unlockVector'])->name('matches.vector.unlock');

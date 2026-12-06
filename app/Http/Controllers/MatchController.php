@@ -6,6 +6,7 @@ use App\Models\MatchSession;
 use App\Models\MatchType;
 use App\Models\Club;
 use App\Models\Player;
+use App\Models\VectorDirection;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -339,7 +340,8 @@ class MatchController extends Controller
                 'vector_directions.end_x',
                 'vector_directions.end_y',
                 'vector_directions.input_time',
-                'vector_directions.match_minute'
+                'vector_directions.match_minute',
+                'vector_directions.created_at'
             )
             ->orderBy('vector_directions.created_at')
             ->get();
@@ -357,6 +359,67 @@ class MatchController extends Controller
             return response()->json(['message' => 'Input vektor sedang dikunci dan tidak dapat diubah.'], 423);
         }
 
+        $validated = $this->validateVectorPayload($request);
+        $vector = VectorDirection::create([
+            'match_id'     => $match->id,
+            'player_id'    => $validated['player_id'],
+            'analyst_id'   => auth()->id(),
+            'action_type'  => $validated['action_type'],
+            'subtype'      => $validated['subtype'],
+            'start_x'      => $validated['start_x'],
+            'start_y'      => $validated['start_y'],
+            'end_x'        => $validated['end_x'],
+            'end_y'        => $validated['end_y'],
+            'input_time'   => $validated['timestamp_mode'] === 'live' ? Carbon::parse($validated['input_time']) : null,
+            'match_minute' => $validated['timestamp_mode'] === 'manual' ? $validated['match_minute'] : null,
+        ]);
+
+        return response()->json(['success' => true, 'data' => $vector]);
+    }
+
+    public function updateVector(Request $request, MatchSession $match, int $vectorId)
+    {
+        $this->authorizeVectorMutation($match);
+        $vector = VectorDirection::where('match_id', $match->id)->findOrFail($vectorId);
+        $validated = $this->validateVectorPayload($request, false);
+
+        $vector->update([
+            'player_id'    => $validated['player_id'],
+            'action_type'  => $validated['action_type'],
+            'subtype'      => $validated['subtype'],
+            'start_x'      => $validated['start_x'],
+            'start_y'      => $validated['start_y'],
+            'end_x'        => $validated['end_x'],
+            'end_y'        => $validated['end_y'],
+        ]);
+
+        return response()->json(['success' => true, 'data' => $vector->fresh()]);
+    }
+
+    public function destroyVector(MatchSession $match, int $vectorId)
+    {
+        $this->authorizeVectorMutation($match);
+        $vector = VectorDirection::where('match_id', $match->id)->findOrFail($vectorId);
+        $vector->delete();
+
+        return response()->json(['success' => true]);
+    }
+
+    public function restoreVector(MatchSession $match, int $vectorId)
+    {
+        $this->authorizeVectorMutation($match);
+        $vector = VectorDirection::withTrashed()
+            ->where('match_id', $match->id)
+            ->findOrFail($vectorId);
+
+        abort_unless($vector->trashed(), 404);
+        $vector->restore();
+
+        return response()->json(['success' => true]);
+    }
+
+    private function validateVectorPayload(Request $request, bool $includeTimestamp = true): array
+    {
         $allowedSubtypes = match ($request->action_type) {
             'SHOT'  => ['ON_TARGET', 'OFF_TARGET', 'BLOCKED', 'GOAL'],
             'PASS'  => ['SUCCESS', 'UNSUCCESS', 'ASSIST'],
@@ -364,7 +427,7 @@ class MatchController extends Controller
             default => [],
         };
 
-        $request->validate([
+        $rules = [
             'player_id'      => 'required|exists:players,id',
             'action_type'    => 'required|in:SHOT,PASS,CROSS',
             'subtype'        => ['required', 'string', Rule::in($allowedSubtypes)],
@@ -372,26 +435,23 @@ class MatchController extends Controller
             'start_y'        => 'required|numeric',
             'end_x'          => 'required|numeric',
             'end_y'          => 'required|numeric',
-            'timestamp_mode' => 'required|in:live,manual',
-            'input_time'     => 'required_if:timestamp_mode,live|nullable|date',
-            'match_minute'   => 'required_if:timestamp_mode,manual|nullable|integer|min:0',
-        ]);
+        ];
 
-        $vector = \App\Models\VectorDirection::create([
-            'match_id'     => $match->id,
-            'player_id'    => $request->player_id,
-            'analyst_id'   => auth()->id(),
-            'action_type'  => $request->action_type,
-            'subtype'      => $request->subtype,
-            'start_x'      => $request->start_x,
-            'start_y'      => $request->start_y,
-            'end_x'        => $request->end_x,
-            'end_y'        => $request->end_y,
-            'input_time'   => $request->timestamp_mode === 'live' ? Carbon::parse($request->input_time) : null,
-            'match_minute' => $request->timestamp_mode === 'manual' ? $request->match_minute : null,
-        ]);
+        if ($includeTimestamp) {
+            $rules += [
+                'timestamp_mode' => 'required|in:live,manual',
+                'input_time'     => 'required_if:timestamp_mode,live|nullable|date',
+                'match_minute'   => 'required_if:timestamp_mode,manual|nullable|integer|min:0',
+            ];
+        }
 
-        return response()->json(['success' => true, 'data' => $vector]);
+        return $request->validate($rules);
+    }
+
+    private function authorizeVectorMutation(MatchSession $match): void
+    {
+        abort_if($this->isAdminRole(), 403, 'Admin tidak memiliki akses untuk mengubah data vektor.');
+        abort_if($match->vector_locked, 423, 'Input vektor sedang dikunci dan tidak dapat diubah.');
     }
 
     public function edit($id)

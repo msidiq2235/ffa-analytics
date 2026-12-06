@@ -98,6 +98,10 @@
                 <div id="subtype-title" class="mb-2 text-[10px] font-bold tracking-wider text-slate-400">PILIH SUBTYPE</div>
                 <div id="subtype-buttons" class="flex flex-wrap gap-2"></div>
             </div>
+            <div id="vector-edit-notice" class="mt-3 hidden items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800">
+                <span id="vector-edit-instructions">Mode edit aktif. Pilih titik awal dan akhir baru pada lapangan.</span>
+                <button type="button" onclick="cancelVectorEdit()" class="shrink-0 rounded-md border border-blue-200 bg-white px-2.5 py-1.5 font-semibold hover:bg-blue-100">Batal</button>
+            </div>
         </div>
 
         <div class="flex min-h-[500px] flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm md:min-h-0">
@@ -223,6 +227,8 @@ let activeDrag = null;
 let gridPoints = [];
 let pendingVectors = [];
 let pendingManualVector = null;
+let editingVector = null;
+let vectorEditSaving = false;
 const GOAL_SIDE_POINT_ROWS = [1, 2, 3, 4, 5, 6];
 const EXTRA_GOAL_POINTS = [
     ...GOAL_SIDE_POINT_ROWS.map(row => ({ x: 2, y: (row / 7) * 100 })),
@@ -242,6 +248,9 @@ const emptyEventList = document.getElementById('empty-event-list');
 const indicator = document.getElementById('active-indicator');
 const manualMinuteModal = document.getElementById('manual-minute-modal');
 const manualMinuteInput = document.getElementById('manual-minute-input');
+const vectorUpdateUrl = @js(route('matches.updateVector', [$match->id, '__VECTOR_ID__']));
+const vectorDeleteUrl = @js(route('matches.deleteVector', [$match->id, '__VECTOR_ID__']));
+const vectorRestoreUrl = @js(route('matches.restoreVector', [$match->id, '__VECTOR_ID__']));
 
 function renderIcons() {
     if (window.lucide) lucide.createIcons({ attrs: { 'stroke-width': 2 } });
@@ -589,36 +598,216 @@ function getSelectedPlayerVectors() {
         : vectors;
 }
 
+function refreshVectorDisplay() {
+    updateEventList();
+    updateSummary();
+    redrawAll();
+}
+
+function getVectorUrl(template, id) {
+    return template.replace('__VECTOR_ID__', encodeURIComponent(String(id)));
+}
+
 function updateEventList() {
     const vectors = getSelectedPlayerVectors();
     eventList.innerHTML = '';
     emptyEventList.classList.toggle('hidden', vectors.length > 0);
 
-    vectors.slice().reverse().forEach((v, idx) => {
+    vectors.slice().reverse().forEach((v) => {
         const color = getActionColor(v.action_type, v.subtype);
         const subLabel = v.subtype ? v.subtype.replace(/_/g, ' ') : '-';
         const timeText = getVectorMinuteText(v);
         const isPending = !v.id;
-
         const row = document.createElement('div');
-        row.className = 'flex h-12 shrink-0 items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs';
-        row.innerHTML = `
-            <div class="flex items-center gap-2.5 min-w-0">
-                <span class="h-3 w-3 shrink-0 rounded-full" style="background-color:${color}"></span>
-                <div class="truncate">
-                    <span class="font-bold text-slate-700">${v.action_type}</span>
-                    <span class="ml-1 rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 border border-slate-200">${subLabel}</span>
-                    <div class="text-[10px] text-slate-400 truncate">${v.player_name || v.playerName || ''} · Menit ${timeText}</div>
-                </div>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-                ${isPending
-                    ? '<span class="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">Draft</span>'
-                    : '<span class="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">Saved</span>'}
-            </div>
-        `;
+        row.className = `flex h-12 shrink-0 items-center justify-between gap-2 rounded-lg border px-2 py-2 text-xs ${
+            editingVector && editingVector.vector === v
+                ? 'border-blue-300 bg-blue-50'
+                : 'border-slate-200 bg-slate-50'
+        }`;
+
+        const details = document.createElement('div');
+        details.className = 'flex min-w-0 flex-1 items-center gap-2.5';
+        const dot = document.createElement('span');
+        dot.className = 'h-3 w-3 shrink-0 rounded-full';
+        dot.style.backgroundColor = color;
+        const text = document.createElement('div');
+        text.className = 'min-w-0 truncate';
+        const title = document.createElement('span');
+        title.className = 'font-bold text-slate-700';
+        title.textContent = v.action_type;
+        const subtype = document.createElement('span');
+        subtype.className = 'ml-1 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-600';
+        subtype.textContent = subLabel;
+        const info = document.createElement('div');
+        info.className = 'truncate text-[10px] text-slate-400';
+        info.textContent = `${v.player_name || v.playerName || ''} · Menit ${timeText}`;
+        text.append(title, subtype, info);
+        details.append(dot, text);
+
+        const actions = document.createElement('div');
+        actions.className = 'flex shrink-0 items-center gap-1';
+        const status = document.createElement('span');
+        status.className = isPending
+            ? 'rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700'
+            : 'rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700';
+        status.textContent = isPending ? 'Draft' : 'Saved';
+        actions.appendChild(status);
+
+        const editButton = document.createElement('button');
+        editButton.type = 'button';
+        editButton.className = 'rounded p-1.5 text-slate-500 hover:bg-blue-100 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40';
+        editButton.setAttribute('aria-label', `Edit ${v.action_type} ${subLabel}`);
+        editButton.title = 'Edit event';
+        editButton.disabled = vectorLocked;
+        editButton.innerHTML = '<i data-lucide="pencil" class="h-3.5 w-3.5"></i>';
+        editButton.addEventListener('click', () => beginVectorEdit(isPending ? v.local_id : v.id, isPending));
+
+        const deleteButton = document.createElement('button');
+        deleteButton.type = 'button';
+        deleteButton.className = 'rounded p-1.5 text-slate-500 hover:bg-rose-100 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-40';
+        deleteButton.setAttribute('aria-label', `Hapus ${v.action_type} ${subLabel}`);
+        deleteButton.title = 'Hapus event';
+        deleteButton.disabled = vectorLocked;
+        deleteButton.innerHTML = '<i data-lucide="trash-2" class="h-3.5 w-3.5"></i>';
+        deleteButton.addEventListener('click', () => deleteVector(isPending ? v.local_id : v.id, isPending));
+
+        actions.append(editButton, deleteButton);
+        row.append(details, actions);
         eventList.appendChild(row);
     });
+    renderIcons();
+}
+
+function beginVectorEdit(id, isDraft) {
+    if (vectorLocked) return showNotification('Input vektor sedang dikunci dan tidak dapat diubah.', 'warning');
+    const vector = (isDraft ? pendingVectors : savedVectors)
+        .find(item => String(isDraft ? item.local_id : item.id) === String(id));
+    if (!vector) return showNotification('Event vektor tidak ditemukan.', 'error');
+
+    editingVector = { vector, isDraft };
+    setPlayer(vector.player_id, null, vector.player_name || vector.playerName || '');
+    setAction(vector.action_type);
+    setSubtype(vector.subtype);
+    document.getElementById('vector-edit-notice').classList.remove('hidden');
+    document.getElementById('vector-edit-notice').classList.add('flex');
+    document.getElementById('vector-edit-instructions').textContent =
+        `Edit ${vector.action_type} · pilih titik awal dan titik akhir baru pada lapangan. Waktu input tetap.`;
+    updateEventList();
+}
+
+function finishVectorEdit() {
+    editingVector = null;
+    vectorEditSaving = false;
+    currentStartPoint = null;
+    document.getElementById('vector-edit-notice').classList.add('hidden');
+    document.getElementById('vector-edit-notice').classList.remove('flex');
+    updateIndicator();
+}
+
+function cancelVectorEdit() {
+    if (vectorEditSaving) return;
+    finishVectorEdit();
+    updateEventList();
+    redrawAll();
+}
+
+async function saveVectorEdit(original, updated) {
+    if (vectorLocked || vectorEditSaving) return;
+    vectorEditSaving = true;
+    try {
+        const response = await fetch(getVectorUrl(vectorUpdateUrl, original.id), {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({
+                player_id: updated.player_id,
+                action_type: updated.action_type,
+                subtype: updated.subtype,
+                start_x: updated.start_x,
+                start_y: updated.start_y,
+                end_x: updated.end_x,
+                end_y: updated.end_y
+            })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.message || 'Gagal memperbarui event vektor.');
+
+        Object.assign(original, result.data, {
+            player_name: updated.playerName || updated.player_name,
+            playerName: updated.playerName || updated.player_name
+        });
+        finishVectorEdit();
+        refreshVectorDisplay();
+        showNotification('Event vektor berhasil diperbarui.', 'success');
+    } catch (error) {
+        vectorEditSaving = false;
+        showNotification(error.message || 'Gagal memperbarui event vektor.', 'error');
+    }
+}
+
+async function deleteVector(id, isDraft) {
+    if (vectorLocked) return showNotification('Input vektor sedang dikunci dan tidak dapat diubah.', 'warning');
+    const collection = isDraft ? pendingVectors : savedVectors;
+    const index = collection.findIndex(item => String(isDraft ? item.local_id : item.id) === String(id));
+    if (index < 0) return showNotification('Event vektor tidak ditemukan.', 'error');
+    const vector = collection[index];
+    const label = `${vector.action_type} · ${vector.subtype || '-'} · ${vector.player_name || vector.playerName || 'Pemain'}`;
+    if (!window.confirm(`Hapus event ini?\n${label}`)) return;
+
+    if (!isDraft) {
+        try {
+            const response = await fetch(getVectorUrl(vectorDeleteUrl, vector.id), {
+                method: 'DELETE',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                }
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result.message || 'Gagal menghapus event vektor.');
+        } catch (error) {
+            return showNotification(error.message || 'Gagal menghapus event vektor.', 'error');
+        }
+    }
+
+    collection.splice(index, 1);
+    if (editingVector && editingVector.vector === vector) finishVectorEdit();
+    refreshVectorDisplay();
+    showNotification('Event vektor dihapus.', 'success', {
+        label: 'Urungkan',
+        onClick: () => restoreDeletedVector(vector, isDraft)
+    });
+}
+
+async function restoreDeletedVector(vector, isDraft) {
+    if (vectorLocked) return showNotification('Input vektor sedang dikunci; event tidak dapat dipulihkan.', 'warning');
+    if (isDraft) {
+        pendingVectors.push(vector);
+        refreshVectorDisplay();
+        return showNotification('Penghapusan draft dibatalkan.', 'success');
+    }
+
+    try {
+        const response = await fetch(getVectorUrl(vectorRestoreUrl, vector.id), {
+            method: 'POST',
+            headers: {
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+            }
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.message || 'Gagal memulihkan event vektor.');
+
+        savedVectors.push(vector);
+        savedVectors.sort((left, right) => new Date(left.created_at) - new Date(right.created_at));
+        refreshVectorDisplay();
+        showNotification('Event vektor berhasil dipulihkan.', 'success');
+    } catch (error) {
+        showNotification(error.message || 'Gagal memulihkan event vektor.', 'error');
+    }
 }
 
 function getVectorMinuteText(vector) {
@@ -809,6 +998,7 @@ function addVector(startPoint, endPoint, playerId, playerName, action, subtype =
 
     const resolvedSubtype = subtype || (EVENT_CONFIG[action]?.defaultSubtype ?? null);
     const vector = {
+        local_id: `${Date.now()}-${Math.random()}`,
         player_id: playerId,
         playerName: playerName,
         action_type: action,
@@ -818,6 +1008,19 @@ function addVector(startPoint, endPoint, playerId, playerName, action, subtype =
         end_x: (endPoint.x / canvas.width) * 100,
         end_y: (endPoint.y / canvas.height) * 100
     };
+
+    if (editingVector) {
+        const updatedVector = { ...editingVector.vector, ...vector };
+        if (editingVector.isDraft) {
+            Object.assign(editingVector.vector, updatedVector);
+            finishVectorEdit();
+            refreshVectorDisplay();
+            showNotification('Draft vektor berhasil diperbarui.', 'success');
+        } else {
+            void saveVectorEdit(editingVector.vector, updatedVector);
+        }
+        return true;
+    }
 
     if (liveMode) {
         vector.timestamp_mode = 'live';
@@ -863,7 +1066,7 @@ function closeManualMinuteModal() {
     manualMinuteModal.classList.remove('flex');
 }
 
-function showNotification(message, type = 'info') {
+function showNotification(message, type = 'info', action = null) {
     const styles = {
         info: { icon: 'info', accent: 'border-blue-500', iconColor: 'text-blue-600', title: 'Perlu diperhatikan' },
         warning: { icon: 'alert-triangle', accent: 'border-amber-500', iconColor: 'text-amber-600', title: 'Periksa kembali' },
@@ -887,6 +1090,17 @@ function showNotification(message, type = 'info') {
     description.className = 'mt-0.5 text-sm text-slate-600';
     description.textContent = message;
     content.append(title, description);
+    if (action) {
+        const actionButton = document.createElement('button');
+        actionButton.type = 'button';
+        actionButton.className = 'mt-2 text-sm font-bold text-blue-700 hover:text-blue-900';
+        actionButton.textContent = action.label;
+        actionButton.addEventListener('click', () => {
+            toast.remove();
+            action.onClick();
+        });
+        content.appendChild(actionButton);
+    }
 
     const dismiss = document.createElement('button');
     dismiss.type = 'button';
