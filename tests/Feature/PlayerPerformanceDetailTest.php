@@ -217,6 +217,40 @@ class PlayerPerformanceDetailTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_vector_page_shows_wib_clock_and_match_clock_mode(): void
+    {
+        $analyst = User::create([
+            'name' => 'Clock Analyst',
+            'email' => 'clock-analyst@example.com',
+            'password' => 'password',
+            'role' => 'Analis',
+            'status' => 'Aktif',
+        ]);
+        $match = $this->createMatch($analyst, 'Clock Match', now()->subMinutes(15));
+        $kickoffAt = $match->match_date->copy()->timezone('Asia/Jakarta')->toIso8601String();
+
+        $this->actingAs($analyst)
+            ->get(route('matches.vector', $match))
+            ->assertOk()
+            ->assertSee('id="vector-match-clock"', false)
+            ->assertSee("data-kickoff-at=\"{$kickoffAt}\"", false)
+            ->assertSee("timeZone: 'Asia/Jakarta'", false)
+            ->assertSee("hourCycle: 'h23'", false)
+            ->assertSee('liveMode && elapsedSeconds >= 0', false)
+            ->assertSee('liveClockRestartAt = elapsedSinceKickoff >= 90 * 60 * 1000 ? Date.now() : null;', false)
+            ->assertSee('const clockStart = liveClockRestartAt !== null ? liveClockRestartAt : vectorMatchKickoff;', false)
+            ->assertDontSee('elapsedSeconds <= 90 * 60', false)
+            ->assertSee('Math.min(elapsedSeconds, 90 * 60)', false)
+            ->assertSee('Pertandingan selesai · waktu berhenti di 90 menit')
+            ->assertSee('id="mapping-panel" class="flex min-h-0 flex-1 flex-col overflow-hidden p-3"', false)
+            ->assertSee('id="event-list" class="flex max-h-[60vh] flex-col gap-2 overflow-y-auto overscroll-contain pr-1 md:max-h-[664px]"', false)
+            ->assertSee("row.className = 'flex h-12 shrink-0 items-center justify-between", false)
+            ->assertSee('function getVectorMinuteText(vector)', false)
+            ->assertSee('Math.floor((inputTimestamp - vectorMatchKickoff) / 60000)', false)
+            ->assertSee("if (vector.match_minute !== null && vector.match_minute !== undefined)", false)
+            ->assertSee('updateVectorMatchClock();', false);
+    }
+
     public function test_vector_subtypes_are_saved_and_validated_for_each_event_type(): void
     {
         $analyst = User::create([
@@ -246,10 +280,16 @@ class PlayerPerformanceDetailTest extends TestCase
             $player->id => ['position' => 'CM'],
             $substitute->id => ['position' => 'Cadangan'],
         ]);
+        $kickoffAt = $match->match_date->copy()->timezone('Asia/Jakarta')->toIso8601String();
 
         $this->actingAs($analyst)
             ->get(route('matches.vector', $match))
             ->assertOk()
+            ->assertSee('id="vector-match-clock"', false)
+            ->assertSee("data-kickoff-at=\"{$kickoffAt}\"", false)
+            ->assertSee("timeZone: 'Asia/Jakarta'", false)
+            ->assertSee("hourCycle: 'h23'", false)
+            ->assertSee('updateVectorMatchClock();', false)
             ->assertSee('CADANGAN')
             ->assertSee('id="btn-player-'.$substitute->id.'"', false)
             ->assertSee('aria-hidden="true" class="shrink-0 px-1 text-slate-300">|</span>', false)

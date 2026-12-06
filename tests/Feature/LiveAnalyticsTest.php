@@ -17,10 +17,28 @@ class LiveAnalyticsTest extends TestCase
     public function test_live_analytics_uses_popular_names_and_shows_goalkeeper_statistics(): void
     {
         [$analyst, $match, $goalkeeper] = $this->createMatchWithPlayers();
+        $kickoffAt = $match->match_date->copy()->timezone('Asia/Jakarta')->toIso8601String();
 
         $this->actingAs($analyst)
             ->get(route('matches.live', $match))
             ->assertOk()
+            ->assertSee('id="live-match-clock"', false)
+            ->assertSee("data-kickoff-at=\"{$kickoffAt}\"", false)
+            ->assertSee("timeZone: 'Asia/Jakarta'", false)
+            ->assertSee("hourCycle: 'h23'", false)
+            ->assertSee('90 * 60', false)
+            ->assertSee('id="stat-save-status"', false)
+            ->assertSee('aria-live="polite"', false)
+            ->assertSee('Tersimpan otomatis')
+            ->assertSee("text: 'Menyimpan...'", false)
+            ->assertSee("text: 'Gagal menyimpan'", false)
+            ->assertDontSee('<span>Simpan</span>', false)
+            ->assertSee('data-number="01"', false)
+            ->assertSee('data-stat-key="1" data-stat-label="Shots on target"', false)
+            ->assertSee('data-stat-key="3" data-stat-label="Goal"', false)
+            ->assertSee('[${time} WIB] [Pertandingan ${getMatchTimeAt(timestamp)}] ${player} | ${stat} ${actionText}', false)
+            ->assertSee('UNDO · ${player} | ${stat}', false)
+            ->assertDontSee('entry.innerText = `[${time}] Player ${playerId} | Key: ${key} | ${actionText}`', false)
             ->assertSee(route('reports.match.csv', $match->id), false)
             ->assertSee('Keeper One')
             ->assertDontSee('Full Goalkeeper Name')

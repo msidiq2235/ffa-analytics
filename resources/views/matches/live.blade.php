@@ -10,6 +10,7 @@
 @php
     // ===== Helper tampilan (tidak mengubah logika / ID / fungsi JS) =====
     $liveAnalyticsLocked = (bool) $match->live_analytics_locked;
+    $kickoffAt = $match->match_date->copy()->timezone('Asia/Jakarta')->toIso8601String();
     $jersey = fn($p, $d = '00') => $p->jersey_number ?? $p->no_punggung ?? $p->number ?? $d;
 
     $offsets = ['LW' => 'mt-12', 'RW' => 'mt-12', 'DM' => 'mt-14', 'CB' => 'mt-8'];
@@ -20,7 +21,7 @@
         $off = $offsets[$pos] ?? '';
         $name = e($displayName);
         $num = e($jersey($p, $default));
-        return '<div class="flex flex-col items-center cursor-pointer pitch-player group ' . $off . '" role="button" tabindex="0" aria-label="Pilih ' . e($displayName) . '" data-id="' . $p->id . '" data-name="' . e($displayName) . '" data-position="' . e($pos) . '">'
+        return '<div class="flex flex-col items-center cursor-pointer pitch-player group ' . $off . '" role="button" tabindex="0" aria-label="Pilih ' . e($displayName) . '" data-id="' . $p->id . '" data-name="' . e($displayName) . '" data-number="' . $num . '" data-position="' . e($pos) . '">'
             . '<span class="text-xs font-medium text-white mb-1.5 truncate max-w-[110px] text-center">' . $name . '</span>'
             . '<div class="pitch-circle w-10 h-10 rounded-full bg-slate-800 border-2 border-white/80 text-white flex items-center justify-center text-xs font-bold transition-colors shadow-sm">' . $num . '</div>'
             . '</div>';
@@ -39,7 +40,7 @@
         $shortcut = $shortcut ?? $key;
         $disabled = $liveAnalyticsLocked ? 'disabled aria-disabled="true"' : '';
         $disabledClass = $liveAnalyticsLocked ? 'opacity-40 cursor-not-allowed' : '';
-        return '<div class="flex items-stretch gap-2 h-full min-h-[52px]">'
+        return '<div data-stat-key="' . e($key) . '" data-stat-label="' . e($label) . '" class="flex items-stretch gap-2 h-full min-h-[52px]">'
             . '<div class="aspect-square h-full min-w-[42px] shrink-0 bg-blue-50 border border-blue-100 rounded-lg flex items-center justify-center text-sm font-semibold text-blue-700">' . $shortcut . '</div>'
             . '<div class="flex-1 min-w-0 bg-white border border-slate-200 rounded-lg px-2.5 flex items-center justify-between gap-2">'
             . '<span class="text-xs font-medium text-slate-700 leading-tight">' . $label . '</span>'
@@ -76,6 +77,16 @@
                     <span class="truncate text-sm font-medium text-slate-700">{{ $player->popular_name ?: $player->name }}</span>
                 </div>
                 @endforeach
+            </div>
+        </div>
+
+        <div id="live-match-clock" data-kickoff-at="{{ $kickoffAt }}" class="shrink-0 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <p id="live-match-clock-label" class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Waktu WIB</p>
+                    <p id="live-match-clock-caption" class="mt-1 text-[10px] font-medium text-slate-500">Jam Indonesia Barat</p>
+                </div>
+                <time id="live-match-clock-value" class="font-mono text-2xl font-black tabular-nums text-[#183262]" aria-live="off">--:--:--</time>
             </div>
         </div>
 
@@ -298,10 +309,10 @@
 
         <!-- Tombol Aksi Bawah -->
         <div class="flex shrink-0 flex-wrap gap-2">
-            <button {{ $liveAnalyticsLocked ? 'disabled aria-disabled="true"' : '' }} class="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-blue-700 px-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-40">
-                <i data-lucide="save" class="h-4 w-4"></i>
-                <span>Simpan</span>
-            </button>
+            <div id="stat-save-status" role="status" aria-live="polite" title="{{ $liveAnalyticsLocked ? 'Input statistik sedang terkunci.' : 'Setiap perubahan statistik disimpan otomatis.' }}" class="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-semibold shadow-sm {{ $liveAnalyticsLocked ? 'border-slate-200 bg-slate-100 text-slate-500' : 'border-emerald-200 bg-emerald-50 text-emerald-700' }}">
+                <span id="stat-save-status-icon" aria-hidden="true" class="inline-flex h-4 w-4 items-center justify-center font-black">{{ $liveAnalyticsLocked ? '!' : '✓' }}</span>
+                <span id="stat-save-status-label">{{ $liveAnalyticsLocked ? 'Input terkunci' : 'Tersimpan otomatis' }}</span>
+            </div>
             @if(auth()->user()->role === 'Analis' || session('active_role') === 'Analis')
             <form action="{{ route($liveAnalyticsLocked ? 'matches.unlock' : 'matches.lock', $match) }}" method="POST" class="m-0 flex-1" onsubmit="return confirm('{{ $liveAnalyticsLocked ? 'Buka kembali kunci Live Analytics?' : 'Kunci Live Analytics? Data statistik tidak dapat diubah sampai dibuka kembali.' }}');">
                 @csrf
@@ -328,6 +339,43 @@ let inputMode = false;
 let matchId = {{ $match->id }};
 let csrfToken = '{{ csrf_token() }}';
 let inputHistory = [];
+let pendingStatisticSaves = 0;
+let latestStatisticSaveError = null;
+
+function setStatisticSaveStatus(status, detail = '') {
+    const container = document.getElementById('stat-save-status');
+    const icon = document.getElementById('stat-save-status-icon');
+    const label = document.getElementById('stat-save-status-label');
+    const states = {
+        saving: {
+            text: 'Menyimpan...',
+            classes: ['border-blue-200', 'bg-blue-50', 'text-blue-700']
+        },
+        saved: {
+            text: 'Tersimpan otomatis',
+            classes: ['border-emerald-200', 'bg-emerald-50', 'text-emerald-700']
+        },
+        error: {
+            text: 'Gagal menyimpan',
+            classes: ['border-rose-200', 'bg-rose-50', 'text-rose-700']
+        }
+    };
+    const icons = { saving: '', saved: '✓', error: '!' };
+    const currentState = states[status];
+
+    container.classList.remove(
+        'border-blue-200', 'bg-blue-50', 'text-blue-700',
+        'border-emerald-200', 'bg-emerald-50', 'text-emerald-700',
+        'border-rose-200', 'bg-rose-50', 'text-rose-700'
+    );
+    container.classList.add(...currentState.classes);
+    container.title = detail || currentState.text;
+    label.textContent = currentState.text;
+    icon.textContent = icons[status];
+    icon.className = status === 'saving'
+        ? 'h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent'
+        : 'inline-flex h-4 w-4 items-center justify-center font-black';
+}
 
 function toggleInputMode() {
     inputMode = !inputMode;
@@ -394,8 +442,15 @@ function selectPlayer(playerId, playerName, position = '') {
     .catch(error => console.error(error));
 }
 
-function executeStatUpdate(playerId, statKey, action, isUndo) {
+function executeStatUpdate(playerId, statKey, action, isUndo, historyDetails = null) {
     if(!playerId || liveAnalyticsLocked) return;
+    const historyPlayer = historyDetails ? historyDetails.player : getPlayerDisplayName(playerId);
+    const historyStat = historyDetails ? historyDetails.stat : getStatDisplayName(statKey);
+    const inputTimestamp = Date.now();
+    if (pendingStatisticSaves === 0) latestStatisticSaveError = null;
+    pendingStatisticSaves++;
+    setStatisticSaveStatus('saving');
+
     fetch(`/matches/${matchId}/statistics`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
@@ -406,44 +461,82 @@ function executeStatUpdate(playerId, statKey, action, isUndo) {
         return res.json();
     })
     .then(data => {
-        if(data.success) {
-            if(playerId === activePlayerId) {
-                document.getElementById(`val-${statKey}`).innerText = data.current_value;
-            }
-            if(!isUndo) {
-                inputHistory.push({ playerId: playerId, statKey: statKey, action: action });
-                logHistory(playerId, statKey, action);
-            } else {
-                logUndoHistory(playerId, statKey);
-            }
+        if (!data.success) throw new Error(data.error || 'Server tidak mengonfirmasi penyimpanan statistik.');
+
+        if(playerId === activePlayerId) {
+            document.getElementById(`val-${statKey}`).innerText = data.current_value;
+        }
+        if(!isUndo) {
+            inputHistory.push({ playerId: playerId, statKey: statKey, action: action, player: historyPlayer, stat: historyStat });
+            logHistory(historyPlayer, historyStat, action, inputTimestamp);
+        } else {
+            logUndoHistory(historyPlayer, historyStat, inputTimestamp);
+        }
+
+        pendingStatisticSaves--;
+        if (pendingStatisticSaves === 0) {
+            setStatisticSaveStatus(latestStatisticSaveError ? 'error' : 'saved', latestStatisticSaveError || '');
         }
     })
-    .catch(error => console.error(error));
+    .catch(error => {
+        pendingStatisticSaves--;
+        latestStatisticSaveError = error.message || 'Terjadi kesalahan saat menyimpan statistik.';
+        console.error(error);
+        if (pendingStatisticSaves === 0) setStatisticSaveStatus('error', latestStatisticSaveError);
+    });
 }
 
 function undoLastInput() {
     if(inputHistory.length === 0) return;
     const lastAction = inputHistory.pop();
     const reverseAction = lastAction.action === 'increment' ? 'decrement' : 'increment';
-    executeStatUpdate(lastAction.playerId, lastAction.statKey, reverseAction, true);
+    executeStatUpdate(lastAction.playerId, lastAction.statKey, reverseAction, true, lastAction);
 }
 
-function logHistory(playerId, key, action) {
+function getPlayerDisplayName(playerId) {
+    const player = Array.from(document.querySelectorAll('.pitch-player, .bench-player'))
+        .find(element => String(element.dataset.id) === String(playerId));
+    if (!player) throw new Error(`Player ${playerId} is not available in the match roster.`);
+
+    const jerseyNumber = player.dataset.number;
+    return jerseyNumber ? `${player.dataset.name} (#${jerseyNumber})` : player.dataset.name;
+}
+
+function getStatDisplayName(statKey) {
+    const statRow = Array.from(document.querySelectorAll('[data-stat-key]'))
+        .find(element => element.dataset.statKey === String(statKey));
+    if (!statRow) throw new Error(`Statistic ${statKey} does not have a display label.`);
+
+    return statRow.dataset.statLabel;
+}
+
+function getMatchTimeAt(timestamp) {
+    const elapsedSeconds = Math.floor((timestamp - liveMatchKickoff) / 1000);
+    if (elapsedSeconds < 0) return 'Kick-off belum dimulai';
+
+    const matchSeconds = Math.min(elapsedSeconds, 90 * 60);
+    const minutes = String(Math.floor(matchSeconds / 60)).padStart(2, '0');
+    const seconds = String(matchSeconds % 60).padStart(2, '0');
+
+    return `${minutes}:${seconds}`;
+}
+
+function logHistory(player, stat, action, timestamp) {
     const historyLog = document.getElementById('history-log');
-    const time = new Date().toLocaleTimeString();
+    const time = liveWibFormatter.format(timestamp);
     const actionText = action === 'increment' ? '+1' : '-1';
     const entry = document.createElement('div');
     entry.className = 'border-b border-slate-200 py-1';
-    entry.innerText = `[${time}] Player ${playerId} | Key: ${key} | ${actionText}`;
+    entry.innerText = `[${time} WIB] [Pertandingan ${getMatchTimeAt(timestamp)}] ${player} | ${stat} ${actionText}`;
     historyLog.prepend(entry);
 }
 
-function logUndoHistory(playerId, key) {
+function logUndoHistory(player, stat, timestamp) {
     const historyLog = document.getElementById('history-log');
-    const time = new Date().toLocaleTimeString();
+    const time = liveWibFormatter.format(timestamp);
     const entry = document.createElement('div');
     entry.className = 'border-b border-red-200 py-1 text-red-500 font-bold';
-    entry.innerText = `[${time}] UNDO Player ${playerId} | Key: ${key}`;
+    entry.innerText = `[${time} WIB] [Pertandingan ${getMatchTimeAt(timestamp)}] UNDO · ${player} | ${stat}`;
     historyLog.prepend(entry);
 }
 
@@ -554,5 +647,41 @@ function dropToPitch(e) {
 document.addEventListener("DOMContentLoaded", function() {
     if (window.lucide) window.lucide.createIcons();
 });
+
+const liveMatchClock = document.getElementById('live-match-clock');
+const liveMatchKickoff = new Date(liveMatchClock.dataset.kickoffAt).getTime();
+const liveWibFormatter = new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'Asia/Jakarta',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23'
+});
+
+function updateLiveMatchClock() {
+    const now = Date.now();
+    const elapsedSeconds = Math.floor((now - liveMatchKickoff) / 1000);
+    const isInMatch = elapsedSeconds >= 0 && elapsedSeconds <= 90 * 60;
+    const value = document.getElementById('live-match-clock-value');
+    const label = document.getElementById('live-match-clock-label');
+    const caption = document.getElementById('live-match-clock-caption');
+
+    if (isInMatch) {
+        const matchSeconds = Math.min(elapsedSeconds, 90 * 60);
+        const minutes = String(Math.floor(matchSeconds / 60)).padStart(2, '0');
+        const seconds = String(matchSeconds % 60).padStart(2, '0');
+        value.textContent = `${minutes}:${seconds}`;
+        label.textContent = 'Waktu Pertandingan';
+        caption.textContent = 'Berjalan sejak kick-off · maksimal 90 menit';
+        return;
+    }
+
+    value.textContent = liveWibFormatter.format(now);
+    label.textContent = 'Waktu WIB';
+    caption.textContent = 'Jam Indonesia Barat';
+}
+
+updateLiveMatchClock();
+setInterval(updateLiveMatchClock, 1000);
 </script>
 @endsection

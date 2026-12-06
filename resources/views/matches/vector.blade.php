@@ -27,7 +27,7 @@
     [data-lucide] { flex-shrink: 0; }
 </style>
 
-<div class="grid min-h-[calc(100vh-12rem)] grid-cols-1 gap-4 md:grid-cols-12">
+<div class="grid grid-cols-1 gap-4 md:h-[calc(100vh-12rem)] md:min-h-0 md:grid-cols-12">
     @if(session('success'))
     <div role="status" class="col-span-full rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
         {{ session('success') }}
@@ -75,10 +75,10 @@
         </div>
     </section>
 
-    <section class="flex min-w-0 flex-col gap-3 md:col-span-5">
+    <section class="flex min-h-0 min-w-0 flex-col gap-3 md:col-span-5">
         <div class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
             <div class="flex flex-wrap items-center gap-2">
-                <button type="button" id="live-mode-toggle" onclick="toggleLiveMode()" aria-pressed="false" title="LIVE ON mencatat waktu dari jam perangkat" class="inline-flex shrink-0 items-center gap-2 rounded-full border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-bold text-slate-600 transition-colors">
+                <button type="button" id="live-mode-toggle" onclick="toggleLiveMode()" aria-pressed="false" title="LIVE ON menampilkan menit pertandingan; laga yang sudah selesai dimulai lagi dari 00:00" class="inline-flex shrink-0 items-center gap-2 rounded-full border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-bold text-slate-600 transition-colors">
                     <span class="h-2 w-2 rounded-full bg-slate-400" id="live-mode-indicator"></span>
                     <span id="live-mode-label">LIVE OFF</span>
                 </button>
@@ -87,13 +87,20 @@
                 <button id="btn-action-PASS" onclick="setAction('PASS')" class="action-btn rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-600 transition-colors hover:bg-green-50 hover:text-green-600">PASS</button>
                 <button id="btn-action-CROSS" onclick="setAction('CROSS')" class="action-btn rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-600 transition-colors hover:bg-purple-50 hover:text-purple-600">CROSS</button>
             </div>
+            <div id="vector-match-clock" data-kickoff-at="{{ $match->match_date->copy()->timezone('Asia/Jakarta')->toIso8601String() }}" class="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
+                <div>
+                    <p id="vector-match-clock-label" class="text-[9px] font-bold uppercase tracking-widest text-slate-400">Waktu WIB · LIVE OFF</p>
+                    <p id="vector-match-clock-caption" class="mt-1 text-[10px] text-slate-500">Jam Indonesia Barat</p>
+                </div>
+                <time id="vector-match-clock-value" class="font-mono text-xl font-black tabular-nums text-[#183262]" aria-live="off">--:--:--</time>
+            </div>
             <div id="event-subtypes" class="mt-3 hidden border-t border-slate-100 pt-3">
                 <div id="subtype-title" class="mb-2 text-[10px] font-bold tracking-wider text-slate-400">PILIH SUBTYPE</div>
                 <div id="subtype-buttons" class="flex flex-wrap gap-2"></div>
             </div>
         </div>
 
-        <div class="flex min-h-[500px] flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div class="flex min-h-[500px] flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm md:min-h-0">
             <div class="flex h-14 shrink-0 items-center gap-2 bg-gradient-to-r from-[#263a8b] to-[#4a7bf0] px-4">
                 <span class="truncate text-sm font-bold text-white" id="active-indicator">Pilih pemain untuk melihat ringkasan</span>
             </div>
@@ -106,8 +113,8 @@
                 </button>
             </div>
 
-            <div id="mapping-panel" class="flex-1 overflow-y-auto p-3">
-                <div id="event-list" class="flex flex-col gap-2"></div>
+            <div id="mapping-panel" class="flex min-h-0 flex-1 flex-col overflow-hidden p-3">
+                <div id="event-list" class="flex max-h-[60vh] flex-col gap-2 overflow-y-auto overscroll-contain pr-1 md:max-h-[664px]"></div>
                 <div id="empty-event-list" class="flex h-40 flex-col items-center justify-center gap-2 text-center text-xs text-slate-400">
                     <i data-lucide="mouse-pointer-click" class="h-7 w-7 text-slate-300"></i>
                     Pilih pemain dan event, lalu gambar vektor di lapangan.
@@ -210,6 +217,7 @@ let selectedPlayerName = '';
 let selectedAction = null;
 let selectedSubtype = null;
 let liveMode = false;
+let liveClockRestartAt = null;
 let currentStartPoint = null;
 let activeDrag = null;
 let gridPoints = [];
@@ -238,10 +246,51 @@ const manualMinuteInput = document.getElementById('manual-minute-input');
 function renderIcons() {
     if (window.lucide) lucide.createIcons({ attrs: { 'stroke-width': 2 } });
 }
+
+const vectorMatchClock = document.getElementById('vector-match-clock');
+const vectorMatchKickoff = new Date(vectorMatchClock.dataset.kickoffAt).getTime();
+const vectorWibFormatter = new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'Asia/Jakarta',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23'
+});
+
+function updateVectorMatchClock() {
+    const now = Date.now();
+    const clockStart = liveClockRestartAt !== null ? liveClockRestartAt : vectorMatchKickoff;
+    const elapsedSeconds = Math.floor((now - clockStart) / 1000);
+    const isInMatch = liveMode && elapsedSeconds >= 0;
+    const value = document.getElementById('vector-match-clock-value');
+    const label = document.getElementById('vector-match-clock-label');
+    const caption = document.getElementById('vector-match-clock-caption');
+
+    if (isInMatch) {
+        const matchSeconds = Math.min(elapsedSeconds, 90 * 60);
+        const minutes = String(Math.floor(matchSeconds / 60)).padStart(2, '0');
+        const seconds = String(matchSeconds % 60).padStart(2, '0');
+        value.textContent = `${minutes}:${seconds}`;
+        label.textContent = 'Waktu Pertandingan · LIVE ON';
+        caption.textContent = elapsedSeconds >= 90 * 60
+            ? 'Pertandingan selesai · waktu berhenti di 90 menit'
+            : 'Menit berjalan dari waktu kick-off · maksimal 90 menit';
+        return;
+    }
+
+    value.textContent = vectorWibFormatter.format(now);
+    label.textContent = `Waktu WIB · LIVE ${liveMode ? 'ON' : 'OFF'}`;
+    caption.textContent = liveMode
+        ? 'Menunggu waktu kick-off pertandingan'
+        : 'Jam Indonesia Barat';
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     renderIcons();
     updateEventList();
     updateSummary();
+    updateVectorMatchClock();
+    setInterval(updateVectorMatchClock, 1000);
 });
 
 function calculateGrid() {
@@ -485,6 +534,11 @@ function setPanel(panel) {
 
 function toggleLiveMode() {
     liveMode = !liveMode;
+    if (liveMode) {
+        const elapsedSinceKickoff = Date.now() - vectorMatchKickoff;
+        liveClockRestartAt = elapsedSinceKickoff >= 90 * 60 * 1000 ? Date.now() : null;
+    }
+
     const toggle = document.getElementById('live-mode-toggle');
     const indicatorEl = document.getElementById('live-mode-indicator');
     const label = document.getElementById('live-mode-label');
@@ -500,6 +554,7 @@ function toggleLiveMode() {
     indicatorEl.classList.toggle('animate-pulse', liveMode);
     indicatorEl.classList.toggle('bg-slate-400', !liveMode);
     label.textContent = liveMode ? 'LIVE ON' : 'LIVE OFF';
+    updateVectorMatchClock();
 }
 
 function updateIndicator() {
@@ -542,13 +597,11 @@ function updateEventList() {
     vectors.slice().reverse().forEach((v, idx) => {
         const color = getActionColor(v.action_type, v.subtype);
         const subLabel = v.subtype ? v.subtype.replace(/_/g, ' ') : '-';
-        const timeText = v.match_minute !== null && v.match_minute !== undefined
-            ? `${v.match_minute}'`
-            : (v.input_time ? new Date(v.input_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-');
+        const timeText = getVectorMinuteText(v);
         const isPending = !v.id;
 
         const row = document.createElement('div');
-        row.className = 'flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs';
+        row.className = 'flex h-12 shrink-0 items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs';
         row.innerHTML = `
             <div class="flex items-center gap-2.5 min-w-0">
                 <span class="h-3 w-3 shrink-0 rounded-full" style="background-color:${color}"></span>
@@ -566,6 +619,23 @@ function updateEventList() {
         `;
         eventList.appendChild(row);
     });
+}
+
+function getVectorMinuteText(vector) {
+    if (vector.match_minute !== null && vector.match_minute !== undefined) {
+        return `${vector.match_minute}'`;
+    }
+
+    if (!vector.input_time) return '-';
+
+    const inputTimestamp = new Date(vector.input_time).getTime();
+    const elapsedMinutes = Math.floor((inputTimestamp - vectorMatchKickoff) / 60000);
+
+    if (elapsedMinutes < 0) {
+        return `${vectorWibFormatter.format(inputTimestamp)} WIB`;
+    }
+
+    return `${Math.min(elapsedMinutes, 90)}'`;
 }
 
 function updateSummary() {
