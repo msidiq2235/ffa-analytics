@@ -26,11 +26,12 @@ $activeRole = in_array($realRole, ['Super Admin', 'Admin'], true)
 : $realRole;
 $isPlayerRole = $realRole === 'Pemain';
 $isCoachRole = $activeRole === 'Pelatih';
-$hasMobileDrawer = $isPlayerRole || $isCoachRole;
-$mobileDrawerBreakpoint = $isCoachRole ? 1280 : 1024;
+$isAnalystRole = $activeRole === 'Analis';
+$hasMobileDrawer = $isPlayerRole || $isCoachRole || $isAnalystRole;
+$mobileDrawerBreakpoint = $isCoachRole || $isAnalystRole ? 1280 : 1024;
 @endphp
 <div class="flex min-h-screen overflow-hidden">
-<aside id="sidebar" class="{{ $isCoachRole ? 'fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full xl:static xl:z-20 xl:translate-x-0' : ($isPlayerRole ? 'fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full lg:static lg:z-20 lg:translate-x-0' : 'flex') }} w-64 bg-[#183262] text-slate-300 flex-col shrink-0 min-h-screen transition-all duration-300 ease-in-out">
+<aside id="sidebar" class="{{ ($isCoachRole || $isAnalystRole) ? 'fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full xl:static xl:z-20 xl:translate-x-0' : ($isPlayerRole ? 'fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full lg:static lg:z-20 lg:translate-x-0' : 'flex') }} w-64 bg-[#183262] text-slate-300 flex-col shrink-0 min-h-screen transition-all duration-300 ease-in-out">
 <div class="h-20 flex items-center px-6 border-b border-white/10 shrink-0 sidebar-header transition-all">
 <div class="flex items-center gap-3 sidebar-item w-full">
 <div class="w-9 h-9 bg-white rounded-lg flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
@@ -190,17 +191,17 @@ setTimeout(() => { sidebar.classList.add('transition-all', 'duration-300'); }, 5
 <p class="mt-0.5 hidden max-w-3xl truncate text-xs font-medium text-slate-400 sm:block">@yield('subheader')</p>
 </div>
 </div>
-<div>
+<div class="{{ $isAnalystRole ? 'min-w-0 max-w-[52%] sm:max-w-none' : '' }}">
 @yield('header_action')
 </div>
 </header>
-<main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 {{ $isCoachRole ? 'pb-24 xl:pb-8' : '' }} bg-[#F8FAFC]">
+<main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 {{ ($isCoachRole || $isAnalystRole) ? 'pb-24 xl:pb-8' : '' }} bg-[#F8FAFC]">
 @yield('content')
 </main>
 </div>
 </div>
 @if($hasMobileDrawer)
-<button id="{{ $isCoachRole ? 'coach-sidebar-backdrop' : 'player-sidebar-backdrop' }}" type="button" class="fixed inset-0 z-30 hidden bg-slate-950/40 {{ $isCoachRole ? 'xl:hidden' : 'lg:hidden' }}" aria-label="Tutup navigasi" onclick="toggleSidebar(false)"></button>
+<button id="{{ $isCoachRole ? 'coach-sidebar-backdrop' : ($isAnalystRole ? 'analyst-sidebar-backdrop' : 'player-sidebar-backdrop') }}" type="button" class="fixed inset-0 z-30 hidden bg-slate-950/40 {{ ($isCoachRole || $isAnalystRole) ? 'xl:hidden' : 'lg:hidden' }}" aria-label="Tutup navigasi" onclick="toggleSidebar(false)"></button>
 @endif
 @if($isCoachRole)
 <nav class="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-2 pt-2 shadow-[0_-4px_16px_rgb(15,23,42,0.08)] backdrop-blur xl:hidden" style="padding-bottom: max(env(safe-area-inset-bottom), 0.5rem)" aria-label="Navigasi pelatih">
@@ -211,6 +212,23 @@ setTimeout(() => { sidebar.classList.add('transition-all', 'duration-300'); }, 5
             ['label' => 'Tim', 'icon' => 'shield', 'route' => 'clubs.index', 'active' => request()->routeIs('clubs.*')],
             ['label' => 'Pemain', 'icon' => 'users-round', 'route' => 'players.index', 'active' => request()->routeIs('players.*')],
             ['label' => 'Performa', 'icon' => 'chart-no-axes-combined', 'route' => 'performa.index', 'active' => request()->routeIs('performa.*', 'reports.*')],
+        ] as $item)
+            <a href="{{ route($item['route']) }}" class="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl {{ $item['active'] ? 'text-[#4062D6]' : 'text-slate-400 hover:text-slate-600' }}">
+                <i data-lucide="{{ $item['icon'] }}" class="h-5 w-5"></i>
+                <span class="text-[9px] font-bold">{{ $item['label'] }}</span>
+            </a>
+        @endforeach
+    </div>
+</nav>
+@elseif($isAnalystRole)
+<nav class="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-2 pt-2 shadow-[0_-4px_16px_rgb(15,23,42,0.08)] backdrop-blur xl:hidden" style="padding-bottom: max(env(safe-area-inset-bottom), 0.5rem)" aria-label="Navigasi analis">
+    <div class="mx-auto grid max-w-xl grid-cols-5">
+        @foreach([
+            ['label' => 'Home', 'icon' => 'layout-dashboard', 'route' => 'dashboard', 'active' => request()->routeIs('dashboard')],
+            ['label' => 'Jadwal', 'icon' => 'calendar-days', 'route' => 'matches.index', 'active' => request()->routeIs('matches.*')],
+            ['label' => 'Performa', 'icon' => 'chart-no-axes-combined', 'route' => 'performa.index', 'active' => request()->routeIs('performa.*', 'reports.player.*')],
+            ['label' => 'Laporan', 'icon' => 'file-text', 'route' => 'reports.index', 'active' => request()->routeIs('reports.*') && !request()->routeIs('reports.player.*')],
+            ['label' => 'Akun', 'icon' => 'settings', 'route' => 'profile.index', 'active' => request()->routeIs('profile.*')],
         ] as $item)
             <a href="{{ route($item['route']) }}" class="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl {{ $item['active'] ? 'text-[#4062D6]' : 'text-slate-400 hover:text-slate-600' }}">
                 <i data-lucide="{{ $item['icon'] }}" class="h-5 w-5"></i>

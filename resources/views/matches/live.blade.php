@@ -58,11 +58,11 @@
     .pitch-player.is-selected:hover .pitch-circle { background-color: #3b82f6; }
 </style>
 
-<div class="flex w-full flex-col items-stretch gap-5 lg:h-[calc(100vh-150px)] lg:min-h-0 lg:flex-row">
+<div class="flex w-full flex-col items-stretch gap-5 xl:h-[calc(100vh-150px)] xl:min-h-0 xl:flex-row">
 
     <!-- KOLOM KIRI: Cadangan + Roster + Kembali -->
-    <div class="flex min-h-0 w-full shrink-0 flex-col gap-4 lg:w-[280px] xl:w-[300px]">
-        <div class="flex min-h-[300px] flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm lg:min-h-0">
+    <div class="flex min-h-0 w-full shrink-0 flex-col gap-4 xl:w-[240px] 2xl:w-[300px]">
+        <div class="flex min-h-[300px] flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm xl:min-h-0">
             <div class="flex shrink-0 items-center justify-between border-b border-blue-900 bg-gradient-to-r from-[#263a8b] to-[#4a7bf0] px-4 py-4 text-white">
                 <div class="flex items-center gap-2 text-lg font-semibold">
                     <i data-lucide="users" class="h-5 w-5 text-blue-100"></i>
@@ -110,7 +110,7 @@
     <!-- KOLOM TENGAH: Lapangan, toggle & Histori Input -->
     <div class="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-4">
         <!-- Lapangan -->
-        <div class="relative flex min-h-[520px] flex-[2.6] flex-col items-center justify-center overflow-hidden rounded-xl border border-emerald-900/20 bg-[#164a27] p-4 shadow-sm lg:min-h-0" id="pitch-container" ondragover="allowDrop(event)" ondrop="dropToPitch(event)">
+        <div class="relative flex min-h-[520px] flex-[2.6] flex-col items-center justify-center overflow-hidden rounded-xl border border-emerald-900/20 bg-[#164a27] p-4 shadow-sm xl:min-h-0" id="pitch-container" ondragover="allowDrop(event)" ondrop="dropToPitch(event)">
             <div class="absolute inset-0 border-[2px] border-white/25 m-9 pointer-events-none"></div>
             <div class="absolute top-9 left-1/2 -translate-x-1/2 w-[60%] h-[15%] border-[2px] border-white/25 pointer-events-none"></div>
             <div class="absolute bottom-9 left-1/2 -translate-x-1/2 w-[60%] h-[15%] border-[2px] border-white/25 pointer-events-none"></div>
@@ -165,7 +165,7 @@
         </div>
 
         <!-- Histori Input -->
-        <div class="flex min-h-[150px] flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm lg:min-h-0">
+        <div class="flex min-h-[150px] flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm xl:min-h-0">
             <div class="flex shrink-0 items-center gap-2 border-b border-blue-900 bg-gradient-to-r from-[#263a8b] to-[#4a7bf0] px-4 py-2.5 text-base font-semibold text-white">
                 <i data-lucide="history" class="h-4 w-4 text-blue-100"></i>
                 <span>HISTORI INPUT</span>
@@ -179,7 +179,7 @@
     </div>
 
     <!-- KOLOM KANAN: Panel Statistik -->
-    <div class="flex min-h-0 w-full shrink-0 flex-col gap-4 lg:w-[42%]">
+    <div class="flex min-h-0 w-full shrink-0 flex-col gap-4 xl:w-[38%] 2xl:w-[42%]">
         <div class="flex h-[72px] shrink-0 items-center gap-3 rounded-xl bg-gradient-to-r from-[#263a8b] to-[#4a7bf0] px-5 text-white shadow-sm" id="active-player-name">
             <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-blue-100">
                 <i data-lucide="user-round" class="h-4 w-4"></i>
@@ -187,7 +187,7 @@
             <span class="truncate text-xl font-semibold text-white">Pilih Pemain di Lapangan</span>
         </div>
 
-        <div class="relative min-h-[360px] flex-1 lg:min-h-0">
+        <div class="relative min-h-[360px] flex-1 xl:min-h-0">
             <!-- Panel Isi Statistik -->
             <div class="hidden h-full flex-col gap-3 overflow-y-auto pr-1" id="stats-panel">
                 <div id="field-stats" class="flex flex-col gap-3">

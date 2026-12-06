@@ -5,7 +5,7 @@
 @section('subheader', $match->title . ' - ' . \Carbon\Carbon::parse($match->match_date)->format('M d, Y'))
 
 @section('header_action')
-<div class="flex items-center gap-3">
+<div class="flex flex-wrap items-center justify-end gap-2">
     <a href="{{ route('matches.index') }}" class="px-4 py-2 bg-slate-100 text-slate-600 font-semibold rounded-lg border border-slate-200 hover:bg-slate-200 flex items-center gap-2 transition-colors">
         <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali
     </a>
@@ -27,13 +27,13 @@
     [data-lucide] { flex-shrink: 0; }
 </style>
 
-<div class="grid grid-cols-1 gap-4 md:h-[calc(100vh-12rem)] md:min-h-0 md:grid-cols-12">
+<div class="grid grid-cols-1 gap-4 xl:h-[calc(100vh-12rem)] xl:min-h-0 xl:grid-cols-12">
     @if(session('success'))
     <div role="status" class="col-span-full rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
         {{ session('success') }}
     </div>
     @endif
-    <section class="flex min-w-0 flex-col gap-4 md:col-span-7">
+    <section class="flex min-w-0 flex-col gap-4 xl:col-span-7">
         <div class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
             <div class="flex items-center gap-3 overflow-x-auto">
                 <span class="shrink-0 text-xs font-bold tracking-wider text-slate-400">PLAYER</span>
@@ -54,7 +54,7 @@
             </div>
         </div>
 
-        <div class="relative flex min-h-[400px] flex-1 flex-col">
+        <div class="relative flex min-h-[400px] flex-1 flex-col xl:min-h-0">
             <div class="relative flex-1 overflow-hidden rounded-xl border-4 border-white bg-[#164a27] shadow-lg" id="pitch-container">
                 <div class="relative mx-auto h-full w-[88%] bg-[#164a27]" id="pitch-surface">
                     <div class="pointer-events-none absolute inset-[5%] rounded border-2 border-white/40"></div>
@@ -75,7 +75,7 @@
         </div>
     </section>
 
-    <section class="flex min-h-0 min-w-0 flex-col gap-3 md:col-span-5">
+    <section class="flex min-h-0 min-w-0 flex-col gap-3 xl:col-span-5">
         <div class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
             <div class="flex flex-wrap items-center gap-2">
                 <button type="button" id="live-mode-toggle" onclick="toggleLiveMode()" aria-pressed="false" title="LIVE ON menampilkan menit pertandingan; laga yang sudah selesai dimulai lagi dari 00:00" class="inline-flex shrink-0 items-center gap-2 rounded-full border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-bold text-slate-600 transition-colors">
@@ -104,7 +104,7 @@
             </div>
         </div>
 
-        <div class="flex min-h-[500px] flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm md:min-h-0">
+        <div class="flex min-h-[500px] flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm xl:min-h-0">
             <div class="flex h-14 shrink-0 items-center gap-2 bg-gradient-to-r from-[#263a8b] to-[#4a7bf0] px-4">
                 <span class="truncate text-sm font-bold text-white" id="active-indicator">Pilih pemain untuk melihat ringkasan</span>
             </div>
@@ -118,7 +118,7 @@
             </div>
 
             <div id="mapping-panel" class="flex min-h-0 flex-1 flex-col overflow-hidden p-3">
-                <div id="event-list" class="flex max-h-[60vh] flex-col gap-2 overflow-y-auto overscroll-contain pr-1 md:max-h-[664px]"></div>
+                <div id="event-list" class="flex max-h-[60vh] flex-col gap-2 overflow-y-auto overscroll-contain pr-1 xl:max-h-[664px]"></div>
                 <div id="empty-event-list" class="flex h-40 flex-col items-center justify-center gap-2 text-center text-xs text-slate-400">
                     <i data-lucide="mouse-pointer-click" class="h-7 w-7 text-slate-300"></i>
                     Pilih pemain dan event, lalu gambar vektor di lapangan.

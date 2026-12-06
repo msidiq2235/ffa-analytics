@@ -243,7 +243,7 @@ class PlayerPerformanceDetailTest extends TestCase
             ->assertSee('Math.min(elapsedSeconds, 90 * 60)', false)
             ->assertSee('Pertandingan selesai · waktu berhenti di 90 menit')
             ->assertSee('id="mapping-panel" class="flex min-h-0 flex-1 flex-col overflow-hidden p-3"', false)
-            ->assertSee('id="event-list" class="flex max-h-[60vh] flex-col gap-2 overflow-y-auto overscroll-contain pr-1 md:max-h-[664px]"', false)
+            ->assertSee('id="event-list" class="flex max-h-[60vh] flex-col gap-2 overflow-y-auto overscroll-contain pr-1 xl:max-h-[664px]"', false)
             ->assertSee("row.className = `flex h-12 shrink-0 items-center justify-between", false)
             ->assertSee('function beginVectorEdit(id, isDraft)', false)
             ->assertSee('async function deleteVector(id, isDraft)', false)
