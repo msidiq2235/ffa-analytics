@@ -134,14 +134,14 @@
         $shortcut = $shortcut ?? $key;
         $disabled = $liveAnalyticsLocked ? 'disabled aria-disabled="true"' : '';
         $disabledClass = $liveAnalyticsLocked ? 'opacity-40 cursor-not-allowed' : '';
-        return '<div data-stat-key="' . e($key) . '" data-stat-label="' . e($label) . '" class="flex items-stretch gap-2 h-full min-h-[52px]">'
-            . '<div class="aspect-square h-full min-w-[42px] shrink-0 bg-blue-50 border border-blue-100 rounded-lg flex items-center justify-center text-sm font-semibold text-blue-700">' . $shortcut . '</div>'
-            . '<div class="flex-1 min-w-0 bg-white border border-slate-200 rounded-lg px-2.5 flex items-center justify-between gap-2">'
-            . '<span class="text-xs font-medium text-slate-700 leading-tight">' . $label . '</span>'
-            . '<div class="flex items-center gap-1 shrink-0">'
-            . '<button ' . $disabled . ' class="w-7 h-7 bg-blue-600 hover:bg-blue-700 text-white rounded-md font-semibold text-sm flex items-center justify-center transition-colors ' . $disabledClass . '" onclick="executeStatUpdate(activePlayerId, \'' . $key . '\', \'decrement\', false)">-</button>'
-            . '<span class="w-9 h-7 bg-slate-50 border border-slate-200 rounded-md text-center font-semibold text-sm flex items-center justify-center" id="val-' . $key . '">0</span>'
-            . '<button ' . $disabled . ' class="w-7 h-7 bg-blue-600 hover:bg-blue-700 text-white rounded-md font-semibold text-sm flex items-center justify-center transition-colors ' . $disabledClass . '" onclick="executeStatUpdate(activePlayerId, \'' . $key . '\', \'increment\', false)">+</button>'
+        return '<div data-stat-key="' . e($key) . '" data-stat-label="' . e($label) . '" class="grid h-[88px] w-full min-w-0 grid-cols-[42px_minmax(0,1fr)] gap-2">'
+            . '<div class="h-full w-[42px] shrink-0 bg-blue-50 border border-blue-100 rounded-lg flex items-center justify-center text-sm font-semibold text-blue-700">' . $shortcut . '</div>'
+            . '<div class="flex h-full min-w-0 flex-col justify-between gap-2 bg-white border border-slate-200 rounded-lg px-3 py-2">'
+            . '<span class="flex min-h-[32px] w-full items-center justify-center text-center text-xs font-medium text-slate-700 leading-4">' . $label . '</span>'
+            . '<div class="flex items-center justify-center gap-1 shrink-0">'
+            . '<button ' . $disabled . ' class="h-8 w-8 shrink-0 bg-blue-600 hover:bg-blue-700 text-white rounded-md font-semibold text-sm flex items-center justify-center transition-colors ' . $disabledClass . '" onclick="executeStatUpdate(activePlayerId, \'' . $key . '\', \'decrement\', false)">-</button>'
+            . '<span class="h-8 w-11 shrink-0 bg-slate-50 border border-slate-200 rounded-md text-center font-semibold text-sm flex items-center justify-center" id="val-' . $key . '">0</span>'
+            . '<button ' . $disabled . ' class="h-8 w-8 shrink-0 bg-blue-600 hover:bg-blue-700 text-white rounded-md font-semibold text-sm flex items-center justify-center transition-colors ' . $disabledClass . '" onclick="executeStatUpdate(activePlayerId, \'' . $key . '\', \'increment\', false)">+</button>'
             . '</div></div></div>';
     };
 @endphp
