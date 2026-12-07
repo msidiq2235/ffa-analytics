@@ -26,7 +26,7 @@
                     <h1 class="text-[26px] font-bold text-white leading-[1.2] tracking-tight">Future Football<br>Academy</h1>
                 </div>
                 <p class="text-[12px] text-blue-100/70 leading-[1.8] font-normal pr-4">
-                    Platform analitik data sepak bola berstandar profesional. Pemulihan akun dilakukan melalui tautan aman yang dikirimkan ke email terdaftar Anda.
+                    Platform analitik data sepak bola berstandar profesional. Untuk bantuan pemulihan akun, silakan hubungi administrator.
                 </p>
             </div>
             <div class="relative z-10 mb-2">
@@ -49,7 +49,7 @@
                     </div>
                 </div>
                 <p class="text-[15px] font-medium text-[#1e293b] leading-relaxed">
-                    Silahkan hubungin admin untuk mereset password
+                    Silakan hubungi administrator untuk membantu mengatur ulang kata sandi Anda.
                 </p>
             </div>
 
