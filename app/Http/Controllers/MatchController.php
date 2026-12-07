@@ -19,6 +19,10 @@ class MatchController extends Controller
     {
         $now = now();
         $view = $request->query('view', 'table') === 'card' ? 'card' : 'table';
+        $statusFilter = $request->query('status', 'all');
+        if (!in_array($statusFilter, ['all', 'Upcoming', 'Live', 'Selesai'], true)) {
+            $statusFilter = 'all';
+        }
         $perPage = $view === 'card' ? 9 : 10;
 
         $matchesQuery = MatchSession::query();
@@ -27,6 +31,10 @@ class MatchController extends Controller
         if ($activeRole === 'Pelatih') {
             $clubNames = Club::where('coach_id', auth()->id())->pluck('name');
             $matchesQuery->whereIn('title', $clubNames);
+        }
+
+        if ($statusFilter !== 'all') {
+            $matchesQuery->where('status', $statusFilter);
         }
 
         $matches = $matchesQuery
@@ -38,7 +46,7 @@ class MatchController extends Controller
             ->paginate($perPage)
             ->withQueryString();
 
-        return view('matches.index', compact('matches', 'view'));
+        return view('matches.index', compact('matches', 'view', 'statusFilter'));
     }
 
     public function create()

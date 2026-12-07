@@ -66,6 +66,50 @@ class MatchStatusAutomationTest extends TestCase
         ]);
     }
 
+    public function test_match_schedule_filters_upcoming_live_and_finished_matches(): void
+    {
+        $admin = User::create([
+            'name' => 'Schedule Filter Admin',
+            'email' => 'schedule-filter@example.com',
+            'password' => 'password',
+            'role' => 'Admin',
+            'status' => 'Aktif',
+        ]);
+        $fixtures = [
+            'Upcoming' => ['Upcoming Side FC', now()->addDay()],
+            'Live' => ['Live Side FC', now()->subMinutes(30)],
+            'Selesai' => ['Finished Side FC', now()->subMinutes(100)],
+        ];
+
+        foreach ($fixtures as [$title, $matchDate]) {
+            MatchSession::create([
+                'title' => $title,
+                'match_date' => $matchDate,
+                'status' => 'Upcoming',
+                'created_by' => $admin->id,
+            ]);
+        }
+
+        foreach ($fixtures as $status => [$expectedTitle]) {
+            $response = $this->actingAs($admin)
+                ->get(route('matches.index', ['status' => $status]))
+                ->assertOk()
+                ->assertSee($expectedTitle);
+
+            foreach ($fixtures as $otherStatus => [$otherTitle]) {
+                if ($otherStatus !== $status) {
+                    $response->assertDontSee($otherTitle);
+                }
+            }
+        }
+
+        $this->get(route('matches.index', ['view' => 'card', 'status' => 'Live']))
+            ->assertOk()
+            ->assertSee('Live Side FC')
+            ->assertDontSee('Upcoming Side FC')
+            ->assertDontSee('Finished Side FC');
+    }
+
     public function test_scheduled_command_synchronizes_match_statuses(): void
     {
         $match = $this->createMatch(now()->subMinutes(100));

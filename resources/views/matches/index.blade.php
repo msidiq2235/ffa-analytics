@@ -18,11 +18,11 @@
     <!-- Action Top Bar: pilihan tampilan (Tabel / Card) + tombol tambah -->
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="inline-flex p-1 bg-white border border-slate-200 rounded-xl shadow-sm">
-            <a href="{{ route('matches.index', ['view' => 'table']) }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-[12px] font-bold transition-colors {{ $view === 'table' ? 'bg-[#4062D6] text-white shadow-sm' : 'text-slate-500 hover:bg-slate-50' }}">
+            <a href="{{ route('matches.index', ['view' => 'table', 'status' => $statusFilter]) }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-[12px] font-bold transition-colors {{ $view === 'table' ? 'bg-[#4062D6] text-white shadow-sm' : 'text-slate-500 hover:bg-slate-50' }}">
                 <i data-lucide="list" class="w-4 h-4"></i>
                 <span>Tabel</span>
             </a>
-            <a href="{{ route('matches.index', ['view' => 'card']) }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-[12px] font-bold transition-colors {{ $view === 'card' ? 'bg-[#4062D6] text-white shadow-sm' : 'text-slate-500 hover:bg-slate-50' }}">
+            <a href="{{ route('matches.index', ['view' => 'card', 'status' => $statusFilter]) }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-[12px] font-bold transition-colors {{ $view === 'card' ? 'bg-[#4062D6] text-white shadow-sm' : 'text-slate-500 hover:bg-slate-50' }}">
                 <i data-lucide="layout-grid" class="w-4 h-4"></i>
                 <span>Card</span>
             </a>
@@ -35,6 +35,20 @@
             <span>Tambah Jadwal</span>
         </a>
         @endif
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+        <span class="mr-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">Filter status</span>
+        @foreach(['all' => 'Semua', 'Upcoming' => 'Upcoming', 'Live' => 'Live', 'Selesai' => 'Selesai'] as $filterValue => $filterLabel)
+        <a href="{{ route('matches.index', ['view' => $view, 'status' => $filterValue]) }}"
+           @if($statusFilter === $filterValue) aria-current="page" @endif
+           class="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-[12px] font-bold transition-colors {{ $statusFilter === $filterValue ? 'border-[#4062D6] bg-[#4062D6] text-white shadow-sm' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50' }}">
+            @if($filterValue === 'Live')
+                <span class="h-2 w-2 rounded-full {{ $statusFilter === 'Live' ? 'bg-white' : 'bg-rose-500' }}"></span>
+            @endif
+            <span>{{ $filterLabel }}</span>
+        </a>
+        @endforeach
     </div>
 
     @if($view === 'table')
@@ -124,7 +138,13 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="6" class="py-10 text-center text-slate-500 font-medium">Belum ada jadwal pertandingan yang ditambahkan.</td>
+                        <td colspan="6" class="py-10 text-center text-slate-500 font-medium">
+                            @if($statusFilter === 'all')
+                                Belum ada jadwal pertandingan yang ditambahkan.
+                            @else
+                                Tidak ada jadwal pertandingan dengan status {{ $statusFilter }}.
+                            @endif
+                        </td>
                     </tr>
                     @endforelse
                 </tbody>
@@ -227,7 +247,11 @@
         </div>
         @empty
         <div class="col-span-full bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-500 font-medium">
-            Belum ada jadwal pertandingan yang ditambahkan.
+            @if($statusFilter === 'all')
+                Belum ada jadwal pertandingan yang ditambahkan.
+            @else
+                Tidak ada jadwal pertandingan dengan status {{ $statusFilter }}.
+            @endif
         </div>
         @endforelse
 
