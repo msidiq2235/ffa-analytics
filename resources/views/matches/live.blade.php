@@ -12,29 +12,123 @@
     $liveAnalyticsLocked = (bool) $match->live_analytics_locked;
     $kickoffAt = $match->match_date->copy()->timezone('Asia/Jakarta')->toIso8601String();
     $jersey = fn($p, $d = '00') => $p->jersey_number ?? $p->no_punggung ?? $p->number ?? $d;
+    $formation = $match->formation ?: '4-3-3';
+    $formationLayouts = [
+        '4-3-3' => [
+            ['slots' => 3, 'positions' => ['LW', 'ST', 'RW']],
+            ['slots' => 3, 'positions' => ['AM', 'CM', 'DM']],
+            ['slots' => 4, 'positions' => ['LB', 'CB', 'RB']],
+        ],
+        '4-4-2' => [
+            ['slots' => 2, 'positions' => ['ST']],
+            ['slots' => 4, 'positions' => ['LW', 'RW', 'AM', 'CM', 'DM']],
+            ['slots' => 4, 'positions' => ['LB', 'CB', 'RB']],
+        ],
+        '3-5-2' => [
+            ['slots' => 2, 'positions' => ['ST']],
+            ['slots' => 5, 'positions' => ['LW', 'RW', 'AM', 'CM', 'DM']],
+            ['slots' => 3, 'positions' => ['LB', 'CB', 'RB']],
+        ],
+        '4-2-3-1' => [
+            ['slots' => 1, 'positions' => ['ST']],
+            ['slots' => 3, 'positions' => ['LW', 'AM', 'RW']],
+            ['slots' => 2, 'positions' => ['DM', 'CM']],
+            ['slots' => 4, 'positions' => ['LB', 'CB', 'RB']],
+        ],
+        '3-4-3' => [
+            ['slots' => 3, 'positions' => ['LW', 'ST', 'RW']],
+            ['slots' => 4, 'positions' => ['AM', 'CM', 'DM', 'LW', 'RW']],
+            ['slots' => 3, 'positions' => ['LB', 'CB', 'RB']],
+        ],
+    ];
 
-    $offsets = ['LW' => 'mt-12', 'RW' => 'mt-12', 'DM' => 'mt-14', 'CB' => 'mt-8'];
+    if (!isset($formationLayouts[$formation])) {
+        $lineCounts = preg_match('/^\d+(?:-\d+)+$/', $formation)
+            ? array_map('intval', explode('-', $formation))
+            : [];
+        if (count($lineCounts) < 2 || array_sum($lineCounts) !== 10 || min($lineCounts) < 1) {
+            $formation = '4-3-3';
+            $lineCounts = [4, 3, 3];
+        }
 
-    $pitchPlayer = function ($p, $default = '00') use ($jersey, $offsets) {
+        $formationLayouts[$formation] = [];
+        $displayLineCounts = array_reverse($lineCounts);
+        foreach ($displayLineCounts as $index => $slots) {
+            $lastIndex = count($displayLineCounts) - 1;
+            if ($index === 0) {
+                $positions = ['LW', 'ST', 'RW'];
+            } elseif ($index === $lastIndex) {
+                $positions = ['LB', 'CB', 'RB'];
+            } elseif (count($displayLineCounts) === 4 && $index === 1) {
+                $positions = ['LW', 'AM', 'RW'];
+            } elseif (count($displayLineCounts) === 4 && $index === 2) {
+                $positions = ['DM', 'CM'];
+            } else {
+                $positions = ['LW', 'RW', 'AM', 'CM', 'DM'];
+            }
+
+            $formationLayouts[$formation][] = ['slots' => $slots, 'positions' => $positions];
+        }
+    }
+
+    $pitchPlayer = function ($p, $default = '00') use ($jersey) {
         $pos = $p->pivot->position === 'Cadangan' ? ($p->position ?? 'Cadangan') : ($p->pivot->position ?? '');
         $displayName = $p->popular_name ?: $p->name;
-        $off = $offsets[$pos] ?? '';
         $name = e($displayName);
         $num = e($jersey($p, $default));
-        return '<div class="flex flex-col items-center cursor-pointer pitch-player group ' . $off . '" role="button" tabindex="0" aria-label="Pilih ' . e($displayName) . '" data-id="' . $p->id . '" data-name="' . e($displayName) . '" data-number="' . $num . '" data-position="' . e($pos) . '">'
+        return '<div class="flex flex-col items-center cursor-pointer pitch-player group" role="button" tabindex="0" aria-label="Pilih ' . e($displayName) . '" data-id="' . $p->id . '" data-name="' . e($displayName) . '" data-number="' . $num . '" data-position="' . e($pos) . '">'
             . '<span class="text-xs font-medium text-white mb-1.5 truncate max-w-[110px] text-center">' . $name . '</span>'
             . '<div class="pitch-circle w-10 h-10 rounded-full bg-slate-800 border-2 border-white/80 text-white flex items-center justify-center text-xs font-bold transition-colors shadow-sm">' . $num . '</div>'
             . '</div>';
     };
 
-    $byPos = fn(array $positions) => $startingEleven->filter(fn($p) => in_array($p->pivot->position ?? '', $positions))->values();
+    $formationRows = array_map(
+        fn($line) => ['slots' => $line['slots'], 'positions' => $line['positions'], 'players' => collect()],
+        $formationLayouts[$formation]
+    );
+    $remainingPlayers = $startingEleven
+        ->reject(fn($player) => ($player->pivot->position ?? '') === 'GK')
+        ->values();
+    $keepers = $startingEleven
+        ->filter(fn($player) => ($player->pivot->position ?? '') === 'GK')
+        ->values();
 
-    $forwards = $byPos(['LW'])->concat($byPos(['ST']))->concat($byPos(['RW']));
-    $attackingMidfielders = $byPos(['AM']);
-    $cms = $byPos(['CM']);
-    $mids = $cms->slice(0, 1)->concat($byPos(['DM']))->concat($cms->slice(1))->values();
-    $defs = $byPos(['LB'])->concat($byPos(['CB']))->concat($byPos(['RB']));
-    $keepers = $byPos(['GK']);
+    foreach ($formationRows as $index => $line) {
+        foreach ($line['positions'] as $position) {
+            $availableSlots = $line['slots'] - $formationRows[$index]['players']->count();
+            if ($availableSlots <= 0) {
+                break;
+            }
+
+            $matchingPlayers = $remainingPlayers
+                ->filter(fn($player) => ($player->pivot->position ?? '') === $position)
+                ->take($availableSlots);
+
+            foreach ($matchingPlayers as $player) {
+                $formationRows[$index]['players']->push($player);
+                $remainingPlayers = $remainingPlayers
+                    ->reject(fn($remainingPlayer) => $remainingPlayer->id === $player->id)
+                    ->values();
+            }
+        }
+    }
+
+    foreach ($formationRows as $index => $line) {
+        $availableSlots = $line['slots'] - $formationRows[$index]['players']->count();
+        foreach ($remainingPlayers->take($availableSlots) as $player) {
+            $formationRows[$index]['players']->push($player);
+            $remainingPlayers = $remainingPlayers
+                ->reject(fn($remainingPlayer) => $remainingPlayer->id === $player->id)
+                ->values();
+        }
+    }
+
+    if ($remainingPlayers->isNotEmpty()) {
+        $lastLineIndex = count($formationRows) - 1;
+        $formationRows[$lastLineIndex]['players'] = $formationRows[$lastLineIndex]['players']
+            ->concat($remainingPlayers)
+            ->values();
+    }
 
     $statRow = function ($key, $label, $shortcut = null) use ($liveAnalyticsLocked) {
         $shortcut = $shortcut ?? $key;
@@ -97,7 +191,7 @@
             </div>
             <div class="flex items-center gap-2 text-base font-semibold text-[#183262]">
                 <i data-lucide="layout-grid" class="h-4 w-4 text-blue-600"></i>
-                <span>Formasi {{ $match->formation ?? '4-3-3' }}</span>
+                <span>Formasi {{ $formation }}</span>
             </div>
         </div>
 
@@ -119,20 +213,11 @@
             <div class="absolute top-1/2 left-1/2 w-1.5 h-1.5 bg-white/30 rounded-full -translate-x-1/2 -translate-y-1/2 pointer-events-none"></div>
 
             <div class="relative z-10 flex h-full w-full flex-col justify-between py-6" id="pitch-players">
-                <div class="flex justify-around items-start px-8 sm:px-14">
-                    @foreach($forwards as $fwd) {!! $pitchPlayer($fwd) !!} @endforeach
+                @foreach($formationRows as $lineIndex => $line)
+                <div class="flex justify-around items-start px-4 sm:px-10" data-formation-line="{{ $lineIndex }}" data-formation-slots="{{ $line['slots'] }}">
+                    @foreach($line['players'] as $player) {!! $pitchPlayer($player) !!} @endforeach
                 </div>
-                <div class="relative flex justify-around items-start px-8 sm:px-14">
-                    @foreach($mids as $mid) {!! $pitchPlayer($mid) !!} @endforeach
-                    @foreach($attackingMidfielders as $am)
-                        <div class="absolute left-1/2 -translate-x-1/2 -top-8 z-20">
-                            {!! $pitchPlayer($am) !!}
-                        </div>
-                    @endforeach
-                </div>
-                <div class="flex justify-around items-start px-4 sm:px-10">
-                    @foreach($defs as $def) {!! $pitchPlayer($def) !!} @endforeach
-                </div>
+                @endforeach
                 <div class="flex justify-center">
                     @foreach($keepers as $gk) {!! $pitchPlayer($gk, '01') !!} @endforeach
                 </div>
@@ -145,7 +230,7 @@
                 </div>
                 <div class="flex items-center gap-1.5 text-xs text-white">
                     <i data-lucide="grid" class="h-3.5 w-3.5 text-blue-200"></i>
-                    <span>{{ $match->formation ?? '4-3-3' }}</span>
+                    <span>{{ $formation }}</span>
                 </div>
             </div>
         </div>

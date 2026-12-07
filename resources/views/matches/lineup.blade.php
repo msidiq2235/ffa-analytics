@@ -7,6 +7,14 @@
 <!-- Tambahkan CDN Lucide Icons jika belum ada di layouts/app.blade.php -->
 <script src="https://unpkg.com/lucide@latest"></script>
 
+@php
+    $formationOptions = ['4-3-3', '4-4-2', '3-5-2', '4-2-3-1', '3-4-3'];
+    $selectedFormation = old('formation', $match->formation);
+    if (!in_array($selectedFormation, $formationOptions, true)) {
+        $selectedFormation = $formationOptions[0];
+    }
+@endphp
+
 <div class="bg-white rounded-2xl border border-slate-200 shadow-[0_2px_10px_rgb(0,0,0,0.02)] overflow-hidden">
     <div class="px-8 py-5 border-b border-slate-100 bg-white flex items-center gap-2">
         <i data-lucide="users" class="w-4 h-4 text-[#4062D6]"></i>
@@ -33,8 +41,15 @@
                     <div class="absolute inset-y-0 left-3.5 flex items-center pointer-events-none text-slate-400">
                         <i data-lucide="grid" class="w-4 h-4"></i>
                     </div>
-                    <input type="text" id="formation" name="formation" value="{{ old('formation', $match->formation) }}" placeholder="Contoh: 4-3-3" 
-                           class="w-full pl-10 pr-3.5 py-2 bg-white border border-slate-200 rounded-xl text-[12px] text-slate-700 placeholder-slate-400 focus:outline-none focus:border-[#4062D6] focus:ring-1 focus:ring-[#4062D6] transition-all shadow-sm">
+                    <select id="formation" name="formation" required
+                            class="w-full appearance-none rounded-xl border border-slate-200 bg-white py-2 pl-10 pr-9 text-[12px] text-slate-700 shadow-sm transition-all focus:border-[#4062D6] focus:outline-none focus:ring-1 focus:ring-[#4062D6] cursor-pointer">
+                        @foreach($formationOptions as $formationOption)
+                        <option value="{{ $formationOption }}" {{ $selectedFormation === $formationOption ? 'selected' : '' }}>{{ $formationOption }}</option>
+                        @endforeach
+                    </select>
+                    <div class="absolute inset-y-0 right-3.5 flex items-center pointer-events-none text-slate-400">
+                        <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                    </div>
                 </div>
             </div>
         </div>

@@ -77,6 +77,7 @@ class LiveAnalyticsTest extends TestCase
 
         $this->actingAs($analyst)
             ->put(route('matches.lineup.update', $match), [
+                'formation' => '4-3-3',
                 'players' => [
                     $goalkeeper->id => ['selected' => '1', 'position' => 'GK'],
                     $outfieldPlayer->id => ['selected' => '1', 'position' => 'Cadangan'],
@@ -96,9 +97,37 @@ class LiveAnalyticsTest extends TestCase
         ]);
     }
 
-    public function test_attacking_midfielder_is_rendered_above_the_central_midfield_line(): void
+    public function test_live_pitch_rows_follow_the_selected_formation(): void
+    {
+        [$analyst, $match] = $this->createMatchWithPlayers();
+        $formationRows = [
+            '4-3-3' => [3, 3, 4],
+            '4-4-2' => [2, 4, 4],
+            '3-5-2' => [2, 5, 3],
+            '4-2-3-1' => [1, 3, 2, 4],
+            '3-4-3' => [3, 4, 3],
+        ];
+
+        foreach ($formationRows as $formation => $lineSizes) {
+            $match->update(['formation' => $formation]);
+            $response = $this->actingAs($analyst)
+                ->get(route('matches.live', $match))
+                ->assertOk()
+                ->assertSee("Formasi {$formation}");
+
+            foreach ($lineSizes as $lineIndex => $size) {
+                $response->assertSee(
+                    'data-formation-line="' . $lineIndex . '" data-formation-slots="' . $size . '"',
+                    false
+                );
+            }
+        }
+    }
+
+    public function test_attacking_midfielder_is_rendered_in_the_formation_midfield_line(): void
     {
         [$analyst, $match, , $outfieldPlayer] = $this->createMatchWithPlayers();
+        $match->update(['formation' => '4-3-3']);
         $outfieldPlayer->update([
             'name' => 'Attacking Midfielder',
             'popular_name' => 'AM Player',
@@ -106,13 +135,16 @@ class LiveAnalyticsTest extends TestCase
         ]);
         $match->players()->updateExistingPivot($outfieldPlayer->id, ['position' => 'AM']);
 
-        $this->actingAs($analyst)
+        $response = $this->actingAs($analyst)
             ->get(route('matches.live', $match))
             ->assertOk()
             ->assertSee('data-name="AM Player"', false)
-            ->assertSee('data-position="AM"', false)
-            ->assertSee('absolute left-1/2 -translate-x-1/2 -top-8 z-20', false)
-            ->assertSee('class="relative flex justify-around items-start px-8 sm:px-14"', false);
+            ->assertSee('data-position="AM"', false);
+
+        $this->assertMatchesRegularExpression(
+            '/data-formation-line="1" data-formation-slots="3">.*?data-name="AM Player"/s',
+            $response->getContent()
+        );
     }
 
     public function test_goalkeeper_statistics_are_saved_and_outfield_keys_are_rejected(): void

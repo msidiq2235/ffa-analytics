@@ -13,6 +13,24 @@ class LineupRosterTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_lineup_uses_match_formations_as_a_preselected_dropdown(): void
+    {
+        $admin = $this->createAdmin();
+        $match = $this->createMatch($admin, 'Home FC', 'Away FC');
+        $match->update(['formation' => '3-5-2']);
+
+        $this->actingAs($admin)
+            ->get(route('matches.lineup', $match))
+            ->assertOk()
+            ->assertSee('<select id="formation" name="formation" required', false)
+            ->assertSee('<option value="3-5-2" selected>3-5-2</option>', false)
+            ->assertSee('<option value="4-3-3"', false)
+            ->assertSee('<option value="4-4-2"', false)
+            ->assertSee('<option value="4-2-3-1"', false)
+            ->assertSee('<option value="3-4-3"', false)
+            ->assertDontSee('<input type="text" id="formation"', false);
+    }
+
     public function test_lineup_only_lists_active_players_from_the_match_team(): void
     {
         $admin = $this->createAdmin();
@@ -83,6 +101,7 @@ class LineupRosterTest extends TestCase
 
         $this->actingAs($admin)
             ->put(route('matches.lineup.update', $match), [
+                'formation' => '4-3-3',
                 'players' => [
                     $secondClubPlayer->id => [
                         'selected' => '1',
@@ -96,6 +115,10 @@ class LineupRosterTest extends TestCase
             'match_id' => $match->id,
             'player_id' => $secondClubPlayer->id,
             'position' => 'ST',
+        ]);
+        $this->assertDatabaseHas('matches', [
+            'id' => $match->id,
+            'formation' => '4-3-3',
         ]);
     }
 
@@ -114,6 +137,7 @@ class LineupRosterTest extends TestCase
         $this->actingAs($admin)
             ->from(route('matches.lineup', $match))
             ->put(route('matches.lineup.update', $match), [
+                'formation' => '4-3-3',
                 'players' => [
                     $awayPlayer->id => [
                         'selected' => '1',
@@ -127,6 +151,19 @@ class LineupRosterTest extends TestCase
             'match_id' => $match->id,
             'player_id' => $awayPlayer->id,
         ]);
+    }
+
+    public function test_lineup_update_rejects_formations_not_in_the_selection_list(): void
+    {
+        $admin = $this->createAdmin();
+        $match = $this->createMatch($admin, 'Home FC', 'Away FC');
+
+        $this->actingAs($admin)
+            ->from(route('matches.lineup', $match))
+            ->put(route('matches.lineup.update', $match), [
+                'formation' => '4-1-4-1',
+            ])
+            ->assertSessionHasErrors('formation');
     }
 
     private function createMatch(User $creator, string $team, string $opponent): MatchSession
