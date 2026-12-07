@@ -78,10 +78,15 @@
     <section class="flex min-h-0 min-w-0 flex-col gap-3 xl:col-span-5">
         <div class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
             <div class="flex flex-wrap items-center gap-2">
-                <button type="button" id="live-mode-toggle" onclick="toggleLiveMode()" aria-pressed="false" title="LIVE ON menampilkan menit pertandingan; laga yang sudah selesai dimulai lagi dari 00:00" class="inline-flex shrink-0 items-center gap-2 rounded-full border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-bold text-slate-600 transition-colors">
-                    <span class="h-2 w-2 rounded-full bg-slate-400" id="live-mode-indicator"></span>
-                    <span id="live-mode-label">LIVE OFF</span>
-                </button>
+                <div class="group/live-mode relative" tabindex="0" role="group" aria-label="Mode LIVE pertandingan" aria-describedby="live-mode-help">
+                    <button type="button" id="live-mode-toggle" onclick="toggleLiveMode()" aria-pressed="false" aria-describedby="live-mode-help" disabled title="Mode otomatis ON saat kick-off dan OFF setelah 90 menit; kontrol manual tersedia setelahnya" class="inline-flex shrink-0 items-center gap-2 rounded-full border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-bold text-slate-600 transition-colors disabled:cursor-not-allowed disabled:opacity-60">
+                        <span class="h-2 w-2 rounded-full bg-slate-400" id="live-mode-indicator"></span>
+                        <span id="live-mode-label">LIVE OFF</span>
+                    </button>
+                    <span id="live-mode-help" role="tooltip" class="pointer-events-none invisible absolute left-1/2 top-full z-30 mt-2 w-64 -translate-x-1/2 rounded-lg bg-slate-900 px-3 py-2 text-center text-[11px] font-medium leading-relaxed text-white opacity-0 shadow-lg transition-opacity group-hover/live-mode:visible group-hover/live-mode:opacity-100 group-focus/live-mode:visible group-focus/live-mode:opacity-100">
+                        LIVE otomatis ON saat kick-off dan OFF setelah 90 menit. Mode baru bisa diubah manual setelah pertandingan selesai.
+                    </span>
+                </div>
                 <span class="ml-auto text-xs font-bold tracking-wider text-slate-400">EVENT</span>
                 <button id="btn-action-SHOT" onclick="setAction('SHOT')" class="action-btn rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-600 transition-colors hover:bg-red-50 hover:text-red-600">SHOT</button>
                 <button id="btn-action-PASS" onclick="setAction('PASS')" class="action-btn rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-600 transition-colors hover:bg-green-50 hover:text-green-600">PASS</button>
@@ -222,6 +227,7 @@ let selectedAction = null;
 let selectedSubtype = null;
 let liveMode = false;
 let liveClockRestartAt = null;
+let manualLiveModeUnlocked = false;
 let currentStartPoint = null;
 let activeDrag = null;
 let gridPoints = [];
@@ -268,6 +274,19 @@ const vectorWibFormatter = new Intl.DateTimeFormat('id-ID', {
 
 function updateVectorMatchClock() {
     const now = Date.now();
+    const elapsedSinceKickoff = Math.floor((now - vectorMatchKickoff) / 1000);
+    const matchDurationSeconds = 90 * 60;
+
+    if (!manualLiveModeUnlocked && elapsedSinceKickoff >= 0 && elapsedSinceKickoff < matchDurationSeconds) {
+        liveMode = true;
+    } else if (!manualLiveModeUnlocked && elapsedSinceKickoff >= matchDurationSeconds) {
+        liveMode = false;
+        liveClockRestartAt = null;
+        manualLiveModeUnlocked = true;
+    }
+
+    updateLiveModeControl();
+
     const clockStart = liveClockRestartAt !== null ? liveClockRestartAt : vectorMatchKickoff;
     const elapsedSeconds = Math.floor((now - clockStart) / 1000);
     const isInMatch = liveMode && elapsedSeconds >= 0;
@@ -292,6 +311,27 @@ function updateVectorMatchClock() {
     caption.textContent = liveMode
         ? 'Menunggu waktu kick-off pertandingan'
         : 'Jam Indonesia Barat';
+}
+
+function updateLiveModeControl() {
+    const toggle = document.getElementById('live-mode-toggle');
+    const indicatorEl = document.getElementById('live-mode-indicator');
+    const label = document.getElementById('live-mode-label');
+    const isManualControlLocked = !manualLiveModeUnlocked;
+
+    toggle.disabled = isManualControlLocked;
+    toggle.setAttribute('aria-disabled', String(isManualControlLocked));
+    toggle.setAttribute('aria-pressed', String(liveMode));
+    toggle.classList.toggle('bg-emerald-100', liveMode);
+    toggle.classList.toggle('text-emerald-700', liveMode);
+    toggle.classList.toggle('border-emerald-300', liveMode);
+    toggle.classList.toggle('bg-slate-100', !liveMode);
+    toggle.classList.toggle('text-slate-600', !liveMode);
+    toggle.classList.toggle('border-slate-200', !liveMode);
+    indicatorEl.classList.toggle('bg-emerald-500', liveMode);
+    indicatorEl.classList.toggle('animate-pulse', liveMode);
+    indicatorEl.classList.toggle('bg-slate-400', !liveMode);
+    label.textContent = liveMode ? 'LIVE ON' : 'LIVE OFF';
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -542,27 +582,14 @@ function setPanel(panel) {
 }
 
 function toggleLiveMode() {
+    if (!manualLiveModeUnlocked) return;
+
     liveMode = !liveMode;
     if (liveMode) {
         const elapsedSinceKickoff = Date.now() - vectorMatchKickoff;
         liveClockRestartAt = elapsedSinceKickoff >= 90 * 60 * 1000 ? Date.now() : null;
     }
 
-    const toggle = document.getElementById('live-mode-toggle');
-    const indicatorEl = document.getElementById('live-mode-indicator');
-    const label = document.getElementById('live-mode-label');
-
-    toggle.setAttribute('aria-pressed', String(liveMode));
-    toggle.classList.toggle('bg-emerald-100', liveMode);
-    toggle.classList.toggle('text-emerald-700', liveMode);
-    toggle.classList.toggle('border-emerald-300', liveMode);
-    toggle.classList.toggle('bg-slate-100', !liveMode);
-    toggle.classList.toggle('text-slate-600', !liveMode);
-    toggle.classList.toggle('border-slate-200', !liveMode);
-    indicatorEl.classList.toggle('bg-emerald-500', liveMode);
-    indicatorEl.classList.toggle('animate-pulse', liveMode);
-    indicatorEl.classList.toggle('bg-slate-400', !liveMode);
-    label.textContent = liveMode ? 'LIVE ON' : 'LIVE OFF';
     updateVectorMatchClock();
 }
 
