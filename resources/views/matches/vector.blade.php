@@ -79,12 +79,12 @@
         <div class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
             <div class="flex flex-wrap items-center gap-2">
                 <div class="group/live-mode relative" tabindex="0" role="group" aria-label="Mode LIVE pertandingan" aria-describedby="live-mode-help">
-                    <button type="button" id="live-mode-toggle" onclick="toggleLiveMode()" aria-pressed="false" aria-describedby="live-mode-help" disabled title="Mode otomatis ON saat kick-off dan OFF setelah 90 menit; kontrol manual tersedia setelahnya" class="inline-flex shrink-0 items-center gap-2 rounded-full border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-bold text-slate-600 transition-colors disabled:cursor-not-allowed disabled:opacity-60">
+                    <button type="button" id="live-mode-toggle" onclick="toggleLiveMode()" aria-pressed="{{ $clockState['is_live'] ? 'true' : 'false' }}" aria-describedby="live-mode-help" disabled title="LIVE dapat dijeda kapan saja setelah kick-off, maksimal 15 menit per jeda" class="inline-flex shrink-0 items-center gap-2 rounded-full border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-bold text-slate-600 transition-colors disabled:cursor-not-allowed disabled:opacity-60">
                         <span class="h-2 w-2 rounded-full bg-slate-400" id="live-mode-indicator"></span>
                         <span id="live-mode-label">LIVE OFF</span>
                     </button>
                     <span id="live-mode-help" role="tooltip" class="pointer-events-none invisible absolute left-1/2 top-full z-30 mt-2 w-64 -translate-x-1/2 rounded-lg bg-slate-900 px-3 py-2 text-center text-[11px] font-medium leading-relaxed text-white opacity-0 shadow-lg transition-opacity group-hover/live-mode:visible group-hover/live-mode:opacity-100 group-focus/live-mode:visible group-focus/live-mode:opacity-100">
-                        LIVE otomatis ON saat kick-off dan OFF setelah 90 menit. Mode baru bisa diubah manual setelah pertandingan selesai.
+                        LIVE otomatis ON saat kick-off. Jeda dapat dimulai kapan saja selama pertandingan berlangsung, maksimal 15 menit per jeda, lalu LIVE ON kembali otomatis.
                     </span>
                 </div>
                 <span class="ml-auto text-xs font-bold tracking-wider text-slate-400">EVENT</span>
@@ -92,16 +92,39 @@
                 <button id="btn-action-PASS" onclick="setAction('PASS')" class="action-btn rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-600 transition-colors hover:bg-green-50 hover:text-green-600">PASS</button>
                 <button id="btn-action-CROSS" onclick="setAction('CROSS')" class="action-btn rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-600 transition-colors hover:bg-purple-50 hover:text-purple-600">CROSS</button>
             </div>
-            <div id="vector-match-clock" data-kickoff-at="{{ $match->match_date->copy()->timezone('Asia/Jakarta')->toIso8601String() }}" class="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
-                <div>
-                    <p id="vector-match-clock-label" class="text-[9px] font-bold uppercase tracking-widest text-slate-400">Waktu WIB · LIVE OFF</p>
-                    <p id="vector-match-clock-caption" class="mt-1 text-[10px] text-slate-500">Jam Indonesia Barat</p>
+            <div id="vector-match-clock" data-kickoff-at="{{ $match->match_date->copy()->timezone('Asia/Jakarta')->toIso8601String() }}" data-state-url="{{ route('matches.clock', $match) }}" data-toggle-url="{{ route('matches.clock.toggle', $match) }}" data-can-control="{{ session('active_role', auth()->user()->role) === 'Analis' ? 'true' : 'false' }}" class="mt-3 flex min-w-0 items-center justify-between gap-3 border-t border-slate-100 pt-3">
+                <div class="min-w-0 flex-1">
+                    <p id="vector-match-clock-label" class="whitespace-nowrap text-[9px] font-bold uppercase tracking-[0.08em] text-slate-400">Waktu WIB · LIVE OFF</p>
+                    <p id="vector-match-clock-caption" class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-slate-500">
+                        <span id="vector-match-clock-caption-text">Jam Indonesia Barat</span>
+                        <span id="vector-pause-countdown" class="hidden items-center gap-1.5 rounded-lg bg-[#4062D6] px-2 py-1 text-white shadow-sm" aria-live="off" title="Sisa waktu pause dalam menit dan detik">
+                            <i data-lucide="clock-3" class="h-3 w-3 text-white/90"></i>
+                            <span id="vector-pause-countdown-value" class="text-xs font-extrabold tabular-nums">15:00</span>
+                            <span class="text-[8px] font-bold uppercase tracking-wider text-white/80">menit:detik</span>
+                        </span>
+                    </p>
                 </div>
                 <time id="vector-match-clock-value" class="font-mono text-xl font-black tabular-nums text-[#183262]" aria-live="off">--:--:--</time>
             </div>
             <div id="event-subtypes" class="mt-3 hidden border-t border-slate-100 pt-3">
-                <div id="subtype-title" class="mb-2 text-[10px] font-bold tracking-wider text-slate-400">PILIH SUBTYPE</div>
-                <div id="subtype-buttons" class="flex flex-wrap gap-2"></div>
+                <div class="flex flex-wrap items-end justify-between gap-3">
+                    <div class="min-w-0 flex-1">
+                        <div id="subtype-title" class="mb-2 text-[10px] font-bold tracking-wider text-slate-400">PILIH SUBTYPE</div>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div id="subtype-buttons" class="flex flex-wrap gap-2"></div>
+                            <div id="selected-event-actions" class="ml-auto hidden shrink-0 items-center gap-2">
+                                <button type="button" id="edit-selected-event" class="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[10px] font-bold text-blue-700 transition-colors hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-40">
+                                    <i data-lucide="pencil" class="h-3.5 w-3.5"></i>
+                                    <span>Edit</span>
+                                </button>
+                                <button type="button" id="delete-selected-event" class="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[10px] font-bold text-rose-700 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-40">
+                                    <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
+                                    <span>Hapus</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
             <div id="vector-edit-notice" class="mt-3 hidden items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800">
                 <span id="vector-edit-instructions">Mode edit aktif. Pilih titik awal dan akhir baru pada lapangan.</span>
@@ -123,6 +146,7 @@
             </div>
 
             <div id="mapping-panel" class="flex min-h-0 flex-1 flex-col overflow-hidden p-3">
+                <p id="event-list-hint" class="mb-2 hidden text-[10px] font-medium text-slate-400">Klik kartu event untuk menampilkan tombol Edit dan Hapus di samping pilihan subtype.</p>
                 <div id="event-list" class="flex max-h-[60vh] flex-col gap-2 overflow-y-auto overscroll-contain pr-1 xl:max-h-[664px]"></div>
                 <div id="empty-event-list" class="flex h-40 flex-col items-center justify-center gap-2 text-center text-xs text-slate-400">
                     <i data-lucide="mouse-pointer-click" class="h-7 w-7 text-slate-300"></i>
@@ -186,6 +210,8 @@
     </form>
 </div>
 
+@include('matches.live-pause-modal')
+
 <div id="notification-container" class="fixed right-4 top-4 z-[60] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-3" aria-live="polite" aria-atomic="false"></div>
 
 <script src="https://unpkg.com/lucide@latest"></script>
@@ -225,9 +251,12 @@ let selectedPlayerId = null;
 let selectedPlayerName = '';
 let selectedAction = null;
 let selectedSubtype = null;
-let liveMode = false;
-let liveClockRestartAt = null;
-let manualLiveModeUnlocked = false;
+let selectedEventVector = null;
+let liveClockState = @js($clockState);
+let liveClockReceivedAt = Date.now();
+let liveClockSyncInFlight = false;
+let liveClockToggleInFlight = false;
+let liveMode = Boolean(liveClockState.is_live);
 let currentStartPoint = null;
 let activeDrag = null;
 let gridPoints = [];
@@ -250,13 +279,28 @@ const summaryCanvas = document.getElementById('summary-canvas');
 const summaryCtx = summaryCanvas.getContext('2d');
 const vectorLocked = @js((bool) $match->vector_locked);
 const eventList = document.getElementById('event-list');
+const eventListHint = document.getElementById('event-list-hint');
 const emptyEventList = document.getElementById('empty-event-list');
+const selectedEventActions = document.getElementById('selected-event-actions');
+const editSelectedEventButton = document.getElementById('edit-selected-event');
+const deleteSelectedEventButton = document.getElementById('delete-selected-event');
 const indicator = document.getElementById('active-indicator');
 const manualMinuteModal = document.getElementById('manual-minute-modal');
 const manualMinuteInput = document.getElementById('manual-minute-input');
+const livePauseModal = document.getElementById('live-pause-modal');
 const vectorUpdateUrl = @js(route('matches.updateVector', [$match->id, '__VECTOR_ID__']));
 const vectorDeleteUrl = @js(route('matches.deleteVector', [$match->id, '__VECTOR_ID__']));
 const vectorRestoreUrl = @js(route('matches.restoreVector', [$match->id, '__VECTOR_ID__']));
+
+editSelectedEventButton.addEventListener('click', () => {
+    if (!selectedEventVector) return;
+    const isPending = !selectedEventVector.id;
+    beginVectorEdit(isPending ? selectedEventVector.local_id : selectedEventVector.id, isPending);
+});
+deleteSelectedEventButton.addEventListener('click', () => {
+    if (!selectedEventVector) return;
+    deleteVector(selectedEventVector.id || selectedEventVector.local_id, !selectedEventVector.id);
+});
 
 function renderIcons() {
     if (window.lucide) lucide.createIcons({ attrs: { 'stroke-width': 2 } });
@@ -264,6 +308,11 @@ function renderIcons() {
 
 const vectorMatchClock = document.getElementById('vector-match-clock');
 const vectorMatchKickoff = new Date(vectorMatchClock.dataset.kickoffAt).getTime();
+const vectorClockCaptionText = document.getElementById('vector-match-clock-caption-text');
+const vectorPauseCountdown = document.getElementById('vector-pause-countdown');
+const vectorPauseCountdownValue = document.getElementById('vector-pause-countdown-value');
+const canControlLiveClock = vectorMatchClock.dataset.canControl === 'true';
+const vectorCsrfToken = @js(csrf_token());
 const vectorWibFormatter = new Intl.DateTimeFormat('id-ID', {
     timeZone: 'Asia/Jakarta',
     hour: '2-digit',
@@ -272,56 +321,86 @@ const vectorWibFormatter = new Intl.DateTimeFormat('id-ID', {
     hourCycle: 'h23'
 });
 
+function getMatchElapsedAt(timestamp) {
+    if (timestamp < vectorMatchKickoff) return -1;
+
+    if (liveClockState && timestamp >= liveClockReceivedAt) {
+        const elapsedSinceSync = liveClockState.is_paused
+            ? 0
+            : Math.floor((timestamp - liveClockReceivedAt) / 1000);
+
+        return Math.min(liveClockState.match_elapsed_seconds + elapsedSinceSync, 90 * 60);
+    }
+
+    const elapsedSinceKickoff = Math.floor((timestamp - vectorMatchKickoff) / 1000);
+    const pausedSeconds = (liveClockState?.pauses ?? []).reduce((total, pause) => {
+        const pauseStart = new Date(pause.started_at).getTime();
+        const pauseEnd = pause.ended_at ? new Date(pause.ended_at).getTime() : timestamp;
+        const overlapStart = Math.max(vectorMatchKickoff, pauseStart);
+        const overlapEnd = Math.min(timestamp, pauseEnd);
+
+        return total + Math.max(0, Math.floor((overlapEnd - overlapStart) / 1000));
+    }, 0);
+
+    return Math.max(0, elapsedSinceKickoff - pausedSeconds);
+}
+
 function updateVectorMatchClock() {
     const now = Date.now();
-    const elapsedSinceKickoff = Math.floor((now - vectorMatchKickoff) / 1000);
-    const matchDurationSeconds = 90 * 60;
-
-    if (!manualLiveModeUnlocked && elapsedSinceKickoff >= 0 && elapsedSinceKickoff < matchDurationSeconds) {
-        liveMode = true;
-    } else if (!manualLiveModeUnlocked && elapsedSinceKickoff >= matchDurationSeconds) {
-        liveMode = false;
-        liveClockRestartAt = null;
-        manualLiveModeUnlocked = true;
-    }
+    const elapsedSeconds = getMatchElapsedAt(now);
+    const isPaused = liveClockState.is_paused;
+    liveMode = elapsedSeconds >= 0 && elapsedSeconds < 90 * 60 && !isPaused;
+    const isInMatch = elapsedSeconds >= 0 && elapsedSeconds <= 90 * 60;
+    const value = document.getElementById('vector-match-clock-value');
+    const label = document.getElementById('vector-match-clock-label');
 
     updateLiveModeControl();
 
-    const clockStart = liveClockRestartAt !== null ? liveClockRestartAt : vectorMatchKickoff;
-    const elapsedSeconds = Math.floor((now - clockStart) / 1000);
-    const isInMatch = liveMode && elapsedSeconds >= 0;
-    const value = document.getElementById('vector-match-clock-value');
-    const label = document.getElementById('vector-match-clock-label');
-    const caption = document.getElementById('vector-match-clock-caption');
-
     if (isInMatch) {
-        const matchSeconds = Math.min(elapsedSeconds, 90 * 60);
+        const matchSeconds = Math.floor(Math.min(elapsedSeconds, 90 * 60));
         const minutes = String(Math.floor(matchSeconds / 60)).padStart(2, '0');
-        const seconds = String(matchSeconds % 60).padStart(2, '0');
+        const seconds = String(Math.floor(matchSeconds % 60)).padStart(2, '0');
         value.textContent = `${minutes}:${seconds}`;
-        label.textContent = 'Waktu Pertandingan · LIVE ON';
-        caption.textContent = elapsedSeconds >= 90 * 60
-            ? 'Pertandingan selesai · waktu berhenti di 90 menit'
-            : 'Menit berjalan dari waktu kick-off · maksimal 90 menit';
+        if (isPaused) {
+            const pauseElapsed = Math.floor((now - liveClockReceivedAt) / 1000);
+            const remainingSeconds = Math.floor(Math.max(0, liveClockState.remaining_pause_seconds - pauseElapsed));
+            label.textContent = 'Waktu Jeda · LIVE OFF';
+            vectorClockCaptionText.textContent = 'LIVE ON otomatis dalam';
+            vectorPauseCountdownValue.textContent = `${Math.floor(remainingSeconds / 60)}:${String(remainingSeconds % 60).padStart(2, '0')}`;
+            vectorPauseCountdown.classList.remove('hidden');
+            vectorPauseCountdown.classList.add('inline-flex');
+        } else {
+            label.textContent = `Waktu Pertandingan · LIVE ${liveMode ? 'ON' : 'OFF'}`;
+            vectorClockCaptionText.textContent = elapsedSeconds >= 90 * 60
+                ? 'Pertandingan selesai · waktu berhenti di 90 menit'
+                : 'Waktu pertandingan tersinkron dengan Live Analisis · maksimal 90 menit';
+            vectorPauseCountdown.classList.add('hidden');
+            vectorPauseCountdown.classList.remove('inline-flex');
+        }
         return;
     }
 
     value.textContent = vectorWibFormatter.format(now);
     label.textContent = `Waktu WIB · LIVE ${liveMode ? 'ON' : 'OFF'}`;
-    caption.textContent = liveMode
-        ? 'Menunggu waktu kick-off pertandingan'
-        : 'Jam Indonesia Barat';
+    vectorClockCaptionText.textContent = 'Jam Indonesia Barat';
+    vectorPauseCountdown.classList.add('hidden');
+    vectorPauseCountdown.classList.remove('inline-flex');
 }
 
 function updateLiveModeControl() {
     const toggle = document.getElementById('live-mode-toggle');
     const indicatorEl = document.getElementById('live-mode-indicator');
     const label = document.getElementById('live-mode-label');
-    const isManualControlLocked = !manualLiveModeUnlocked;
-
-    toggle.disabled = isManualControlLocked;
-    toggle.setAttribute('aria-disabled', String(isManualControlLocked));
+    const canToggle = canControlLiveClock && (liveClockState.can_pause || liveClockState.is_paused);
+    toggle.disabled = !canToggle || liveClockToggleInFlight;
+    toggle.setAttribute('aria-disabled', String(toggle.disabled));
     toggle.setAttribute('aria-pressed', String(liveMode));
+    toggle.title = liveClockState.is_paused
+        ? 'Tekan untuk melanjutkan LIVE lebih awal'
+        : 'LIVE dapat dijeda kapan saja setelah kick-off, maksimal 15 menit per jeda';
+    document.getElementById('live-mode-help').textContent = liveClockState.is_paused
+        ? 'LIVE sedang dijeda. LIVE akan ON otomatis setelah maksimal 15 menit atau dapat dilanjutkan lebih awal.'
+        : 'LIVE otomatis ON saat kick-off. Jeda dapat dimulai kapan saja selama pertandingan dan LIVE akan ON otomatis maksimal 15 menit kemudian.';
     toggle.classList.toggle('bg-emerald-100', liveMode);
     toggle.classList.toggle('text-emerald-700', liveMode);
     toggle.classList.toggle('border-emerald-300', liveMode);
@@ -334,12 +413,38 @@ function updateLiveModeControl() {
     label.textContent = liveMode ? 'LIVE ON' : 'LIVE OFF';
 }
 
+async function syncLiveClock() {
+    if (liveClockSyncInFlight) return;
+    liveClockSyncInFlight = true;
+
+    try {
+        const response = await fetch(vectorMatchClock.dataset.stateUrl, {
+            headers: { Accept: 'application/json' },
+            cache: 'no-store'
+        });
+        if (!response.ok) throw new Error(`Gagal menyinkronkan jam pertandingan (${response.status}).`);
+
+        liveClockState = await response.json();
+        liveClockReceivedAt = Date.now();
+        updateVectorMatchClock();
+    } catch (error) {
+        console.error(error);
+        showNotification(error.message || 'Gagal menyinkronkan waktu pertandingan.', 'error');
+    } finally {
+        liveClockSyncInFlight = false;
+    }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     renderIcons();
     updateEventList();
     updateSummary();
     updateVectorMatchClock();
-    setInterval(updateVectorMatchClock, 1000);
+    syncLiveClock();
+    setInterval(() => {
+        updateVectorMatchClock();
+        syncLiveClock();
+    }, 1000);
 });
 
 function calculateGrid() {
@@ -431,6 +536,9 @@ setTimeout(resizeCanvas, 100);
 
 function setPlayer(id, number, name) {
     currentStartPoint = null;
+    if (!editingVector || String(editingVector.vector.player_id) !== String(id)) {
+        selectedEventVector = null;
+    }
     selectedPlayerId = id;
     selectedPlayerName = name;
     document.querySelectorAll('.player-btn').forEach(btn => {
@@ -582,16 +690,68 @@ function setPanel(panel) {
 }
 
 function toggleLiveMode() {
-    if (!manualLiveModeUnlocked) return;
+    if (liveClockToggleInFlight || !(liveClockState.can_pause || liveClockState.is_paused)) return;
 
-    liveMode = !liveMode;
-    if (liveMode) {
-        const elapsedSinceKickoff = Date.now() - vectorMatchKickoff;
-        liveClockRestartAt = elapsedSinceKickoff >= 90 * 60 * 1000 ? Date.now() : null;
+    if (liveClockState.is_paused) {
+        setLiveClockPaused(false);
+        return;
     }
 
-    updateVectorMatchClock();
+    openLivePauseModal();
 }
+
+function openLivePauseModal() {
+    livePauseModal.classList.remove('hidden');
+    livePauseModal.classList.add('flex');
+    renderIcons();
+    document.getElementById('live-pause-cancel').focus();
+}
+
+function closeLivePauseModal() {
+    livePauseModal.classList.add('hidden');
+    livePauseModal.classList.remove('flex');
+    document.getElementById('live-mode-toggle').focus();
+}
+
+function confirmLivePause() {
+    closeLivePauseModal();
+    setLiveClockPaused(true);
+}
+
+async function setLiveClockPaused(paused) {
+    if (liveClockToggleInFlight) return;
+    liveClockToggleInFlight = true;
+    updateLiveModeControl();
+
+    try {
+        const response = await fetch(vectorMatchClock.dataset.toggleUrl, {
+            method: 'POST',
+            headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': vectorCsrfToken
+            },
+            body: JSON.stringify({ paused })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || `Gagal mengubah status LIVE (${response.status}).`);
+        liveClockState = data;
+        liveClockReceivedAt = Date.now();
+        updateVectorMatchClock();
+    } catch (error) {
+        console.error(error);
+        showNotification(error.message || 'Gagal mengubah status LIVE.', 'error');
+    } finally {
+        liveClockToggleInFlight = false;
+        updateLiveModeControl();
+    }
+}
+
+document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !livePauseModal.classList.contains('hidden')) {
+        closeLivePauseModal();
+    }
+});
 
 function updateIndicator() {
     indicator.textContent = selectedPlayerName || 'Pilih pemain untuk melihat ringkasan';
@@ -639,18 +799,35 @@ function updateEventList() {
     const vectors = getSelectedPlayerVectors();
     eventList.innerHTML = '';
     emptyEventList.classList.toggle('hidden', vectors.length > 0);
+    eventListHint.classList.toggle('hidden', vectors.length === 0);
 
     vectors.slice().reverse().forEach((v) => {
         const color = getActionColor(v.action_type, v.subtype);
         const subLabel = v.subtype ? v.subtype.replace(/_/g, ' ') : '-';
         const timeText = getVectorMinuteText(v);
         const isPending = !v.id;
+        const isSelected = selectedEventVector === v;
         const row = document.createElement('div');
-        row.className = `flex h-12 shrink-0 items-center justify-between gap-2 rounded-lg border px-2 py-2 text-xs ${
-            editingVector && editingVector.vector === v
-                ? 'border-blue-300 bg-blue-50'
-                : 'border-slate-200 bg-slate-50'
+        row.dataset.vectorKey = isPending ? `draft-${v.local_id}` : `saved-${v.id}`;
+        row.tabIndex = 0;
+        row.setAttribute('role', 'group');
+        row.setAttribute('aria-current', String(isSelected));
+        row.setAttribute('aria-label', `Event ${v.action_type} ${subLabel}. Pilih kartu untuk menampilkan aksi.`);
+        row.title = 'Pilih kartu untuk menampilkan aksi edit dan hapus';
+        row.className = `flex h-12 shrink-0 cursor-pointer items-center justify-between gap-2 rounded-lg border px-2 py-2 text-xs transition-colors ${
+            isSelected || (editingVector && editingVector.vector === v)
+                ? 'border-blue-300 bg-blue-50 ring-1 ring-blue-100'
+                : 'border-slate-200 bg-slate-50 hover:border-blue-200 hover:bg-blue-50/60'
         }`;
+        row.addEventListener('click', (event) => {
+            selectVectorCard(v);
+        });
+        row.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' || event.code === 'Space') {
+                event.preventDefault();
+                selectVectorCard(v);
+            }
+        });
 
         const details = document.createElement('div');
         details.className = 'flex min-w-0 flex-1 items-center gap-2.5';
@@ -658,17 +835,21 @@ function updateEventList() {
         dot.className = 'h-3 w-3 shrink-0 rounded-full';
         dot.style.backgroundColor = color;
         const text = document.createElement('div');
-        text.className = 'min-w-0 truncate';
+        text.className = 'min-w-0 flex-1';
+        const titleLine = document.createElement('div');
+        titleLine.className = 'flex min-w-0 items-center gap-1.5';
         const title = document.createElement('span');
-        title.className = 'font-bold text-slate-700';
+        title.className = 'shrink-0 font-bold text-slate-700';
         title.textContent = v.action_type;
         const subtype = document.createElement('span');
-        subtype.className = 'ml-1 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-600';
+        subtype.className = 'min-w-0 truncate rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-600';
         subtype.textContent = subLabel;
         const info = document.createElement('div');
         info.className = 'truncate text-[10px] text-slate-400';
         info.textContent = `${v.player_name || v.playerName || ''} · Menit ${timeText}`;
-        text.append(title, subtype, info);
+
+        titleLine.append(title, subtype);
+        text.append(titleLine, info);
         details.append(dot, text);
 
         const actions = document.createElement('div');
@@ -679,30 +860,39 @@ function updateEventList() {
             : 'rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700';
         status.textContent = isPending ? 'Draft' : 'Saved';
         actions.appendChild(status);
-
-        const editButton = document.createElement('button');
-        editButton.type = 'button';
-        editButton.className = 'rounded p-1.5 text-slate-500 hover:bg-blue-100 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40';
-        editButton.setAttribute('aria-label', `Edit ${v.action_type} ${subLabel}`);
-        editButton.title = 'Edit event';
-        editButton.disabled = vectorLocked;
-        editButton.innerHTML = '<i data-lucide="pencil" class="h-3.5 w-3.5"></i>';
-        editButton.addEventListener('click', () => beginVectorEdit(isPending ? v.local_id : v.id, isPending));
-
-        const deleteButton = document.createElement('button');
-        deleteButton.type = 'button';
-        deleteButton.className = 'rounded p-1.5 text-slate-500 hover:bg-rose-100 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-40';
-        deleteButton.setAttribute('aria-label', `Hapus ${v.action_type} ${subLabel}`);
-        deleteButton.title = 'Hapus event';
-        deleteButton.disabled = vectorLocked;
-        deleteButton.innerHTML = '<i data-lucide="trash-2" class="h-3.5 w-3.5"></i>';
-        deleteButton.addEventListener('click', () => deleteVector(isPending ? v.local_id : v.id, isPending));
-
-        actions.append(editButton, deleteButton);
         row.append(details, actions);
         eventList.appendChild(row);
     });
+    updateSelectedEventActions();
     renderIcons();
+}
+
+function updateSelectedEventActions() {
+    const hasSelection = Boolean(selectedEventVector);
+    selectedEventActions.classList.toggle('hidden', !hasSelection);
+    selectedEventActions.classList.toggle('flex', hasSelection);
+    editSelectedEventButton.disabled = vectorLocked || !hasSelection;
+    deleteSelectedEventButton.disabled = vectorLocked || !hasSelection;
+
+    if (hasSelection) {
+        const subtype = selectedEventVector.subtype?.replace(/_/g, ' ') || '-';
+        editSelectedEventButton.setAttribute('aria-label', `Edit ${selectedEventVector.action_type} ${subtype}`);
+        deleteSelectedEventButton.setAttribute('aria-label', `Hapus ${selectedEventVector.action_type} ${subtype}`);
+    }
+}
+
+function selectVectorCard(vector) {
+    selectedEventVector = selectedEventVector === vector ? null : vector;
+    if (selectedEventVector) {
+        setAction(vector.action_type);
+        setSubtype(vector.subtype);
+    }
+    updateEventList();
+
+    const key = vector.id ? `saved-${vector.id}` : `draft-${vector.local_id}`;
+    Array.from(eventList.children)
+        .find(row => row.dataset.vectorKey === key)
+        ?.focus();
 }
 
 function beginVectorEdit(id, isDraft) {
@@ -711,6 +901,7 @@ function beginVectorEdit(id, isDraft) {
         .find(item => String(isDraft ? item.local_id : item.id) === String(id));
     if (!vector) return showNotification('Event vektor tidak ditemukan.', 'error');
 
+    selectedEventVector = vector;
     editingVector = { vector, isDraft };
     setPlayer(vector.player_id, null, vector.player_name || vector.playerName || '');
     setAction(vector.action_type);
@@ -801,6 +992,7 @@ async function deleteVector(id, isDraft) {
     }
 
     collection.splice(index, 1);
+    if (selectedEventVector === vector) selectedEventVector = null;
     if (editingVector && editingVector.vector === vector) finishVectorEdit();
     refreshVectorDisplay();
     showNotification('Event vektor dihapus.', 'success', {
@@ -845,7 +1037,7 @@ function getVectorMinuteText(vector) {
     if (!vector.input_time) return '-';
 
     const inputTimestamp = new Date(vector.input_time).getTime();
-    const elapsedMinutes = Math.floor((inputTimestamp - vectorMatchKickoff) / 60000);
+    const elapsedMinutes = Math.floor(getMatchElapsedAt(inputTimestamp) / 60);
 
     if (elapsedMinutes < 0) {
         return `${vectorWibFormatter.format(inputTimestamp)} WIB`;

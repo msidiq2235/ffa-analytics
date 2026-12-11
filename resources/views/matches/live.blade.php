@@ -10,6 +10,7 @@
 @php
     // ===== Helper tampilan (tidak mengubah logika / ID / fungsi JS) =====
     $liveAnalyticsLocked = (bool) $match->live_analytics_locked;
+    $canControlLiveClock = session('active_role', auth()->user()->role) === 'Analis';
     $kickoffAt = $match->match_date->copy()->timezone('Asia/Jakarta')->toIso8601String();
     $jersey = fn($p, $d = '00') => $p->jersey_number ?? $p->no_punggung ?? $p->number ?? $d;
     $formation = $match->formation ?: '4-3-3';
@@ -174,15 +175,33 @@
             </div>
         </div>
 
-        <div id="live-match-clock" data-kickoff-at="{{ $kickoffAt }}" class="shrink-0 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
-            <div class="flex items-center justify-between gap-3">
-                <div>
-                    <p id="live-match-clock-label" class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Waktu WIB</p>
-                    <p id="live-match-clock-caption" class="mt-1 text-[10px] font-medium text-slate-500">Jam Indonesia Barat</p>
+        <div id="live-match-clock" data-kickoff-at="{{ $kickoffAt }}" data-state-url="{{ route('matches.clock', $match) }}" data-toggle-url="{{ route('matches.clock.toggle', $match) }}" class="shrink-0 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+            <div class="flex min-w-0 items-center justify-between gap-3">
+                <div class="min-w-0 flex-1">
+                    <p id="live-match-clock-label" class="whitespace-nowrap text-[9px] font-bold uppercase tracking-[0.08em] text-slate-400">Waktu WIB</p>
+                    <p id="live-match-clock-caption" class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-medium text-slate-500">
+                        <span id="live-match-clock-caption-text">Jam Indonesia Barat</span>
+                        <span id="live-pause-countdown" class="hidden items-center gap-1.5 rounded-lg bg-[#4062D6] px-2 py-1 text-white shadow-sm" aria-live="off" title="Sisa waktu pause dalam menit dan detik">
+                            <i data-lucide="clock-3" class="h-3 w-3 text-white/90"></i>
+                            <span id="live-pause-countdown-value" class="text-xs font-extrabold tabular-nums">15:00</span>
+                            <span class="text-[8px] font-bold uppercase tracking-wider text-white/80">menit:detik</span>
+                        </span>
+                    </p>
                 </div>
-                <time id="live-match-clock-value" class="font-mono text-2xl font-black tabular-nums text-[#183262]" aria-live="off">--:--:--</time>
+                <time id="live-match-clock-value" class="shrink-0 whitespace-nowrap font-mono text-xl font-black tabular-nums text-[#183262]" aria-live="off">--:--:--</time>
             </div>
+            @if ($canControlLiveClock)
+                <div class="mt-2 flex justify-end">
+                    <button id="live-clock-toggle" type="button" onclick="toggleLiveClockFromAnalytics()" disabled class="inline-flex min-h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[#4062D6] px-3 text-[10px] font-extrabold tracking-wide text-white shadow-sm transition hover:bg-[#3251b5] focus:outline-none focus:ring-2 focus:ring-[#4062D6] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" aria-pressed="false" title="Pause dapat dimulai saat pertandingan berlangsung, maksimal 15 menit.">
+                        <i id="live-clock-pause-icon" data-lucide="pause" class="h-3.5 w-3.5"></i>
+                        <i id="live-clock-play-icon" data-lucide="play" class="hidden h-3.5 w-3.5"></i>
+                        <span id="live-clock-toggle-label">JEDA LIVE</span>
+                    </button>
+                </div>
+            @endif
+            <p id="live-clock-control-error" role="alert" class="mt-2 hidden text-xs font-medium text-rose-700"></p>
         </div>
+        @include('matches.live-pause-modal')
 
         <div class="shrink-0 rounded-xl border border-blue-100 bg-blue-50 p-4 shadow-sm">
             <div class="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
@@ -596,12 +615,12 @@ function getStatDisplayName(statKey) {
 }
 
 function getMatchTimeAt(timestamp) {
-    const elapsedSeconds = Math.floor((timestamp - liveMatchKickoff) / 1000);
+    const elapsedSeconds = getMatchElapsedAt(timestamp);
     if (elapsedSeconds < 0) return 'Kick-off belum dimulai';
 
-    const matchSeconds = Math.min(elapsedSeconds, 90 * 60);
+    const matchSeconds = Math.floor(Math.min(elapsedSeconds, 90 * 60));
     const minutes = String(Math.floor(matchSeconds / 60)).padStart(2, '0');
-    const seconds = String(matchSeconds % 60).padStart(2, '0');
+    const seconds = String(Math.floor(matchSeconds % 60)).padStart(2, '0');
 
     return `${minutes}:${seconds}`;
 }
@@ -735,6 +754,19 @@ document.addEventListener("DOMContentLoaded", function() {
 
 const liveMatchClock = document.getElementById('live-match-clock');
 const liveMatchKickoff = new Date(liveMatchClock.dataset.kickoffAt).getTime();
+const liveClockCaptionText = document.getElementById('live-match-clock-caption-text');
+const livePauseCountdown = document.getElementById('live-pause-countdown');
+const livePauseCountdownValue = document.getElementById('live-pause-countdown-value');
+const liveClockToggle = document.getElementById('live-clock-toggle');
+const livePauseModal = document.getElementById('live-pause-modal');
+const livePauseError = document.getElementById('live-pause-error');
+const liveClockControlError = document.getElementById('live-clock-control-error');
+const liveClockToggleUrl = liveMatchClock.dataset.toggleUrl;
+const liveCsrfToken = @js(csrf_token());
+let liveClockState = @js($clockState);
+let liveClockReceivedAt = Date.now();
+let liveClockSyncInFlight = false;
+let liveClockToggleInFlight = false;
 const liveWibFormatter = new Intl.DateTimeFormat('id-ID', {
     timeZone: 'Asia/Jakarta',
     hour: '2-digit',
@@ -743,30 +775,184 @@ const liveWibFormatter = new Intl.DateTimeFormat('id-ID', {
     hourCycle: 'h23'
 });
 
+function getMatchElapsedAt(timestamp) {
+    if (timestamp < liveMatchKickoff) return -1;
+
+    if (liveClockState && timestamp >= liveClockReceivedAt) {
+        const elapsedSinceSync = liveClockState.is_paused
+            ? 0
+            : Math.floor((timestamp - liveClockReceivedAt) / 1000);
+
+        return Math.min(liveClockState.match_elapsed_seconds + elapsedSinceSync, 90 * 60);
+    }
+
+    const elapsedSinceKickoff = Math.floor((timestamp - liveMatchKickoff) / 1000);
+    if (elapsedSinceKickoff < 0) return elapsedSinceKickoff;
+
+    const pausedSeconds = (liveClockState?.pauses ?? []).reduce((total, pause) => {
+        const pauseStart = new Date(pause.started_at).getTime();
+        const pauseEnd = pause.ended_at ? new Date(pause.ended_at).getTime() : timestamp;
+        const overlapStart = Math.max(liveMatchKickoff, pauseStart);
+        const overlapEnd = Math.min(timestamp, pauseEnd);
+
+        return total + Math.max(0, Math.floor((overlapEnd - overlapStart) / 1000));
+    }, 0);
+
+    return Math.max(0, elapsedSinceKickoff - pausedSeconds);
+}
+
+async function syncLiveClock() {
+    if (liveClockSyncInFlight) return;
+    liveClockSyncInFlight = true;
+
+    try {
+        const response = await fetch(liveMatchClock.dataset.stateUrl, {
+            headers: { Accept: 'application/json' },
+            cache: 'no-store'
+        });
+        if (!response.ok) throw new Error(`Gagal menyinkronkan jam pertandingan (${response.status}).`);
+
+        liveClockState = await response.json();
+        liveClockReceivedAt = Date.now();
+        updateLiveMatchClock();
+    } catch (error) {
+        console.error(error);
+        liveClockCaptionText.textContent = 'Gagal menyinkronkan waktu pertandingan';
+        livePauseCountdown.classList.add('hidden');
+        livePauseCountdown.classList.remove('inline-flex');
+    } finally {
+        liveClockSyncInFlight = false;
+    }
+}
+
 function updateLiveMatchClock() {
     const now = Date.now();
-    const elapsedSeconds = Math.floor((now - liveMatchKickoff) / 1000);
+    const elapsedSeconds = getMatchElapsedAt(now);
     const isInMatch = elapsedSeconds >= 0 && elapsedSeconds <= 90 * 60;
     const value = document.getElementById('live-match-clock-value');
     const label = document.getElementById('live-match-clock-label');
-    const caption = document.getElementById('live-match-clock-caption');
+    updateLiveClockToggle();
 
     if (isInMatch) {
-        const matchSeconds = Math.min(elapsedSeconds, 90 * 60);
+        const matchSeconds = Math.floor(Math.min(elapsedSeconds, 90 * 60));
         const minutes = String(Math.floor(matchSeconds / 60)).padStart(2, '0');
-        const seconds = String(matchSeconds % 60).padStart(2, '0');
+        const seconds = String(Math.floor(matchSeconds % 60)).padStart(2, '0');
         value.textContent = `${minutes}:${seconds}`;
-        label.textContent = 'Waktu Pertandingan';
-        caption.textContent = 'Berjalan sejak kick-off · maksimal 90 menit';
+        label.textContent = liveClockState?.is_paused
+            ? 'Waktu Jeda · LIVE OFF'
+            : `Waktu Pertandingan · LIVE ${liveClockState?.is_live ? 'ON' : 'OFF'}`;
+        if (liveClockState?.is_paused) {
+            const pauseElapsed = Math.floor((now - liveClockReceivedAt) / 1000);
+            const remainingSeconds = Math.floor(Math.max(0, liveClockState.remaining_pause_seconds - pauseElapsed));
+            liveClockCaptionText.textContent = 'LIVE ON otomatis dalam';
+            livePauseCountdownValue.textContent = `${Math.floor(remainingSeconds / 60)}:${String(remainingSeconds % 60).padStart(2, '0')}`;
+            livePauseCountdown.classList.remove('hidden');
+            livePauseCountdown.classList.add('inline-flex');
+        } else {
+            liveClockCaptionText.textContent = 'Waktu pertandingan tersinkron dengan Live Mapping · maksimal 90 menit';
+            livePauseCountdown.classList.add('hidden');
+            livePauseCountdown.classList.remove('inline-flex');
+        }
         return;
     }
 
     value.textContent = liveWibFormatter.format(now);
-    label.textContent = 'Waktu WIB';
-    caption.textContent = 'Jam Indonesia Barat';
+    label.textContent = 'Waktu WIB · LIVE OFF';
+    liveClockCaptionText.textContent = 'Jam Indonesia Barat';
+    livePauseCountdown.classList.add('hidden');
+    livePauseCountdown.classList.remove('inline-flex');
 }
 
-updateLiveMatchClock();
-setInterval(updateLiveMatchClock, 1000);
+function updateLiveClockToggle() {
+    if (!liveClockToggle) return;
+
+    const paused = Boolean(liveClockState?.is_paused);
+    const enabled = !liveClockToggleInFlight && Boolean(paused || liveClockState?.can_pause);
+    liveClockToggle.disabled = !enabled;
+    liveClockToggle.setAttribute('aria-pressed', String(paused));
+    liveClockToggle.title = paused
+        ? 'Lanjutkan LIVE lebih awal.'
+        : 'Pause dapat dimulai saat pertandingan berlangsung, maksimal 15 menit.';
+    document.getElementById('live-clock-toggle-label').textContent = paused ? 'LANJUTKAN LIVE' : 'JEDA LIVE';
+    document.getElementById('live-clock-pause-icon').classList.toggle('hidden', paused);
+    document.getElementById('live-clock-play-icon').classList.toggle('hidden', !paused);
+}
+
+function toggleLiveClockFromAnalytics() {
+    if (liveClockToggleInFlight || !(liveClockState?.can_pause || liveClockState?.is_paused)) return;
+
+    if (liveClockState.is_paused) {
+        setLiveClockPausedFromAnalytics(false);
+        return;
+    }
+
+    livePauseError.classList.add('hidden');
+    livePauseError.textContent = '';
+    livePauseModal.classList.remove('hidden');
+    livePauseModal.classList.add('flex');
+    if (window.lucide) window.lucide.createIcons();
+    document.getElementById('live-pause-cancel').focus();
+}
+
+function closeLivePauseModal() {
+    livePauseModal.classList.add('hidden');
+    livePauseModal.classList.remove('flex');
+    liveClockToggle?.focus();
+}
+
+async function confirmLivePause() {
+    const succeeded = await setLiveClockPausedFromAnalytics(true);
+    if (succeeded) closeLivePauseModal();
+}
+
+async function setLiveClockPausedFromAnalytics(paused) {
+    if (liveClockToggleInFlight) return false;
+    liveClockToggleInFlight = true;
+    livePauseError.classList.add('hidden');
+    livePauseError.textContent = '';
+    liveClockControlError.classList.add('hidden');
+    liveClockControlError.textContent = '';
+    updateLiveClockToggle();
+
+    try {
+        const response = await fetch(liveClockToggleUrl, {
+            method: 'POST',
+            headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': liveCsrfToken
+            },
+            body: JSON.stringify({ paused })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || `Gagal mengubah status LIVE (${response.status}).`);
+
+        liveClockState = data;
+        liveClockReceivedAt = Date.now();
+        updateLiveMatchClock();
+        return true;
+    } catch (error) {
+        console.error(error);
+        const errorElement = paused ? livePauseError : liveClockControlError;
+        errorElement.textContent = error.message || 'Gagal mengubah status LIVE.';
+        errorElement.classList.remove('hidden');
+        return false;
+    } finally {
+        liveClockToggleInFlight = false;
+        updateLiveClockToggle();
+    }
+}
+
+document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !livePauseModal.classList.contains('hidden')) {
+        closeLivePauseModal();
+    }
+});
+
+syncLiveClock();
+setInterval(() => {
+    updateLiveMatchClock();
+    syncLiveClock();
+}, 1000);
 </script>
 @endsection

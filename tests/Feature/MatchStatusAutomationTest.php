@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\MatchClockPause;
 use App\Models\MatchSession;
 use App\Models\MatchType;
 use App\Models\User;
@@ -31,6 +32,25 @@ class MatchStatusAutomationTest extends TestCase
         $this->assertDatabaseHas('matches', ['id' => $match->id, 'status' => 'Live']);
 
         $this->travelTo($kickoff->copy()->addMinutes(90));
+        MatchSession::syncStatuses();
+        $this->assertDatabaseHas('matches', ['id' => $match->id, 'status' => 'Selesai']);
+    }
+
+    public function test_halftime_pause_extends_the_automatic_live_status_by_the_pause_duration(): void
+    {
+        $kickoff = Carbon::parse('2026-12-03 15:00:00', 'Asia/Jakarta');
+        $match = $this->createMatch($kickoff);
+        MatchClockPause::create([
+            'match_id' => $match->id,
+            'started_at' => $kickoff->copy()->addMinutes(45),
+            'ended_at' => $kickoff->copy()->addMinutes(60),
+        ]);
+
+        $this->travelTo($kickoff->copy()->addMinutes(90));
+        MatchSession::syncStatuses();
+        $this->assertDatabaseHas('matches', ['id' => $match->id, 'status' => 'Live']);
+
+        $this->travelTo($kickoff->copy()->addMinutes(105));
         MatchSession::syncStatuses();
         $this->assertDatabaseHas('matches', ['id' => $match->id, 'status' => 'Selesai']);
     }

@@ -54,6 +54,8 @@ Route::middleware('auth')->group(function () {
     Route::match(['post', 'put'], '/matches/{match}/lineup-update', [MatchController::class, 'updateLineup'])->name('matches.lineup.update');
 
     Route::get('/matches/{match}/live', [MatchController::class, 'live'])->name('matches.live');
+    Route::get('/matches/{match}/live-clock', [MatchController::class, 'liveClockState'])->name('matches.clock');
+    Route::post('/matches/{match}/live-clock', [MatchController::class, 'toggleLiveClock'])->name('matches.clock.toggle');
     Route::post('/matches/{match}/statistics', [MatchController::class, 'storeStatistic'])->name('matches.storeStatistic');
     Route::post('/matches/{match}/lock', [MatchController::class, 'lockMatch'])->name('matches.lock');
     Route::post('/matches/{match}/unlock', [MatchController::class, 'unlockMatch'])->name('matches.unlock');

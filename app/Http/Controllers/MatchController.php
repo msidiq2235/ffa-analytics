@@ -10,6 +10,7 @@ use App\Models\VectorDirection;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
@@ -176,6 +177,7 @@ class MatchController extends Controller
             abort(403, 'Admin tidak memiliki akses untuk melakukan input pada halaman Live Analisis.');
         }
 
+        $clockState = $match->liveClockState();
         $match->load(['players' => function ($query) {
             $query->withPivot('position');
         }]);
@@ -183,7 +185,32 @@ class MatchController extends Controller
         $startingEleven = $match->players->where('pivot.position', '!=', 'Cadangan');
         $bench = $match->players->where('pivot.position', 'Cadangan');
 
-        return view('matches.live', compact('match', 'startingEleven', 'bench'));
+        return view('matches.live', compact('match', 'startingEleven', 'bench', 'clockState'));
+    }
+
+    public function liveClockState(MatchSession $match)
+    {
+        return response()->json($match->liveClockState());
+    }
+
+    public function toggleLiveClock(Request $request, MatchSession $match)
+    {
+        $this->authorizeAnalystInputLock();
+        $validated = $request->validate(['paused' => 'required|boolean']);
+
+        $clockState = DB::transaction(function () use ($match, $validated) {
+            $lockedMatch = MatchSession::query()->lockForUpdate()->findOrFail($match->id);
+
+            return $lockedMatch->setLiveClockPaused((bool) $validated['paused']);
+        });
+
+        if ($clockState === null) {
+            return response()->json([
+                'message' => 'LIVE hanya dapat dijeda saat pertandingan sedang berlangsung.',
+            ], 422);
+        }
+
+        return response()->json($clockState);
     }
 
     public function getPlayerStats(MatchSession $match, $playerId)
@@ -328,6 +355,7 @@ class MatchController extends Controller
             abort(403, 'Admin tidak memiliki akses untuk melakukan input pada halaman Vector.');
         }
 
+        $clockState = $match->liveClockState();
         $match->load(['players' => function ($query) {
             $query->withPivot('position');
         }]);
@@ -354,7 +382,7 @@ class MatchController extends Controller
             ->orderBy('vector_directions.created_at')
             ->get();
 
-        return view('matches.vector', compact('match', 'startingEleven', 'substitutePlayers', 'vectors'));
+        return view('matches.vector', compact('match', 'startingEleven', 'substitutePlayers', 'vectors', 'clockState'));
     }
 
     public function storeVector(Request $request, MatchSession $match)
