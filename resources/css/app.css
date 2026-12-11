@@ -1,1 +1,77 @@
 @import "tailwindcss";
+
+:root {
+    --ffa-action: #4062d6;
+    --ffa-canvas: #f8fafc;
+    --ffa-border: #e2e8f0;
+    --ffa-text: #1e293b;
+    --ffa-icon: #64748b;
+}
+
+body {
+    background-color: var(--ffa-canvas);
+    color: var(--ffa-text);
+}
+
+[data-lucide] {
+    color: var(--ffa-icon);
+}
+
+button [data-lucide],
+a [data-lucide] {
+    color: currentColor;
+}
+
+[data-lucide][data-status-icon="active"] {
+    color: #10b981;
+}
+
+[data-lucide][data-status-icon="inactive"] {
+    color: #f43f5e;
+}
+
+main :is(span, div):has(> [data-lucide]:only-child) {
+    background-color: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    color: var(--ffa-icon);
+}
+
+body:not(.form-page) main :is(div, article, section)[class*="bg-white"][class*="border"]
+    :is(span, div):has(> [data-lucide]:only-child)
+    > [data-lucide]:not([data-status-icon]):not(button [data-lucide]):not(a [data-lucide]) {
+    color: var(--ffa-action);
+}
+
+body.form-page main :is(h1, h2, h3) > [data-lucide],
+body.form-page main :is(div, header):has(> :is(h1, h2, h3)):has(> [data-lucide]) > [data-lucide] {
+    color: var(--ffa-action);
+}
+
+main :is(div, article, section)[class*="from-[#183262]"] [data-lucide]:not([data-status-icon]):not(button [data-lucide]):not(a [data-lucide]),
+main :is(div, article, section)[class*="from-[#263a8b]"] [data-lucide]:not([data-status-icon]):not(button [data-lucide]):not(a [data-lucide]),
+main :is(div, article, section)[class*="bg-[#183262]"] [data-lucide]:not([data-status-icon]):not(button [data-lucide]):not(a [data-lucide]) {
+    color: #ffffff;
+}
+
+main :is(div, article, section)[class*="bg-white"][class*="border"][class*="rounded-xl"]:not([class*="rounded-full"]),
+main :is(div, article, section)[class*="bg-white"][class*="border"][class*="rounded-2xl"]:not([class*="rounded-full"]) {
+    border-radius: 1rem;
+    box-shadow: 0 1px 3px rgb(15 23 42 / 0.06);
+}
+
+main :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+    border-color: var(--ffa-border);
+    border-radius: 0.75rem;
+}
+
+main :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):focus-visible {
+    border-color: var(--ffa-action);
+    box-shadow: 0 0 0 3px rgb(64 98 214 / 0.14);
+    outline: none;
+}
+
+:where(button, a):focus-visible {
+    outline: 2px solid var(--ffa-action);
+    outline-offset: 2px;
+}

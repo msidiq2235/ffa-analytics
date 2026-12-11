@@ -129,9 +129,9 @@
                         <i data-lucide="activity" class="w-4 h-4 text-slate-400"></i>
                         Status Akun
                     </label>
-                    <div class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-[13px] text-slate-700 shadow-sm flex items-center justify-between">
+                    <div class="w-full px-4 py-3 bg-emerald-50 border border-emerald-200 rounded-xl text-[13px] text-slate-700 shadow-sm flex items-center justify-between">
                         <span class="flex items-center gap-2 font-bold text-emerald-600">
-                            <i data-lucide="circle-check" class="w-4 h-4"></i> Aktif
+                            <i data-lucide="circle-check" data-status-icon="active" class="w-4 h-4"></i> Aktif
                         </span>
                         <span class="text-[11px] text-slate-400">Diatur otomatis</span>
                     </div>

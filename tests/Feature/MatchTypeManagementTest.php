@@ -46,6 +46,11 @@ class MatchTypeManagementTest extends TestCase
             'type' => 'friendly',
             'tournament_name' => null,
         ]);
+
+        $tournament = MatchType::where('type', 'tournament')->firstOrFail();
+        $this->get(route('match-types.index'))
+            ->assertOk()
+            ->assertSee(route('match-types.destroy', $tournament));
     }
 
     public function test_tournament_name_is_required_for_tournament_type(): void
@@ -59,6 +64,33 @@ class MatchTypeManagementTest extends TestCase
             ->assertSessionHasErrors('tournament_name');
 
         $this->assertSame(0, MatchType::count());
+    }
+
+    public function test_admin_can_delete_match_type_without_deleting_associated_matches(): void
+    {
+        $admin = $this->createUser('Admin', 'admin@example.com');
+        $matchType = MatchType::create([
+            'type' => 'tournament',
+            'tournament_name' => 'Piala Nusantara',
+        ]);
+        $match = MatchSession::create([
+            'title' => 'Akademi FC',
+            'match_type_id' => $matchType->id,
+            'match_date' => now()->addDay(),
+            'status' => 'Upcoming',
+            'created_by' => $admin->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->delete(route('match-types.destroy', $matchType))
+            ->assertRedirect(route('match-types.index'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('match_types', ['id' => $matchType->id]);
+        $this->assertDatabaseHas('matches', [
+            'id' => $match->id,
+            'match_type_id' => null,
+        ]);
     }
 
     public function test_match_type_is_selected_saved_editable_and_shown_in_schedule(): void

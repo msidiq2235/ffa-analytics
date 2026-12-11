@@ -132,10 +132,10 @@
                                 </button>
                                 <div class="border-t border-slate-100 my-1"></div>
                                 <button type="button" onclick="selectOption('active')" class="w-full text-left px-3 py-1.5 text-slate-700 hover:bg-slate-50 font-medium flex items-center gap-2">
-                                    <i data-lucide="user-check" class="w-3.5 h-3.5 text-emerald-500"></i> Hanya User Aktif
+                                    <i data-lucide="user-check" data-status-icon="active" class="w-3.5 h-3.5 text-emerald-500"></i> Hanya User Aktif
                                 </button>
                                 <button type="button" onclick="selectOption('inactive')" class="w-full text-left px-3 py-1.5 text-slate-700 hover:bg-slate-50 font-medium flex items-center gap-2">
-                                    <i data-lucide="user-x" class="w-3.5 h-3.5 text-rose-500"></i> Hanya User Nonaktif
+                                    <i data-lucide="user-x" data-status-icon="inactive" class="w-3.5 h-3.5 text-rose-500"></i> Hanya User Nonaktif
                                 </button>
                             </div>
                         </div>
@@ -207,12 +207,12 @@
                         <td class="py-4 px-4">
                             @if($user->status === 'Aktif')
                                 <div class="flex items-center gap-1.5">
-                                    <i data-lucide="circle-check" class="w-3.5 h-3.5 text-emerald-500"></i>
+                                    <i data-lucide="circle-check" data-status-icon="active" class="w-3.5 h-3.5 text-emerald-500"></i>
                                     <p class="text-[12px] font-bold text-emerald-600">Aktif</p>
                                 </div>
                             @else
                                 <div class="flex items-center gap-1.5">
-                                    <i data-lucide="circle-x" class="w-3.5 h-3.5 text-rose-500"></i>
+                                    <i data-lucide="circle-x" data-status-icon="inactive" class="w-3.5 h-3.5 text-rose-500"></i>
                                     <p class="text-[12px] font-bold text-rose-600">Nonaktif</p>
                                 </div>
                             @endif

@@ -75,7 +75,16 @@
                             @endif
                         </div>
                     </div>
-                    <span class="shrink-0 text-[10px] text-slate-400">{{ $matchType->created_at->format('d/m/Y') }}</span>
+                    <div class="flex shrink-0 items-center gap-3">
+                        <span class="text-[10px] text-slate-400">{{ $matchType->created_at->format('d/m/Y') }}</span>
+                        <form action="{{ route('match-types.destroy', $matchType) }}" method="POST" class="m-0" onsubmit="return confirm('Hapus jenis pertandingan ini? Jadwal terkait tetap tersimpan tanpa jenis pertandingan.');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600" aria-label="Hapus {{ $matchType->display_name }}" title="Hapus jenis pertandingan">
+                                <i data-lucide="trash-2" class="h-4 w-4"></i>
+                            </button>
+                        </form>
+                    </div>
                 </div>
             @empty
                 <div class="px-5 py-10 text-center">

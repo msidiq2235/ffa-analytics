@@ -135,14 +135,14 @@
         $shortcut = $shortcut ?? $key;
         $disabled = $liveAnalyticsLocked ? 'disabled aria-disabled="true"' : '';
         $disabledClass = $liveAnalyticsLocked ? 'opacity-40 cursor-not-allowed' : '';
-        return '<div data-stat-key="' . e($key) . '" data-stat-label="' . e($label) . '" class="grid h-[88px] w-full min-w-0 grid-cols-[42px_minmax(0,1fr)] gap-2">'
-            . '<div class="h-full w-[42px] shrink-0 bg-blue-50 border border-blue-100 rounded-lg flex items-center justify-center text-sm font-semibold text-blue-700">' . $shortcut . '</div>'
-            . '<div class="flex h-full min-w-0 flex-col justify-between gap-2 bg-white border border-slate-200 rounded-lg px-3 py-2">'
-            . '<span class="flex min-h-[32px] w-full items-center justify-center text-center text-xs font-medium text-slate-700 leading-4">' . $label . '</span>'
-            . '<div class="flex items-center justify-center gap-1 shrink-0">'
-            . '<button ' . $disabled . ' class="h-8 w-8 shrink-0 bg-blue-600 hover:bg-blue-700 text-white rounded-md font-semibold text-sm flex items-center justify-center transition-colors ' . $disabledClass . '" onclick="executeStatUpdate(activePlayerId, \'' . $key . '\', \'decrement\', false)">-</button>'
-            . '<span class="h-8 w-11 shrink-0 bg-slate-50 border border-slate-200 rounded-md text-center font-semibold text-sm flex items-center justify-center" id="val-' . $key . '">0</span>'
-            . '<button ' . $disabled . ' class="h-8 w-8 shrink-0 bg-blue-600 hover:bg-blue-700 text-white rounded-md font-semibold text-sm flex items-center justify-center transition-colors ' . $disabledClass . '" onclick="executeStatUpdate(activePlayerId, \'' . $key . '\', \'increment\', false)">+</button>'
+        return '<div data-stat-key="' . e($key) . '" data-stat-label="' . e($label) . '" class="grid min-h-[52px] w-full min-w-0 grid-cols-[36px_minmax(0,1fr)] items-center gap-1.5">'
+            . '<div class="flex h-11 w-9 shrink-0 items-center justify-center rounded-md border border-blue-100 bg-blue-50 text-lg font-semibold text-blue-700">' . $shortcut . '</div>'
+            . '<div class="flex min-h-12 min-w-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-1 shadow-sm">'
+            . '<span class="min-w-0 flex-1 text-xs font-medium leading-4 text-slate-700">' . $label . '</span>'
+            . '<div class="flex shrink-0 items-center gap-1">'
+            . '<button ' . $disabled . ' class="flex h-9 w-6 shrink-0 items-center justify-center rounded-md bg-blue-600 text-lg font-semibold text-white transition-colors hover:bg-blue-700 ' . $disabledClass . '" onclick="executeStatUpdate(activePlayerId, \'' . $key . '\', \'decrement\', false)">-</button>'
+            . '<span class="flex h-9 w-8 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-center text-base font-semibold" id="val-' . $key . '">0</span>'
+            . '<button ' . $disabled . ' class="flex h-9 w-6 shrink-0 items-center justify-center rounded-md bg-blue-600 text-lg font-semibold text-white transition-colors hover:bg-blue-700 ' . $disabledClass . '" onclick="executeStatUpdate(activePlayerId, \'' . $key . '\', \'increment\', false)">+</button>'
             . '</div></div></div>';
     };
 @endphp
@@ -290,14 +290,14 @@
         <div class="relative min-h-[360px] flex-1 xl:min-h-0">
             <!-- Panel Isi Statistik -->
             <div class="hidden h-full flex-col gap-3 overflow-y-auto pr-1" id="stats-panel">
-                <div id="field-stats" class="flex flex-col gap-3">
+                <div id="field-stats" class="grid grid-cols-1 gap-2 xl:grid-cols-2">
                 <!-- Shooting -->
-                <div class="flex min-h-[150px] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                    <div class="flex shrink-0 items-center gap-2 border-b border-blue-900 bg-gradient-to-r from-[#263a8b] to-[#4a7bf0] px-5 py-3 text-base font-semibold text-white">
+                <div class="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm xl:col-span-2">
+                    <div class="flex shrink-0 items-center gap-2 border-b border-blue-900 bg-gradient-to-r from-[#263a8b] to-[#4a7bf0] px-4 py-2.5 text-base font-semibold text-white">
                         <i data-lucide="target" class="h-5 w-5 text-blue-100"></i>
                         <span>Shooting</span>
                     </div>
-                    <div class="grid flex-1 grid-cols-1 gap-2 p-3 2xl:grid-cols-2">
+                    <div class="grid flex-1 grid-cols-1 gap-1.5 p-2 xl:grid-cols-2">
                         {!! $statRow('1', 'Shots on target') !!}
                         {!! $statRow('3', 'Goal') !!}
                         {!! $statRow('2', 'Shots off target') !!}
@@ -306,12 +306,12 @@
                 </div>
 
                 <!-- Passing -->
-                <div class="flex min-h-[150px] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                    <div class="flex shrink-0 items-center gap-2 border-b border-blue-900 bg-gradient-to-r from-[#263a8b] to-[#4a7bf0] px-5 py-3 text-base font-semibold text-white">
+                <div class="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm xl:col-span-2">
+                    <div class="flex shrink-0 items-center gap-2 border-b border-blue-900 bg-gradient-to-r from-[#263a8b] to-[#4a7bf0] px-4 py-2.5 text-base font-semibold text-white">
                         <i data-lucide="git-commit" class="h-5 w-5 text-blue-100"></i>
                         <span>Passing</span>
                     </div>
-                    <div class="grid flex-1 grid-cols-1 gap-2 p-3 2xl:grid-cols-2">
+                    <div class="grid flex-1 grid-cols-1 gap-1.5 p-2 xl:grid-cols-2">
                         {!! $statRow('Q', 'Successful Passes') !!}
                         {!! $statRow('E', 'Assist') !!}
                         {!! $statRow('W', 'Successful Crosses') !!}
@@ -320,24 +320,24 @@
                 </div>
 
                 <!-- Possession & Defending -->
-                <div class="grid min-h-[300px] grid-cols-1 gap-3 2xl:grid-cols-2">
+                <div class="grid grid-cols-1 gap-2 xl:col-span-2 xl:grid-cols-2">
                     <div class="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                        <div class="flex shrink-0 items-center gap-2 border-b border-blue-900 bg-gradient-to-r from-[#263a8b] to-[#4a7bf0] px-5 py-3 text-base font-semibold text-white">
+                        <div class="flex shrink-0 items-center gap-2 border-b border-blue-900 bg-gradient-to-r from-[#263a8b] to-[#4a7bf0] px-4 py-2.5 text-base font-semibold text-white">
                             <i data-lucide="activity" class="h-5 w-5 text-blue-100"></i>
                             <span>Possession</span>
                         </div>
-                        <div class="grid flex-1 gap-2 p-3">
+                        <div class="grid flex-1 gap-1.5 p-2">
                             {!! $statRow('T', 'Dribble') !!}
                             {!! $statRow('Y', 'Successful Dribble') !!}
                             {!! $statRow('U', 'Unsuccessful Dribble') !!}
                         </div>
                     </div>
                     <div class="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                        <div class="flex shrink-0 items-center gap-2 border-b border-blue-900 bg-gradient-to-r from-[#263a8b] to-[#4a7bf0] px-5 py-3 text-base font-semibold text-white">
+                        <div class="flex shrink-0 items-center gap-2 border-b border-blue-900 bg-gradient-to-r from-[#263a8b] to-[#4a7bf0] px-4 py-2.5 text-base font-semibold text-white">
                             <i data-lucide="shield" class="h-5 w-5 text-blue-100"></i>
                             <span>Defending</span>
                         </div>
-                        <div class="grid flex-1 gap-2 p-3">
+                        <div class="grid flex-1 gap-1.5 p-2">
                             {!! $statRow('A', 'Tackles') !!}
                             {!! $statRow('S', 'Fouls Committed') !!}
                             {!! $statRow('F', 'Dribbled Past') !!}
@@ -347,13 +347,13 @@
                 </div>
             </div>
 
-            <div id="goalkeeper-stats" class="hidden flex flex-col gap-3">
+            <div id="goalkeeper-stats" class="hidden grid grid-cols-1 gap-2 xl:grid-cols-2">
                 <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                    <div class="flex items-center gap-2 border-b border-blue-900 bg-gradient-to-r from-[#263a8b] to-[#4a7bf0] px-4 py-3 text-base font-semibold text-white">
-                        <i data-lucide="shield-check" class="h-5 w-5 text-blue-100"></i>
+                    <div class="flex items-center gap-2 border-b border-blue-900 bg-gradient-to-r from-[#263a8b] to-[#4a7bf0] px-3 py-2 text-sm font-semibold text-white">
+                        <i data-lucide="shield-check" class="h-4 w-4 text-blue-100"></i>
                         <span>Goalkeeping</span>
                     </div>
-                    <div class="grid grid-cols-1 gap-2 p-3 2xl:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-1.5 p-2">
                         {!! $statRow('gk_shots_faced', 'Shots Faced', '1') !!}
                         {!! $statRow('gk_goals_conceded', 'Goals Conceded', '2') !!}
                         {!! $statRow('gk_clean_sheets', 'Clean Sheets', '3') !!}
@@ -363,11 +363,11 @@
                     </div>
                 </div>
                 <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                    <div class="flex items-center gap-2 border-b border-blue-900 bg-gradient-to-r from-[#263a8b] to-[#4a7bf0] px-4 py-3 text-base font-semibold text-white">
-                        <i data-lucide="hand" class="h-5 w-5 text-blue-100"></i>
+                    <div class="flex items-center gap-2 border-b border-blue-900 bg-gradient-to-r from-[#263a8b] to-[#4a7bf0] px-3 py-2 text-sm font-semibold text-white">
+                        <i data-lucide="hand" class="h-4 w-4 text-blue-100"></i>
                         <span>Aerial &amp; Defensive</span>
                     </div>
-                    <div class="grid grid-cols-1 gap-2 p-3 2xl:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-1.5 p-2">
                         {!! $statRow('gk_punches', 'Punches', '7') !!}
                         {!! $statRow('gk_sweeper_actions', 'Sweeper Actions', '8') !!}
                         {!! $statRow('gk_catches', 'Catches', '9') !!}
@@ -375,11 +375,11 @@
                     </div>
                 </div>
                 <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                    <div class="flex items-center gap-2 border-b border-blue-900 bg-gradient-to-r from-[#263a8b] to-[#4a7bf0] px-4 py-3 text-base font-semibold text-white">
-                        <i data-lucide="send" class="h-5 w-5 text-blue-100"></i>
+                    <div class="flex items-center gap-2 border-b border-blue-900 bg-gradient-to-r from-[#263a8b] to-[#4a7bf0] px-3 py-2 text-sm font-semibold text-white">
+                        <i data-lucide="send" class="h-4 w-4 text-blue-100"></i>
                         <span>Distribution</span>
                     </div>
-                    <div class="grid grid-cols-1 gap-2 p-3 2xl:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-1.5 p-2">
                         {!! $statRow('gk_successful_passes', 'Successful Passes', 'W') !!}
                         {!! $statRow('gk_accurate_goal_kicks', 'Accurate Goal Kicks', 'E') !!}
                         {!! $statRow('gk_unsuccessful_passes', 'Unsuccessful Passes', 'R') !!}

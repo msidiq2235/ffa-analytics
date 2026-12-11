@@ -18,7 +18,7 @@ body { font-family: 'Inter', sans-serif; }
 #sidebar.is-collapsed .sidebar-profile-container { flex-direction: column; align-items: center; justify-content: center; margin-bottom: 1rem; }
 </style>
 </head>
-<body class="bg-[#F8FAFC] min-h-screen text-slate-800 antialiased">
+<body class="bg-[#F8FAFC] min-h-screen text-slate-800 antialiased {{ request()->routeIs('*.create', '*.edit') ? 'form-page' : '' }}">
 @php
 $realRole = auth()->user()->role ?? 'Super Admin';
 $activeRole = in_array($realRole, ['Super Admin', 'Admin'], true)

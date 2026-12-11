@@ -30,6 +30,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/match-types', [MatchTypeController::class, 'index'])->name('match-types.index');
     Route::post('/match-types', [MatchTypeController::class, 'store'])->name('match-types.store');
+    Route::delete('/match-types/{matchType}', [MatchTypeController::class, 'destroy'])->name('match-types.destroy');
 
     // Fitur switch role untuk Super Admin dan Admin.
     Route::post('/switch-role', function (Request $request) {

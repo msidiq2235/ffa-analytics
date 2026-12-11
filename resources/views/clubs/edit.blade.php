@@ -61,12 +61,18 @@
                 <input type="file" id="logo_path" name="logo_path" accept="image/*"
                        class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-[13px] text-slate-700 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-[11px] file:font-bold file:bg-blue-50 file:text-[#4062D6] hover:file:bg-blue-100 transition-all shadow-sm cursor-pointer">
                 
-                <!-- Helper text untuk menampilkan nama file yang sedang tersimpan -->
+                <!-- Logo saat ini dan helper text -->
                 @if($club->logo_path)
-                    <p class="text-[11px] text-slate-500 mt-2 font-medium flex items-center gap-1.5">
-                        <i data-lucide="info" class="w-3.5 h-3.5 text-[#4062D6] shrink-0"></i>
-                        <span>Logo saat ini: <span class="text-[#4062D6]">{{ basename($club->logo_path) }}</span> (Biarkan kosong jika tidak ingin mengubah logo)</span>
-                    </p>
+                    <div class="mt-3 flex flex-wrap items-center gap-3">
+                        <div class="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white p-2">
+                            <img src="{{ asset('storage/' . $club->logo_path) }}" alt="Logo {{ $club->name }}" class="h-full w-full object-contain">
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-xs font-semibold text-slate-700">Logo saat ini</p>
+                            <p class="mt-0.5 truncate text-[11px] text-slate-500">{{ basename($club->logo_path) }}</p>
+                            <p class="mt-1 text-[11px] text-slate-500">Biarkan kosong jika tidak ingin mengganti logo.</p>
+                        </div>
+                    </div>
                 @endif
             </div>
         </div>

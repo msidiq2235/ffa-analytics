@@ -42,6 +42,16 @@ class MatchTypeController extends Controller
             ->with('success', 'Jenis pertandingan berhasil ditambahkan.');
     }
 
+    public function destroy(MatchType $matchType)
+    {
+        $this->authorizeMatchTypeManagement();
+        $matchType->delete();
+
+        return redirect()
+            ->route('match-types.index')
+            ->with('success', 'Jenis pertandingan berhasil dihapus. Jadwal terkait tetap tersimpan tanpa jenis pertandingan.');
+    }
+
     private function authorizeMatchTypeManagement(): void
     {
         abort_unless(
