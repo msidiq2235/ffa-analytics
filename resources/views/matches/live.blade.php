@@ -176,29 +176,25 @@
         </div>
 
         <div id="live-match-clock" data-kickoff-at="{{ $kickoffAt }}" data-state-url="{{ route('matches.clock', $match) }}" data-toggle-url="{{ route('matches.clock.toggle', $match) }}" class="shrink-0 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
-            <div class="flex min-w-0 items-center justify-between gap-3">
-                <div class="min-w-0 flex-1">
-                    <p id="live-match-clock-label" class="whitespace-nowrap text-[9px] font-bold uppercase tracking-[0.08em] text-slate-400">Waktu WIB</p>
-                    <p id="live-match-clock-caption" class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-medium text-slate-500">
-                        <span id="live-match-clock-caption-text">Jam Indonesia Barat</span>
-                        <span id="live-pause-countdown" class="hidden items-center gap-1.5 rounded-lg bg-[#4062D6] px-2 py-1 text-white shadow-sm" aria-live="off" title="Sisa waktu pause dalam menit dan detik">
-                            <i data-lucide="clock-3" class="h-3 w-3 text-white/90"></i>
-                            <span id="live-pause-countdown-value" class="text-xs font-extrabold tabular-nums">15:00</span>
-                            <span class="text-[8px] font-bold uppercase tracking-wider text-white/80">menit:detik</span>
-                        </span>
-                    </p>
-                </div>
-                <time id="live-match-clock-value" class="shrink-0 whitespace-nowrap font-mono text-xl font-black tabular-nums text-[#183262]" aria-live="off">--:--:--</time>
-            </div>
-            @if ($canControlLiveClock)
-                <div class="mt-2 flex justify-end">
-                    <button id="live-clock-toggle" type="button" onclick="toggleLiveClockFromAnalytics()" disabled class="inline-flex min-h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[#4062D6] px-3 text-[10px] font-extrabold tracking-wide text-white shadow-sm transition hover:bg-[#3251b5] focus:outline-none focus:ring-2 focus:ring-[#4062D6] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" aria-pressed="false" title="Pause dapat dimulai saat pertandingan berlangsung, maksimal 15 menit.">
+            <p id="live-match-clock-label" class="whitespace-nowrap text-[9px] font-bold uppercase tracking-[0.08em] text-slate-400">Waktu WIB</p>
+            <div class="mt-1 flex min-w-0 items-center justify-between gap-2">
+                <time id="live-match-clock-value" class="shrink-0 whitespace-nowrap font-mono text-lg font-black tabular-nums text-[#183262]" aria-live="off">--:--:--</time>
+                @if ($canControlLiveClock)
+                    <button id="live-clock-toggle" type="button" onclick="toggleLiveClockFromAnalytics()" disabled class="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[#4062D6] px-2.5 text-[9px] font-extrabold tracking-wide text-white shadow-sm transition hover:bg-[#3251b5] focus:outline-none focus:ring-2 focus:ring-[#4062D6] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" aria-pressed="false" title="Pause dapat dimulai saat pertandingan berlangsung, maksimal 15 menit.">
                         <i id="live-clock-pause-icon" data-lucide="pause" class="h-3.5 w-3.5"></i>
                         <i id="live-clock-play-icon" data-lucide="play" class="hidden h-3.5 w-3.5"></i>
                         <span id="live-clock-toggle-label">JEDA LIVE</span>
                     </button>
-                </div>
-            @endif
+                @endif
+            </div>
+            <p id="live-match-clock-caption" class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-medium leading-4 text-slate-500">
+                <span id="live-match-clock-caption-text">Jam Indonesia Barat</span>
+                <span id="live-pause-countdown" class="hidden items-center gap-1.5 rounded-lg bg-[#4062D6] px-2 py-1 text-white shadow-sm" aria-live="off" title="Sisa waktu pause dalam menit dan detik">
+                    <i data-lucide="clock-3" class="h-3 w-3 text-white/90"></i>
+                    <span id="live-pause-countdown-value" class="text-xs font-extrabold tabular-nums">15:00</span>
+                    <span class="text-[8px] font-bold uppercase tracking-wider text-white/80">menit:detik</span>
+                </span>
+            </p>
             <p id="live-clock-control-error" role="alert" class="mt-2 hidden text-xs font-medium text-rose-700"></p>
         </div>
         @include('matches.live-pause-modal')
