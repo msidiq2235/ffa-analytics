@@ -95,6 +95,65 @@ Jika berhasil, buka aplikasi melalui:
 http://127.0.0.1:8000
 ```
 
+## Menjalankan dengan Docker Desktop
+
+Pastikan Docker Desktop sudah berjalan dan mode Linux containers aktif. Dari PowerShell di folder proyek, salin `.env.example` menjadi `.env` hanya jika `.env` belum ada:
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+Atur nilai berikut di `.env`. Gunakan password yang kuat dan jangan commit file `.env`:
+
+```env
+APP_NAME="FFA Analytics"
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=http://localhost:8080
+APP_KEY=
+
+DB_CONNECTION=mysql
+DB_HOST=db
+DB_PORT=3306
+DB_DATABASE=ffa_analytics
+DB_USERNAME=ffa
+DB_PASSWORD=ganti-dengan-password-kuat
+SESSION_DRIVER=file
+DB_ROOT_PASSWORD=ganti-dengan-password-root-kuat
+```
+
+Build image aplikasi:
+
+```powershell
+docker compose build
+```
+
+Buat application key satu kali, lalu salin nilai `base64:...` yang dicetak ke `APP_KEY` di `.env`:
+
+```powershell
+docker compose run --rm --no-deps app php artisan key:generate --show
+```
+
+Jalankan container:
+
+```powershell
+docker compose up -d
+```
+
+Layanan aplikasi akan menunggu MySQL, membuat tabel melalui migration, lalu menjalankan Apache. Scheduler Laravel berjalan di container terpisah. Buka `http://localhost:8080`; status dan log container dapat dilihat di bagian **Containers** pada Docker Desktop.
+
+Seeder tidak dijalankan otomatis. Untuk development, jalankan `docker compose exec app php artisan db:seed --force` bila membutuhkan data awal. Jangan jalankan seeder pada deployment publik sebelum mengganti kredensial akun bawaan di [DatabaseSeeder.php](database/seeders/DatabaseSeeder.php).
+
+Perintah yang berguna:
+
+```powershell
+docker compose logs -f
+docker compose ps
+docker compose down
+```
+
+`docker compose down` mempertahankan data pada Docker volumes. Jangan gunakan `docker compose down -v` kecuali memang ingin menghapus data database dan file storage.
+
 ---
 
 ## Tech Stack
