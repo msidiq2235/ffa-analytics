@@ -117,9 +117,9 @@ DB_HOST=db
 DB_PORT=3306
 DB_DATABASE=ffa_analytics
 DB_USERNAME=ffa
-DB_PASSWORD=ganti-dengan-password-kuat
+DB_PASSWORD=ffacapstone
 SESSION_DRIVER=file
-DB_ROOT_PASSWORD=ganti-dengan-password-root-kuat
+DB_ROOT_PASSWORD=ffacapstoneumy
 ```
 
 Build image aplikasi:
@@ -153,6 +153,24 @@ docker compose down
 ```
 
 `docker compose down` mempertahankan data pada Docker volumes. Jangan gunakan `docker compose down -v` kecuali memang ingin menghapus data database dan file storage.
+
+## Publish Docker image ke GitHub Packages
+
+Workflow GitHub Actions di `.github/workflows/publish-container.yml` membangun dan memublikasikan Docker image ke GitHub Container Registry (GHCR):
+
+* Push ke branch `main` memublikasikan tag `main` dan `latest`.
+* Push Git tag versi seperti `v1.2.3` memublikasikan tag `1.2.3` dan `1.2`.
+* Setiap build juga mendapat tag berdasarkan commit.
+
+Workflow membutuhkan izin `packages: write`, yang sudah diatur di file workflow. Setelah push pertama, image tersedia di halaman [GitHub Packages](https://github.com/msidiq2235/ffa-analytics/pkgs/container/ffa-analytics).
+
+Untuk mengambil image:
+
+```powershell
+docker pull ghcr.io/msidiq2235/ffa-analytics:main
+```
+
+Jika package masih private, login ke GHCR menggunakan akun GitHub yang memiliki akses sebelum menjalankan `docker pull`. Untuk membagikan image kepada publik, ubah visibilitas package melalui pengaturan package di GitHub; workflow tidak mengubah visibilitas secara otomatis.
 
 ---
 
