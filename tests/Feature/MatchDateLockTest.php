@@ -81,7 +81,11 @@ class MatchDateLockTest extends TestCase
         $this->assertTrue($match->live_analytics_locked);
         $this->assertFalse($match->vector_locked);
         $this->get(route('matches.live', $match))->assertSee('UNLOCK');
-        $this->get(route('matches.vector', $match))->assertSee('KUNCI VEKTOR');
+        $this->get(route('matches.vector', $match))
+            ->assertSee('KUNCI VEKTOR')
+            ->assertSee('data-confirm-title="Kunci input vektor?"', false)
+            ->assertSee('id="app-confirm-dialog"', false)
+            ->assertDontSee('onsubmit="return confirm(', false);
 
         $this->postJson(route('matches.storeStatistic', $match), [
             'player_id' => $player->id,

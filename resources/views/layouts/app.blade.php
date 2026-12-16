@@ -10,6 +10,9 @@
 @vite(['resources/css/app.css', 'resources/js/app.js'])
 <style>
 body { font-family: 'Inter', sans-serif; }
+dialog#app-confirm-dialog { width: min(28rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); margin: auto; border: 0; padding: 0; }
+dialog#app-confirm-dialog[open] { position: fixed; inset: 0; }
+dialog#app-confirm-dialog::backdrop { background: rgb(15 23 42 / 0.55); backdrop-filter: blur(4px); }
 #sidebar.is-collapsed .sidebar-text { display: none; }
 #sidebar.is-collapsed .sidebar-item { justify-content: center; padding-left: 0; padding-right: 0; }
 #sidebar.is-collapsed .sidebar-header { padding-left: 0; padding-right: 0; justify-content: center; border-bottom: 1px solid rgba(255,255,255,0.05); }
@@ -238,10 +241,124 @@ setTimeout(() => { sidebar.classList.add('transition-all', 'duration-300'); }, 5
     </div>
 </nav>
 @endif
+<dialog id="app-confirm-dialog" class="fixed inset-0 m-auto max-h-[calc(100%-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto border-0 bg-transparent p-0 text-slate-800 shadow-none" role="alertdialog" aria-modal="true" aria-labelledby="app-confirm-title" aria-describedby="app-confirm-message">
+    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+        <div class="flex items-start gap-4 p-6 sm:p-7">
+            <span id="app-confirm-icon-wrap" class="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-rose-100 bg-rose-50 text-rose-600">
+                <i id="app-confirm-icon" data-lucide="triangle-alert" class="h-5 w-5"></i>
+            </span>
+            <div class="min-w-0">
+                <h2 id="app-confirm-title" class="text-base font-bold tracking-tight text-slate-800">Konfirmasi tindakan</h2>
+                <p id="app-confirm-message" class="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-slate-500"></p>
+            </div>
+        </div>
+        <div class="flex flex-col-reverse gap-2 border-t border-slate-100 bg-slate-50/80 px-6 py-4 sm:flex-row sm:justify-end sm:px-7">
+            <button id="app-confirm-cancel" type="button" class="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-300">Batal</button>
+            <button id="app-confirm-accept" type="button" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2">
+                <i id="app-confirm-accept-icon" data-lucide="check" class="h-4 w-4"></i>
+                <span id="app-confirm-accept-label">Ya, lanjutkan</span>
+            </button>
+        </div>
+    </div>
+</dialog>
 <script>
 const mobileDrawerBreakpoint = {{ $mobileDrawerBreakpoint }};
 const desktopSidebarQuery = '(min-width: ' + mobileDrawerBreakpoint + 'px)';
 const sidebarBackdropId = '{{ $isCoachRole ? 'coach-sidebar-backdrop' : 'player-sidebar-backdrop' }}';
+
+const appConfirmDialog = document.getElementById('app-confirm-dialog');
+const appConfirmIconWrap = document.getElementById('app-confirm-icon-wrap');
+const appConfirmIcon = document.getElementById('app-confirm-icon');
+const appConfirmAccept = document.getElementById('app-confirm-accept');
+const appConfirmAcceptIcon = document.getElementById('app-confirm-accept-icon');
+let appConfirmResolver = null;
+let appConfirmPreviousFocus = null;
+
+function finishAppConfirmation(confirmed) {
+    if (!appConfirmResolver) return;
+
+    const resolve = appConfirmResolver;
+    appConfirmResolver = null;
+    if (appConfirmDialog.open) appConfirmDialog.close();
+    resolve(confirmed);
+
+    if (appConfirmPreviousFocus && appConfirmPreviousFocus.isConnected) {
+        appConfirmPreviousFocus.focus();
+    }
+}
+
+window.showConfirmDialog = function ({
+    title = 'Konfirmasi tindakan',
+    message = '',
+    confirmText = 'Ya, lanjutkan',
+    tone = 'danger',
+    icon = tone === 'danger' ? 'triangle-alert' : 'circle-help'
+} = {}) {
+    if (!appConfirmDialog || appConfirmDialog.open) return Promise.resolve(false);
+
+    document.getElementById('app-confirm-title').textContent = title;
+    document.getElementById('app-confirm-message').textContent = message;
+    document.getElementById('app-confirm-accept-label').textContent = confirmText;
+    appConfirmIcon.dataset.lucide = icon;
+    appConfirmAcceptIcon.dataset.lucide = tone === 'danger' ? 'trash-2' : 'check';
+
+    const isDanger = tone === 'danger';
+    appConfirmIconWrap.classList.toggle('border-rose-100', isDanger);
+    appConfirmIconWrap.classList.toggle('bg-rose-50', isDanger);
+    appConfirmIconWrap.classList.toggle('text-rose-600', isDanger);
+    appConfirmIconWrap.classList.toggle('border-blue-100', !isDanger);
+    appConfirmIconWrap.classList.toggle('bg-blue-50', !isDanger);
+    appConfirmIconWrap.classList.toggle('text-blue-600', !isDanger);
+    appConfirmAccept.classList.toggle('bg-rose-600', isDanger);
+    appConfirmAccept.classList.toggle('hover:bg-rose-700', isDanger);
+    appConfirmAccept.classList.toggle('focus:ring-rose-500', isDanger);
+    appConfirmAccept.classList.toggle('bg-[#4062D6]', !isDanger);
+    appConfirmAccept.classList.toggle('hover:bg-[#3251b5]', !isDanger);
+    appConfirmAccept.classList.toggle('focus:ring-blue-500', !isDanger);
+
+    appConfirmPreviousFocus = document.activeElement;
+    return new Promise(resolve => {
+        appConfirmResolver = resolve;
+        appConfirmDialog.showModal();
+        if (window.lucide) window.lucide.createIcons();
+        document.getElementById('app-confirm-cancel').focus();
+    });
+};
+
+document.getElementById('app-confirm-cancel').addEventListener('click', () => finishAppConfirmation(false));
+appConfirmAccept.addEventListener('click', () => finishAppConfirmation(true));
+appConfirmDialog.addEventListener('cancel', event => {
+    event.preventDefault();
+    finishAppConfirmation(false);
+});
+appConfirmDialog.addEventListener('click', event => {
+    if (event.target === appConfirmDialog) finishAppConfirmation(false);
+});
+
+const confirmedForms = new WeakSet();
+document.addEventListener('submit', event => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.dataset.confirm) return;
+    if (confirmedForms.has(form)) {
+        confirmedForms.delete(form);
+        return;
+    }
+
+    event.preventDefault();
+    const submitter = event.submitter;
+    window.showConfirmDialog({
+        title: form.dataset.confirmTitle || 'Konfirmasi tindakan',
+        message: form.dataset.confirm,
+        confirmText: form.dataset.confirmAccept || 'Ya, lanjutkan',
+        tone: form.dataset.confirmTone || 'danger',
+        icon: form.dataset.confirmIcon || undefined
+    }).then(confirmed => {
+        if (!confirmed) return;
+        confirmedForms.add(form);
+        if (submitter && submitter.form === form) form.requestSubmit(submitter);
+        else form.requestSubmit();
+    });
+});
 
 function toggleSidebar(forceOpen) {
 const sidebar = document.getElementById('sidebar');
@@ -266,6 +383,17 @@ localStorage.setItem('sidebar_state', 'expanded');
 document.addEventListener('keydown', function (event) {
 if (event.key === 'Escape' && document.getElementById(sidebarBackdropId) && !window.matchMedia(desktopSidebarQuery).matches) toggleSidebar(false);
 });
+
+function dismissNotificationAfterDelay(notification) {
+    window.setTimeout(() => {
+        if (!notification.isConnected) return;
+
+        notification.classList.add('opacity-0');
+        window.setTimeout(() => notification.remove(), 300);
+    }, 5000);
+}
+
+document.querySelectorAll('[data-auto-dismiss]').forEach(dismissNotificationAfterDelay);
 
 // Inisialisasi Lucide Icons
 document.addEventListener("DOMContentLoaded", function() {

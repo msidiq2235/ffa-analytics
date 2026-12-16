@@ -30,7 +30,7 @@ a [data-lucide] {
     color: #f43f5e;
 }
 
-main :is(span, div):has(> [data-lucide]:only-child) {
+main :is(span, div):has(> [data-lucide]:only-child):not([role="status"]):not([role="alert"]) {
     background-color: transparent;
     border-color: transparent;
     box-shadow: none;

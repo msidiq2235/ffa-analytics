@@ -124,7 +124,7 @@
                                     <a href="{{ route('reports.match.show', $match->id) }}" class="px-3 py-1.5 bg-[#4062D6] hover:bg-[#3251b5] text-white text-[11px] font-bold rounded-lg transition-colors">Report</a>
                                 @endif
                                 @if($canDeleteMatches)
-                                    <form action="{{ route('matches.destroy', $match->id) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus jadwal pertandingan ini? Data terkait pertandingan juga dapat terhapus.');">
+                                    <form action="{{ route('matches.destroy', $match->id) }}" method="POST" data-confirm-title="Hapus jadwal pertandingan?" data-confirm="Data terkait pertandingan juga dapat terhapus." data-confirm-accept="Ya, hapus pertandingan" data-confirm-icon="calendar-x">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 text-[11px] font-bold rounded-lg transition-colors">
@@ -234,7 +234,7 @@
                     </a>
                 @endif
                 @if($canDeleteMatches)
-                    <form action="{{ route('matches.destroy', $match->id) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus jadwal pertandingan ini? Data terkait pertandingan juga dapat terhapus.');">
+                    <form action="{{ route('matches.destroy', $match->id) }}" method="POST" data-confirm-title="Hapus jadwal pertandingan?" data-confirm="Data terkait pertandingan juga dapat terhapus." data-confirm-accept="Ya, hapus pertandingan" data-confirm-icon="calendar-x">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 text-[12px] font-bold rounded-xl transition-colors">

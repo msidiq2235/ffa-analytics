@@ -5,7 +5,7 @@
 
 @section('content')
 @if(session('success'))
-    <div role="status" aria-live="polite" class="fixed left-4 right-4 top-24 z-50 flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 shadow-lg sm:left-auto sm:right-6 sm:max-w-md">
+    <div data-auto-dismiss role="status" aria-live="polite" class="fixed left-4 right-4 top-24 z-50 flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 shadow-lg transition-opacity duration-300 sm:left-auto sm:right-6 sm:max-w-md">
         <i data-lucide="circle-check" class="h-5 w-5 shrink-0"></i>
         {{ session('success') }}
     </div>
@@ -77,7 +77,7 @@
                     </div>
                     <div class="flex shrink-0 items-center gap-3">
                         <span class="text-[10px] text-slate-400">{{ $matchType->created_at->format('d/m/Y') }}</span>
-                        <form action="{{ route('match-types.destroy', $matchType) }}" method="POST" class="m-0" onsubmit="return confirm('Hapus jenis pertandingan ini? Jadwal terkait tetap tersimpan tanpa jenis pertandingan.');">
+                        <form action="{{ route('match-types.destroy', $matchType) }}" method="POST" class="m-0" data-confirm-title="Hapus jenis pertandingan?" data-confirm="Jadwal terkait tetap tersimpan tanpa jenis pertandingan." data-confirm-accept="Ya, hapus jenis" data-confirm-icon="trophy">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600" aria-label="Hapus {{ $matchType->display_name }}" title="Hapus jenis pertandingan">

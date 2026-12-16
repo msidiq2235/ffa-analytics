@@ -26,7 +26,7 @@
 @endphp
 
 @if(session('success'))
-    <div class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-[13px] font-medium text-emerald-700" role="status">
+    <div data-auto-dismiss class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-[13px] font-medium text-emerald-700 transition-opacity duration-300" role="status">
         {{ session('success') }}
     </div>
 @endif
@@ -119,7 +119,7 @@
                         </td>
                         <td class="py-4 px-4 text-right">
                             <!-- Contoh Form Hapus/Keluarkan Pemain dari Klub -->
-                            <form action="#" method="POST" onsubmit="return confirm('Keluarkan {{ addslashes($player->name) }} dari klub?');" class="inline-block">
+                            <form action="#" method="POST" data-confirm-title="Keluarkan pemain dari klub?" data-confirm="Pemain ini akan dikeluarkan dari klub." data-confirm-accept="Ya, keluarkan" data-confirm-icon="user-round-minus" class="inline-block">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" aria-label="Keluarkan {{ $player->name }} dari klub" title="Keluarkan dari klub" class="w-8 h-8 rounded-lg bg-slate-50 hover:bg-rose-50 border border-slate-100 inline-flex items-center justify-center text-slate-400 hover:text-rose-500 transition-colors shadow-sm">

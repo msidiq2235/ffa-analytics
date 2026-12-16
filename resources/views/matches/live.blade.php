@@ -414,7 +414,16 @@
                 <span id="stat-save-status-label">{{ $liveAnalyticsLocked ? 'Input terkunci' : 'Tersimpan otomatis' }}</span>
             </div>
             @if(auth()->user()->role === 'Analis' || session('active_role') === 'Analis')
-            <form action="{{ route($liveAnalyticsLocked ? 'matches.unlock' : 'matches.lock', $match) }}" method="POST" class="m-0 flex-1" onsubmit="return confirm('{{ $liveAnalyticsLocked ? 'Buka kembali kunci Live Analytics?' : 'Kunci Live Analytics? Data statistik tidak dapat diubah sampai dibuka kembali.' }}');">
+            <form
+                action="{{ route($liveAnalyticsLocked ? 'matches.unlock' : 'matches.lock', $match) }}"
+                method="POST"
+                class="m-0 flex-1"
+                data-confirm-title="{{ $liveAnalyticsLocked ? 'Buka kunci Live Analytics?' : 'Kunci Live Analytics?' }}"
+                data-confirm="{{ $liveAnalyticsLocked ? 'Input statistik akan dapat dilanjutkan kembali.' : 'Data statistik tidak dapat diubah sampai kuncinya dibuka.' }}"
+                data-confirm-accept="{{ $liveAnalyticsLocked ? 'Buka kunci' : 'Kunci input' }}"
+                data-confirm-tone="{{ $liveAnalyticsLocked ? 'primary' : 'danger' }}"
+                data-confirm-icon="{{ $liveAnalyticsLocked ? 'unlock' : 'lock' }}"
+            >
                 @csrf
                 <button type="submit" class="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border px-3 text-sm font-semibold shadow-sm transition {{ $liveAnalyticsLocked ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100' }}">
                     <i data-lucide="{{ $liveAnalyticsLocked ? 'unlock' : 'lock' }}" class="h-4 w-4"></i>

@@ -10,7 +10,15 @@
         <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali
     </a>
     @if(auth()->user()->role === 'Analis' || session('active_role') === 'Analis')
-    <form action="{{ route($match->vector_locked ? 'matches.vector.unlock' : 'matches.vector.lock', $match) }}" method="POST" onsubmit="return confirm('{{ $match->vector_locked ? 'Buka kembali kunci input vektor?' : 'Kunci input vektor? Setelah dikunci, data tidak dapat diubah sampai dibuka kembali.' }}');">
+    <form
+        action="{{ route($match->vector_locked ? 'matches.vector.unlock' : 'matches.vector.lock', $match) }}"
+        method="POST"
+        data-confirm-title="{{ $match->vector_locked ? 'Buka kunci input vektor?' : 'Kunci input vektor?' }}"
+        data-confirm="{{ $match->vector_locked ? 'Input event vektor dapat dilanjutkan kembali.' : 'Data vektor tidak dapat diubah sampai kuncinya dibuka.' }}"
+        data-confirm-accept="{{ $match->vector_locked ? 'Buka kunci' : 'Kunci input' }}"
+        data-confirm-tone="{{ $match->vector_locked ? 'primary' : 'danger' }}"
+        data-confirm-icon="{{ $match->vector_locked ? 'unlock' : 'lock' }}"
+    >
         @csrf
         <button type="submit" class="px-4 py-2 {{ $match->vector_locked ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100' }} border font-bold rounded-lg flex items-center gap-2 transition-colors">
             <i data-lucide="{{ $match->vector_locked ? 'unlock' : 'lock' }}" class="w-4 h-4"></i>
@@ -29,7 +37,7 @@
 
 <div class="grid grid-cols-1 gap-4 xl:h-[calc(100vh-12rem)] xl:min-h-0 xl:grid-cols-12">
     @if(session('success'))
-    <div role="status" class="col-span-full rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
+    <div data-auto-dismiss role="status" class="col-span-full rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 transition-opacity duration-300">
         {{ session('success') }}
     </div>
     @endif
@@ -973,7 +981,13 @@ async function deleteVector(id, isDraft) {
     if (index < 0) return showNotification('Event vektor tidak ditemukan.', 'error');
     const vector = collection[index];
     const label = `${vector.action_type} · ${vector.subtype || '-'} · ${vector.player_name || vector.playerName || 'Pemain'}`;
-    if (!window.confirm(`Hapus event ini?\n${label}`)) return;
+    const confirmed = await window.showConfirmDialog({
+        title: 'Hapus event vektor?',
+        message: `Event ini akan dihapus:\n${label}`,
+        confirmText: 'Ya, hapus event',
+        icon: 'trash-2'
+    });
+    if (!confirmed) return;
 
     if (!isDraft) {
         try {

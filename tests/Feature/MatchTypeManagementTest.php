@@ -50,7 +50,9 @@ class MatchTypeManagementTest extends TestCase
         $tournament = MatchType::where('type', 'tournament')->firstOrFail();
         $this->get(route('match-types.index'))
             ->assertOk()
-            ->assertSee(route('match-types.destroy', $tournament));
+            ->assertSee(route('match-types.destroy', $tournament))
+            ->assertSee('Jenis pertandingan berhasil ditambahkan.')
+            ->assertSee('data-auto-dismiss');
     }
 
     public function test_tournament_name_is_required_for_tournament_type(): void

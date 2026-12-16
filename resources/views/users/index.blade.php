@@ -253,28 +253,6 @@
     {{ $users->links() }}
 </div>
 
-<!-- Modal Konfirmasi Hapus Custom -->
-<div id="delete-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs hidden">
-    <div class="bg-white rounded-2xl border border-slate-100 shadow-xl max-w-md w-full mx-4 p-6 transform transition-all">
-        <div class="w-12 h-12 rounded-full bg-rose-50 text-rose-500 border border-rose-100 flex items-center justify-center mb-4 mx-auto">
-            <i data-lucide="trash-2" class="w-6 h-6"></i>
-        </div>
-        <h3 class="text-base font-bold text-slate-800 text-center mb-1">Konfirmasi Penghapusan</h3>
-        <p id="delete-modal-text" class="text-xs text-slate-500 text-center mb-6 leading-relaxed">Apakah Anda yakin ingin menghapus data user yang dipilih? Tindakan ini tidak dapat dibatalkan.</p>
-        <div class="flex items-center gap-3">
-            <button type="button" onclick="closeDeleteModal()" class="flex-1 px-4 py-2.5 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors inline-flex items-center justify-center gap-2">
-                <i data-lucide="x" class="w-3.5 h-3.5"></i> Batal
-            </button>
-            <button type="button" id="confirm-delete-btn" class="flex-1 px-4 py-2.5 rounded-xl text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700 transition-colors shadow-sm inline-flex items-center justify-center gap-2">
-                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Ya, Hapus
-            </button>
-        </div>
-    </div>
-</div>
-
-<!-- Lucide Icons (hapus baris ini jika layouts.app sudah memuat Lucide) -->
-<script src="https://unpkg.com/lucide@latest"></script>
-
 <script>
 (function () {
     const selectAll = document.getElementById('select-all');
@@ -339,31 +317,27 @@
         refresh();
     };
 
-    let targetFormToSubmit = null;
-
     window.openDeleteModal = function (type, form = null) {
+        let targetFormToSubmit;
+        let message;
+
         if (type === 'bulk') {
             const n = getCheckboxes().filter(c => c.checked).length;
             if (n === 0) return;
-            document.getElementById('delete-modal-text').textContent = 'Apakah Anda yakin ingin menghapus ' + n + ' user terpilih? Tindakan ini tidak dapat dibatalkan.';
+            message = 'Anda akan menghapus ' + n + ' akun terpilih. Tindakan ini tidak dapat dibatalkan.';
             targetFormToSubmit = document.getElementById('bulk-form');
         } else if (type === 'single') {
-            document.getElementById('delete-modal-text').textContent = 'Apakah Anda yakin ingin menghapus user ini? Tindakan ini tidak dapat dibatalkan.';
+            message = 'Akun pengguna ini akan dihapus. Tindakan ini tidak dapat dibatalkan.';
             targetFormToSubmit = form;
         }
-        document.getElementById('delete-modal').classList.remove('hidden');
-    };
 
-    window.closeDeleteModal = function () {
-        document.getElementById('delete-modal').classList.add('hidden');
-        targetFormToSubmit = null;
+        if (!targetFormToSubmit) return;
+        targetFormToSubmit.dataset.confirmTitle = 'Hapus akun pengguna?';
+        targetFormToSubmit.dataset.confirm = message;
+        targetFormToSubmit.dataset.confirmAccept = 'Ya, hapus akun';
+        targetFormToSubmit.dataset.confirmIcon = 'user-round-x';
+        targetFormToSubmit.requestSubmit();
     };
-
-    document.getElementById('confirm-delete-btn').addEventListener('click', function () {
-        if (targetFormToSubmit) {
-            targetFormToSubmit.submit();
-        }
-    });
 
     refresh();
 })();

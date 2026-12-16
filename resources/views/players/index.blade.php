@@ -32,7 +32,7 @@
 @endphp
 
 @if(session('success'))
-    <div class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-[13px] font-medium text-emerald-700" role="status">
+    <div data-auto-dismiss class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-[13px] font-medium text-emerald-700 transition-opacity duration-300" role="status">
         {{ session('success') }}
     </div>
 @endif
@@ -360,27 +360,10 @@
     </div>
 </div>
 
-<!-- Pop-up: Konfirmasi Hapus -->
-<div id="delete-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-desc">
-    <div class="absolute inset-0 bg-slate-900/50" data-close-modal></div>
-    <div class="relative w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 p-6">
-        <div class="flex items-start gap-4">
-            <div class="w-11 h-11 rounded-full bg-rose-50 border border-rose-100 text-rose-500 flex items-center justify-center shrink-0">{!! $icon('triangle-alert', 'w-5 h-5') !!}</div>
-            <div>
-                <h3 id="delete-title" class="text-[14px] font-bold text-[#1e293b]">Hapus data pemain?</h3>
-                <p id="delete-desc" class="text-[12px] text-slate-500 mt-1 leading-relaxed">Data pemain <span id="delete-name" class="font-bold text-[#1e293b]"></span> akan dihapus permanen dan tidak dapat dikembalikan.</p>
-            </div>
-        </div>
-        <form id="delete-form" method="POST" class="flex items-center justify-end gap-3 mt-6">
-            @csrf
-            @method('DELETE')
-            <button type="button" data-close-modal class="px-5 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-[13px] font-bold rounded-xl transition-colors shadow-sm">Batal</button>
-            <button type="submit" class="px-5 py-2.5 bg-rose-500 hover:bg-rose-600 text-white text-[13px] font-bold rounded-xl transition-colors shadow-sm active:scale-95 flex items-center gap-2">
-                {!! $icon('trash-2', 'w-4 h-4') !!} Ya, Hapus
-            </button>
-        </form>
-    </div>
-</div>
+<form id="delete-form" method="POST" class="hidden">
+    @csrf
+    @method('DELETE')
+</form>
 
 <!-- Pop-up: Detail Line-up Pemain -->
 <div id="lineup-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="lineup-title">
@@ -416,7 +399,7 @@
     };
 
     function closeAll() {
-        document.querySelectorAll('#import-player-modal, #quick-add-modal, #delete-modal, #lineup-modal').forEach(m => m.classList.add('hidden'));
+        document.querySelectorAll('#import-player-modal, #quick-add-modal, #lineup-modal').forEach(m => m.classList.add('hidden'));
         document.body.classList.remove('overflow-hidden');
         if (lastFocused && lastFocused.focus) lastFocused.focus();
     }
@@ -437,9 +420,13 @@
     });
 
     window.openDeleteModal = function (btn) {
-        document.getElementById('delete-name').textContent = btn.dataset.name;
-        document.getElementById('delete-form').setAttribute('action', btn.dataset.action);
-        openModal('delete-modal');
+        const form = document.getElementById('delete-form');
+        form.setAttribute('action', btn.dataset.action);
+        form.dataset.confirmTitle = 'Hapus data pemain?';
+        form.dataset.confirm = `Data pemain "${btn.dataset.name}" akan dihapus permanen dan tidak dapat dikembalikan.`;
+        form.dataset.confirmAccept = 'Ya, hapus pemain';
+        form.dataset.confirmIcon = 'user-round-x';
+        form.requestSubmit();
     };
 
     window.openLineupModal = function (btn) {
