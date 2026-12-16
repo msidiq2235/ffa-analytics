@@ -10,13 +10,15 @@
 </style>
 
 <div class="space-y-6">
-    <nav class="flex rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm" aria-label="Jenis performa">
-        <a href="{{ route('performa.index', ['tab' => 'player']) }}" class="flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-3 text-xs font-bold transition-colors {{ $tab === 'player' ? 'bg-[#4062D6] text-white shadow-sm' : 'text-slate-500 hover:bg-slate-50' }}">
-            <i data-lucide="user-round" class="h-4 w-4"></i>Performa Pemain
-        </a>
-        <a href="{{ route('performa.index', ['tab' => 'team']) }}" class="flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-3 text-xs font-bold transition-colors {{ $tab === 'team' ? 'bg-[#4062D6] text-white shadow-sm' : 'text-slate-500 hover:bg-slate-50' }}">
-            <i data-lucide="users-round" class="h-4 w-4"></i>Performa Tim
-        </a>
+    <nav class="overflow-hidden rounded-[20px] border border-slate-200 bg-white shadow-[0_2px_10px_rgb(0,0,0,0.02)]" aria-label="Jenis performa">
+        <div class="flex border-b border-slate-100 bg-slate-50">
+            <a href="{{ route('performa.index', ['tab' => 'player']) }}" class="inline-flex items-center gap-2 border-b-2 px-6 py-4 text-sm font-bold transition-colors {{ $tab === 'player' ? 'border-[#4062D6] bg-white text-[#4062D6]' : 'border-transparent text-slate-500 hover:text-slate-700' }}">
+                <i data-lucide="user-round" class="h-4 w-4"></i>Performa Pemain
+            </a>
+            <a href="{{ route('performa.index', ['tab' => 'team']) }}" class="inline-flex items-center gap-2 border-b-2 px-6 py-4 text-sm font-bold transition-colors {{ $tab === 'team' ? 'border-[#4062D6] bg-white text-[#4062D6]' : 'border-transparent text-slate-500 hover:text-slate-700' }}">
+                <i data-lucide="users-round" class="h-4 w-4"></i>Performa Tim
+            </a>
+        </div>
     </nav>
 
     @if($tab === 'player')
@@ -133,12 +135,6 @@
                                 <div class="flex items-center justify-end gap-1.5">
                                     <a href="{{ route('reports.player.show', $player->id) }}" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 text-slate-600 hover:bg-[#4062D6] hover:border-[#4062D6] hover:text-white transition-colors" title="Lihat Performa Pemain">
                                         <i data-lucide="eye" class="w-4 h-4"></i>
-                                    </a>
-                                    <a href="{{ route('reports.player.pdf', $player->id) }}" target="_blank" rel="noopener" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#4062D6] bg-white text-[#4062D6] transition-colors hover:bg-blue-50" title="Unduh PDF">
-                                        <i data-lucide="file-down" class="w-4 h-4"></i>
-                                    </a>
-                                    <a href="{{ route('reports.player.csv', $player->id) }}" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-200 bg-white text-emerald-700 transition-colors hover:bg-emerald-50" title="Ekspor Excel">
-                                        <i data-lucide="sheet" class="w-4 h-4"></i>
                                     </a>
                                 </div>
                             </td>

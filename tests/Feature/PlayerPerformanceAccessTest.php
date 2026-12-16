@@ -127,7 +127,10 @@ class PlayerPerformanceAccessTest extends TestCase
             ->assertViewIs('Performa.index')
             ->assertSee('Selected Player')
             ->assertSee('TIM')
-            ->assertSee(route('reports.player.csv', $player->id), false)
+            ->assertSee(route('reports.player.show', $player->id), false)
+            ->assertDontSee(route('reports.player.pdf', $player->id), false)
+            ->assertDontSee(route('reports.player.csv', $player->id), false)
+            ->assertSee('border-b-2 px-6 py-4 text-sm font-bold', false)
             ->assertSee('id="performance-filters"', false)
             ->assertSee('aria-expanded="false"', false)
             ->assertSee('togglePerformanceFilters()', false);
