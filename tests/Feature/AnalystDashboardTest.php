@@ -15,7 +15,7 @@ class AnalystDashboardTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_analyst_dashboard_shows_interactive_match_and_own_statistics_data(): void
+    public function test_analyst_dashboard_shows_interactive_match_and_shared_statistics_data(): void
     {
         $analyst = $this->createUser('Analis', 'analyst@example.com');
         $otherAnalyst = $this->createUser('Analis', 'other-analyst@example.com');
@@ -72,8 +72,8 @@ class AnalystDashboardTest extends TestCase
             ->assertSee('Top Scorer')
             ->assertViewHas('analystLiveCount', 1)
             ->assertViewHas('analystUpcomingCount', 1)
-            ->assertViewHas('analystGoals', 2)
-            ->assertViewHas('analystAssists', 1)
+            ->assertViewHas('analystGoals', 11)
+            ->assertViewHas('analystAssists', 9)
             ->assertViewHas('analystVectors', 1);
     }
 

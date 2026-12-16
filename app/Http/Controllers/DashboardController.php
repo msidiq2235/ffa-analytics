@@ -98,8 +98,7 @@ class DashboardController extends Controller
                 ->values();
         } elseif ($activeRole === 'Analis') {
             $isOwnAnalyst = $user->role === 'Analis';
-            $analystStatistics = fn () => Statistic::query()
-                ->when($isOwnAnalyst, fn ($query) => $query->where('analyst_id', $user->id));
+            $analystStatistics = fn () => Statistic::query();
 
             $matches = MatchSession::query()
                 ->orderByRaw("CASE WHEN status = 'Live' THEN 0 WHEN status = 'Upcoming' THEN 1 ELSE 2 END")

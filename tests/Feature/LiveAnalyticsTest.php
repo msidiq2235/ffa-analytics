@@ -8,6 +8,7 @@ use App\Models\Player;
 use App\Models\Statistic;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class LiveAnalyticsTest extends TestCase
@@ -39,6 +40,7 @@ class LiveAnalyticsTest extends TestCase
             ->assertSee('Tersimpan otomatis')
             ->assertSee("text: 'Menyimpan...'", false)
             ->assertSee("text: 'Gagal menyimpan'", false)
+            ->assertSee('setInterval(refreshActivePlayerStats, 2000);', false)
             ->assertDontSee('<span>Simpan</span>', false)
             ->assertSee('data-number="01"', false)
             ->assertSee('data-stat-key="1" data-stat-label="Shots on target"', false)
@@ -212,6 +214,92 @@ class LiveAnalyticsTest extends TestCase
             'stat_key' => 'gk_saves',
             'action' => 'increment',
         ])->assertUnprocessable();
+    }
+
+    public function test_statistics_are_shared_and_updated_across_analyst_accounts(): void
+    {
+        [$analyst, $match, , $outfieldPlayer] = $this->createMatchWithPlayers();
+        $otherAnalyst = User::create([
+            'name' => 'Second Analyst',
+            'email' => 'second-analyst@example.com',
+            'password' => 'password',
+            'role' => 'Analis',
+            'status' => 'Aktif',
+        ]);
+
+        $this->actingAs($analyst)
+            ->postJson(route('matches.storeStatistic', $match), [
+                'player_id' => $outfieldPlayer->id,
+                'stat_key' => '3',
+                'action' => 'increment',
+            ])
+            ->assertOk()
+            ->assertJsonPath('current_value', 1);
+
+        $this->actingAs($otherAnalyst)
+            ->getJson(route('matches.getPlayerStats', [$match, $outfieldPlayer]))
+            ->assertOk()
+            ->assertJsonPath('stats.3', 1);
+
+        $this->postJson(route('matches.storeStatistic', $match), [
+            'player_id' => $outfieldPlayer->id,
+            'stat_key' => '3',
+            'action' => 'increment',
+        ])
+            ->assertOk()
+            ->assertJsonPath('current_value', 2);
+
+        $this->actingAs($analyst)
+            ->getJson(route('matches.getPlayerStats', [$match, $outfieldPlayer]))
+            ->assertOk()
+            ->assertJsonPath('stats.3', 2);
+
+        $this->assertDatabaseCount('statistics', 1);
+    }
+
+    public function test_existing_analyst_statistics_are_summed_when_migrated_to_shared_records(): void
+    {
+        [$analyst, $match, , $outfieldPlayer] = $this->createMatchWithPlayers();
+        $otherAnalyst = User::create([
+            'name' => 'Second Analyst',
+            'email' => 'second-analyst@example.com',
+            'password' => 'password',
+            'role' => 'Analis',
+            'status' => 'Aktif',
+        ]);
+        $migration = require database_path('migrations/2026_12_16_000000_share_statistics_across_analysts.php');
+        $migration->down();
+
+        $firstStat = Statistic::create([
+            'match_id' => $match->id,
+            'player_id' => $outfieldPlayer->id,
+            'analyst_id' => $analyst->id,
+            'goal' => 2,
+        ]);
+        $secondStat = Statistic::create([
+            'match_id' => $match->id,
+            'player_id' => $outfieldPlayer->id,
+            'analyst_id' => $otherAnalyst->id,
+            'goal' => 3,
+        ]);
+        DB::table('vector_mappings')->insert([
+            'statistic_id' => $secondStat->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $migration->up();
+
+        $this->assertDatabaseCount('statistics', 1);
+        $this->assertDatabaseHas('statistics', [
+            'id' => $firstStat->id,
+            'match_id' => $match->id,
+            'player_id' => $outfieldPlayer->id,
+            'goal' => 5,
+        ]);
+        $this->assertDatabaseHas('vector_mappings', [
+            'statistic_id' => $firstStat->id,
+        ]);
     }
 
     public function test_live_analytics_csv_exports_all_match_players_in_performance_format(): void

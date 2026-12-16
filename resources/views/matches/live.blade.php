@@ -500,6 +500,42 @@ function toggleInputMode() {
     }
 }
 
+let playerStatsRefreshInFlight = false;
+let statisticSaveRevision = 0;
+
+function refreshActivePlayerStats() {
+    const playerId = activePlayerId;
+    if (!playerId || playerStatsRefreshInFlight || pendingStatisticSaves > 0) return;
+
+    const revision = statisticSaveRevision;
+    playerStatsRefreshInFlight = true;
+    fetch(`/matches/${matchId}/player-stats/${playerId}`, {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store'
+    })
+    .then(res => {
+        if (!res.ok) throw new Error(`Failed to load player statistics (${res.status})`);
+        return res.json();
+    })
+    .then(data => {
+        if (
+            String(activePlayerId) !== String(playerId)
+            || pendingStatisticSaves > 0
+            || revision !== statisticSaveRevision
+        ) return;
+        if (data.success) {
+            for (const [key, value] of Object.entries(data.stats)) {
+                const el = document.getElementById(`val-${key}`);
+                if (el) el.innerText = value;
+            }
+        }
+    })
+    .catch(error => console.error(error))
+    .finally(() => {
+        playerStatsRefreshInFlight = false;
+    });
+}
+
 function selectPlayer(playerId, playerName, position = '') {
     activePlayerId = playerId;
     activePlayerPosition = position;
@@ -525,25 +561,12 @@ function selectPlayer(playerId, playerName, position = '') {
         el.classList.toggle('is-selected', String(el.dataset.id) === String(playerId));
     });
 
-    fetch(`/matches/${matchId}/player-stats/${playerId}`)
-    .then(res => {
-        if (!res.ok) throw new Error(`Failed to load player statistics (${res.status})`);
-        return res.json();
-    })
-    .then(data => {
-        if (String(activePlayerId) !== String(playerId)) return;
-        if(data.success) {
-            for (const [key, value] of Object.entries(data.stats)) {
-                const el = document.getElementById(`val-${key}`);
-                if (el) el.innerText = value;
-            }
-        }
-    })
-    .catch(error => console.error(error));
+    refreshActivePlayerStats();
 }
 
 function executeStatUpdate(playerId, statKey, action, isUndo, historyDetails = null) {
     if(!playerId || liveAnalyticsLocked) return;
+    statisticSaveRevision++;
     const historyPlayer = historyDetails ? historyDetails.player : getPlayerDisplayName(playerId);
     const historyStat = historyDetails ? historyDetails.stat : getStatDisplayName(statKey);
     const inputTimestamp = Date.now();
@@ -950,5 +973,6 @@ setInterval(() => {
     updateLiveMatchClock();
     syncLiveClock();
 }, 1000);
+setInterval(refreshActivePlayerStats, 2000);
 </script>
 @endsection

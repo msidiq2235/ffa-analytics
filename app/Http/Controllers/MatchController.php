@@ -221,7 +221,6 @@ class MatchController extends Controller
 
         $stat = \App\Models\Statistic::where('match_id', $match->id)
             ->where('player_id', $playerId)
-            ->where('analyst_id', auth()->id())
             ->first();
 
         $statsData = [];
@@ -262,19 +261,27 @@ class MatchController extends Controller
         }
 
         $column = $keyMap[$validated['stat_key']];
-        $stat = \App\Models\Statistic::firstOrCreate([
-            'match_id'   => $match->id,
-            'player_id'  => $player->id,
-            'analyst_id' => auth()->id(),
-        ]);
+        $currentValue = DB::transaction(function () use ($match, $player, $column, $validated) {
+            MatchSession::query()->lockForUpdate()->findOrFail($match->id);
 
-        if ($validated['action'] === 'increment') {
-            $stat->increment($column);
-        } elseif ($stat->{$column} > 0) {
-            $stat->decrement($column);
-        }
+            $stat = \App\Models\Statistic::firstOrCreate(
+                [
+                    'match_id' => $match->id,
+                    'player_id' => $player->id,
+                ],
+                ['analyst_id' => auth()->id()]
+            );
 
-        return response()->json(['success' => true, 'current_value' => (int) $stat->{$column}]);
+            if ($validated['action'] === 'increment') {
+                $stat->increment($column);
+            } elseif ($stat->{$column} > 0) {
+                $stat->decrement($column);
+            }
+
+            return (int) $stat->fresh()->{$column};
+        });
+
+        return response()->json(['success' => true, 'current_value' => $currentValue]);
     }
 
     private function statisticKeyMap(bool $isGoalkeeper): array
