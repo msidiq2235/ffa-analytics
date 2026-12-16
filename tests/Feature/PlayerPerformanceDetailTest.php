@@ -64,6 +64,9 @@ class PlayerPerformanceDetailTest extends TestCase
             ->assertOk()
             ->assertSee('Older Match')
             ->assertSee('Latest Match')
+            ->assertDontSee('Riwayat Match')
+            ->assertDontSee(route('reports.player.match.pdf', [$player->id, $latestMatch->id]), false)
+            ->assertSee('bg-gradient-to-br from-[#142c56] via-[#1e3a8a] to-[#2563eb]', false)
             ->assertSee(route('reports.player.match.show', [$player->id, $latestMatch->id]), false)
             ->assertDontSee('Download PDF')
             ->assertSee('Rekapan Statistik Performa')
@@ -82,12 +85,15 @@ class PlayerPerformanceDetailTest extends TestCase
         $this->get(route('reports.player.match.show', [$player->id, $latestMatch->id]))
             ->assertOk()
             ->assertSee('Latest Match')
+            ->assertDontSee('Laporan Seluruh Tim')
             ->assertSee(route('reports.player.match.pdf', [$player->id, $latestMatch->id]), false)
             ->assertSee(route('reports.player.match.csv', [$player->id, $latestMatch->id]), false)
             ->assertSee('Statistik Live Analytics')
             ->assertSee('Goals conceded')
             ->assertSee('Peta Vektor Pemain')
             ->assertSee('Umpan · SUCCESS')
+            ->assertSee('aria-label="Peta vektor PASS SUCCESS"', false)
+            ->assertSee('UNSUCCESS')
             ->assertSee('stroke="#22c55e"', false)
             ->assertSee('data-vector-id="'.$latestVector->id.'"', false)
             ->assertDontSee('data-vector-id="'.$olderVector->id.'"', false);
@@ -137,6 +143,15 @@ class PlayerPerformanceDetailTest extends TestCase
             ->assertHeader('content-type', 'application/pdf');
         $this->assertStringStartsWith('%PDF', $profilePdf->getContent());
 
+        $profileCsv = $this->get(route('reports.player.csv', $player->id));
+        $profileCsv->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+        $profileCsvContent = $profileCsv->streamedContent();
+        $profileCsvContent = substr($profileCsvContent, 3 + strlen("sep=;\r\n"));
+        $profileCsvHeader = str_getcsv(strtok($profileCsvContent, "\r\n"), ';', '"', '');
+        $this->assertSame(['Pemain', 'No. Punggung', 'Tim', 'Pertandingan', 'Lawan', 'Tanggal', 'Posisi'], array_slice($profileCsvHeader, 0, 7));
+        $this->assertStringContainsString('Latest Match', $profileCsvContent);
+
         $teamMatchPdf = $this->get(route('reports.match.pdf', $latestMatch->id));
         $teamMatchPdf->assertOk()
             ->assertHeader('content-type', 'application/pdf');
@@ -144,7 +159,8 @@ class PlayerPerformanceDetailTest extends TestCase
 
         $this->get(route('reports.index', ['tab' => 'match']))
             ->assertOk()
-            ->assertSee(route('reports.match.detail', $latestMatch->id), false)
+            ->assertDontSee(route('reports.match.detail', $latestMatch->id), false)
+            ->assertSee(route('reports.match.pdf', $latestMatch->id), false)
             ->assertSee(route('reports.match.csv', $latestMatch->id), false);
         $this->get(route('reports.match.detail', $latestMatch->id))
             ->assertOk()

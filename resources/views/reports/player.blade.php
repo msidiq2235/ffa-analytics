@@ -72,9 +72,6 @@
                             <span class="text-[10px] text-slate-500"><strong class="mr-1 text-sm text-slate-800">{{ optional($matchStats)->total_goals ?? 0 }}</strong>Gol</span>
                             <span class="text-[10px] text-slate-500"><strong class="mr-1 text-sm text-slate-800">{{ optional($matchStats)->total_assists ?? 0 }}</strong>Assist</span>
                         </div>
-                        <a href="{{ route('reports.player.match.pdf', [$player->id, $match->id]) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-[10px] font-bold text-white">
-                            <i data-lucide="file-down" class="h-3.5 w-3.5"></i> Unduh PDF
-                        </a>
                     </div>
                     <a href="{{ route('reports.player.match.show', [$player->id, $match->id]) }}" class="mt-2 inline-flex items-center gap-1 text-[10px] font-bold text-blue-700">
                         Lihat detail pertandingan <i data-lucide="arrow-up-right" class="h-3 w-3"></i>
@@ -120,7 +117,7 @@
 @endif
 
 <div class="{{ auth()->user()->role === 'Pemain' ? 'hidden space-y-6 lg:block' : 'space-y-6' }}">
-    <section class="relative isolate overflow-hidden rounded-[28px] bg-[#183262] p-6 text-white shadow-xl shadow-slate-900/10 sm:p-8">
+    <section class="relative isolate overflow-hidden rounded-[28px] bg-gradient-to-br from-[#142c56] via-[#1e3a8a] to-[#2563eb] p-6 text-white shadow-xl shadow-slate-900/10 sm:p-8">
         <div class="pointer-events-none absolute -right-14 -top-24 h-72 w-72 rounded-full border-[34px] border-white/[.04]"></div>
         <div class="pointer-events-none absolute -bottom-36 right-1/3 h-72 w-72 rounded-full bg-blue-300/[.07] blur-2xl"></div>
         <div class="relative flex flex-col gap-7">
@@ -152,10 +149,6 @@
                     <a href="{{ auth()->user()->role === 'Pemain' ? route('dashboard') : route('performa.index') }}" class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-[11px] font-bold text-white transition hover:bg-white/20">
                         <i data-lucide="arrow-left" class="h-4 w-4"></i>
                         {{ auth()->user()->role === 'Pemain' ? 'Dashboard' : 'Daftar Pemain' }}
-                    </a>
-                    <a href="#riwayat-pertandingan" class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-[11px] font-extrabold text-[#1e3a8a] shadow-sm transition hover:bg-blue-50">
-                        <i data-lucide="calendar-days" class="h-4 w-4"></i>
-                        Riwayat Match
                     </a>
                 </div>
             </div>
@@ -317,10 +310,6 @@
                         <a href="{{ route('reports.player.match.show', [$player->id, $match->id]) }}" class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[10px] font-bold text-slate-600 transition hover:border-blue-200 hover:text-blue-700">
                             <i data-lucide="eye" class="h-3.5 w-3.5"></i>
                             Lihat Match
-                        </a>
-                        <a href="{{ route('reports.player.match.pdf', [$player->id, $match->id]) }}" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-[10px] font-bold text-white shadow-sm transition hover:bg-blue-700">
-                            <i data-lucide="file-down" class="h-3.5 w-3.5"></i>
-                            Unduh PDF
                         </a>
                     </div>
                 </article>

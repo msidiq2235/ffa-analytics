@@ -465,6 +465,18 @@ class PlayerController extends Controller
             return redirect()->route('dashboard');
         }
 
+        $tab = $request->query('tab') === 'team' ? 'team' : 'player';
+        $matches = $tab === 'team'
+            ? MatchSession::with('matchType')
+                ->when($request->filled('search'), fn ($query) => $query->where(function ($matchesQuery) use ($request) {
+                    $matchesQuery->where('title', 'like', '%' . $request->search . '%')
+                        ->orWhere('opponent', 'like', '%' . $request->search . '%');
+                }))
+                ->orderByDesc('match_date')
+                ->paginate(10, ['*'], 'matches_page')
+                ->withQueryString()
+            : null;
+
         $query = Player::with('club');
 
         if ($request->filled('name')) {
@@ -492,7 +504,7 @@ class PlayerController extends Controller
             ->withQueryString();
         $clubs = Club::orderBy('name', 'asc',)->get();
 
-        return view('Performa.index', compact('players', 'clubs'));
+        return view('Performa.index', compact('tab', 'matches', 'players', 'clubs'));
     }
 
     public function performanceShow($id)

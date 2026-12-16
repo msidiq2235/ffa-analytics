@@ -123,72 +123,68 @@
         </div>
 
         @if($vectors->isNotEmpty())
-            <div class="grid grid-cols-1 gap-5 xl:grid-cols-5">
-                <div class="rounded-2xl bg-[#0e5a2c] p-4 xl:col-span-3">
-                    <svg viewBox="0 0 100 100" class="mx-auto max-h-[520px] w-full" role="img" aria-label="Diagram arah aksi pemain">
-                        <rect x="1" y="1" width="98" height="98" fill="none" stroke="rgba(255,255,255,.55)" stroke-width=".5"></rect>
-                        <line x1="1" y1="50" x2="99" y2="50" stroke="rgba(255,255,255,.45)" stroke-width=".5"></line>
-                        <circle cx="50" cy="50" r="12" fill="none" stroke="rgba(255,255,255,.4)" stroke-width=".5"></circle>
-                        <circle cx="50" cy="50" r=".8" fill="rgba(255,255,255,.6)"></circle>
-                        <rect x="25" y="1" width="50" height="16" fill="none" stroke="rgba(255,255,255,.4)" stroke-width=".5"></rect>
-                        <rect x="25" y="83" width="50" height="16" fill="none" stroke="rgba(255,255,255,.4)" stroke-width=".5"></rect>
-                        @foreach($vectors as $vector)
-                            @php
-                                $vectorColor = $vector->display_color;
-                                $startX = max(0, min(100, (float) $vector->start_x));
-                                $startY = max(0, min(100, (float) $vector->start_y));
-                                $endX = max(0, min(100, (float) $vector->end_x));
-                                $endY = max(0, min(100, (float) $vector->end_y));
-                                $angle = atan2($endY - $startY, $endX - $startX);
-                                $baseX = $endX - 2.5 * cos($angle);
-                                $baseY = $endY - 2.5 * sin($angle);
-                                $leftX = $baseX + 1.1 * sin($angle);
-                                $leftY = $baseY - 1.1 * cos($angle);
-                                $rightX = $baseX - 1.1 * sin($angle);
-                                $rightY = $baseY + 1.1 * cos($angle);
-                            @endphp
-                            <line
-                                data-vector-id="{{ $vector->id }}"
-                                x1="{{ $startX }}"
-                                y1="{{ $startY }}"
-                                x2="{{ $baseX }}"
-                                y2="{{ $baseY }}"
-                                stroke="{{ $vectorColor }}"
-                                stroke-width="1"
-                            ></line>
-                            <polygon points="{{ $endX }},{{ $endY }} {{ $leftX }},{{ $leftY }} {{ $rightX }},{{ $rightY }}" fill="{{ $vectorColor }}"></polygon>
-                            <circle cx="{{ $startX }}" cy="{{ $startY }}" r=".8" fill="{{ $vectorColor }}"></circle>
-                        @endforeach
-                    </svg>
-                </div>
-                <div class="xl:col-span-2">
-                    <div class="mb-3 flex items-center justify-between">
-                        <h4 class="text-[11px] font-extrabold uppercase tracking-[.12em] text-slate-400">Rincian Aksi</h4>
-                        <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-500">{{ $vectors->count() }} aksi</span>
-                    </div>
-                    <div class="max-h-[520px] divide-y divide-slate-100 overflow-y-auto">
-                        @foreach($vectors as $vector)
-                            @php $vectorColor = $vector->display_color; @endphp
-                            <div class="flex items-start gap-3 py-3">
-                                <span class="mt-1 h-2.5 w-2.5 shrink-0 rounded-full" style="background-color: {{ $vectorColor }}"></span>
-                                <div class="min-w-0 flex-1">
-                                    <div class="flex flex-wrap items-center justify-between gap-2">
-                                        <p class="text-[12px] font-extrabold text-slate-700">
-                                            {{ $vector->display_label }}
-                                        </p>
-                                        <span class="text-[10px] font-semibold text-slate-400">
-                                            {{ $vector->match_minute !== null ? $vector->match_minute . ' menit' : ($vector->input_time ? \Carbon\Carbon::parse($vector->input_time)->format('H:i:s') : 'Waktu tidak dicatat') }}
-                                        </span>
+            <div class="space-y-5">
+                @foreach($vectorGroups as $eventType => $eventGroup)
+                    <section class="overflow-hidden rounded-2xl border border-slate-200">
+                        <div class="flex items-center gap-2 bg-[#176b39] px-4 py-3 text-white">
+                            <span class="text-xs font-extrabold">{{ $loop->iteration }}. {{ ucfirst(strtolower($eventType)) }}</span>
+                            <span class="text-[10px] text-emerald-100">{{ $eventGroup['label'] }}</span>
+                        </div>
+                        <div class="grid grid-cols-1 gap-3 bg-slate-50/60 p-3 sm:grid-cols-2">
+                            @foreach($eventGroup['subtypes'] as $group)
+                                <article class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                                    <div class="flex items-center justify-between gap-2 border-b border-slate-100 px-3 py-2.5">
+                                        <h4 class="text-[11px] font-extrabold" style="color: {{ $group['color'] }}">{{ $group['label'] }}</h4>
+                                        <span class="rounded-full bg-slate-100 px-2 py-1 text-[9px] font-bold text-slate-500">{{ $group['count'] }} aksi</span>
                                     </div>
-                                    <p class="mt-1 text-[10px] text-slate-500">
-                                        Dari ({{ number_format($vector->start_x, 1) }}, {{ number_format($vector->start_y, 1) }})
-                                        ke ({{ number_format($vector->end_x, 1) }}, {{ number_format($vector->end_y, 1) }})
-                                    </p>
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                </div>
+                                    @if($group['vectors']->isNotEmpty())
+                                        <div class="bg-[#eff8f0] p-2">
+                                            <svg viewBox="0 0 100 100" class="mx-auto max-h-[260px] w-full" role="img" aria-label="Peta vektor {{ $eventType }} {{ $group['label'] }}">
+                                                <rect x="1" y="1" width="98" height="98" fill="none" stroke="#94b99d" stroke-width=".6"></rect>
+                                                <line x1="1" y1="50" x2="99" y2="50" stroke="#94b99d" stroke-width=".6"></line>
+                                                <circle cx="50" cy="50" r="12" fill="none" stroke="#94b99d" stroke-width=".6"></circle>
+                                                <circle cx="50" cy="50" r=".8" fill="#94b99d"></circle>
+                                                <rect x="25" y="1" width="50" height="16" fill="none" stroke="#94b99d" stroke-width=".6"></rect>
+                                                <rect x="25" y="83" width="50" height="16" fill="none" stroke="#94b99d" stroke-width=".6"></rect>
+                                                @foreach($group['vectors'] as $vector)
+                                                    @php
+                                                        $startX = max(0, min(100, (float) $vector->start_x));
+                                                        $startY = max(0, min(100, (float) $vector->start_y));
+                                                        $endX = max(0, min(100, (float) $vector->end_x));
+                                                        $endY = max(0, min(100, (float) $vector->end_y));
+                                                        $angle = atan2($endY - $startY, $endX - $startX);
+                                                        $baseX = $endX - 2.5 * cos($angle);
+                                                        $baseY = $endY - 2.5 * sin($angle);
+                                                        $leftX = $baseX + 1.1 * sin($angle);
+                                                        $leftY = $baseY - 1.1 * cos($angle);
+                                                        $rightX = $baseX - 1.1 * sin($angle);
+                                                        $rightY = $baseY + 1.1 * cos($angle);
+                                                    @endphp
+                                                    <line data-vector-id="{{ $vector->id }}" x1="{{ $startX }}" y1="{{ $startY }}" x2="{{ $baseX }}" y2="{{ $baseY }}" stroke="{{ $group['color'] }}" stroke-width="1"></line>
+                                                    <polygon points="{{ $endX }},{{ $endY }} {{ $leftX }},{{ $leftY }} {{ $rightX }},{{ $rightY }}" fill="{{ $group['color'] }}"></polygon>
+                                                    <circle cx="{{ $startX }}" cy="{{ $startY }}" r=".8" fill="{{ $group['color'] }}"></circle>
+                                                @endforeach
+                                            </svg>
+                                        </div>
+                                        <div class="divide-y divide-slate-100 px-3">
+                                            @foreach($group['vectors'] as $vector)
+                                                <div class="flex items-start justify-between gap-2 py-2.5">
+                                                    <div class="min-w-0">
+                                                        <p class="text-[10px] font-bold text-slate-700">{{ $vector->display_label }}</p>
+                                                        <p class="mt-1 text-[9px] text-slate-500">({{ number_format($vector->start_x, 1) }}, {{ number_format($vector->start_y, 1) }}) → ({{ number_format($vector->end_x, 1) }}, {{ number_format($vector->end_y, 1) }})</p>
+                                                    </div>
+                                                    <span class="shrink-0 text-[9px] font-semibold text-slate-400">{{ $vector->match_minute !== null ? $vector->match_minute . ' menit' : ($vector->input_time ? \Carbon\Carbon::parse($vector->input_time)->format('H:i:s') : 'Waktu tidak dicatat') }}</span>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    @else
+                                        <p class="px-3 py-6 text-center text-[10px] text-slate-400">Belum ada aksi untuk subtype ini.</p>
+                                    @endif
+                                </article>
+                            @endforeach
+                        </div>
+                    </section>
+                @endforeach
             </div>
         @else
             <div class="rounded-xl border border-dashed border-slate-200 bg-slate-50/50 px-4 py-10 text-center">
@@ -198,17 +194,11 @@
         @endif
     </section>
 
-    <div class="flex flex-wrap justify-between gap-3">
+    <div class="flex flex-wrap justify-start gap-3">
         <a href="{{ route('reports.player.show', $player->id) }}" class="inline-flex items-center gap-2 rounded-xl bg-[#4062D6] px-5 py-2.5 text-[12px] font-bold text-white shadow-sm transition hover:bg-[#3251b5]">
             <i data-lucide="arrow-left" class="h-4 w-4"></i>
             Kembali ke Performa Pemain
         </a>
-        @if(auth()->user()->role !== 'Pemain')
-            <a href="{{ route('reports.match.show', $match->id) }}" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-[12px] font-bold text-slate-600 transition hover:bg-slate-50">
-                <i data-lucide="users-round" class="h-4 w-4"></i>
-                Laporan Seluruh Tim
-            </a>
-        @endif
     </div>
 </div>
 

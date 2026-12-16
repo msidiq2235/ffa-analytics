@@ -471,6 +471,7 @@ class ReportController extends Controller
             ->orderBy('created_at')
             ->orderBy('id')
             ->get();
+        $vectorGroups = $this->playerVectorGroups($vectors);
         $opponent = $this->opponentOf($match);
         $lineupPlayer = $match->players()
             ->where('players.id', $player->id)
@@ -483,9 +484,59 @@ class ReportController extends Controller
             'matchStats',
             'statisticGroups',
             'vectors',
+            'vectorGroups',
             'opponent',
             'position'
         ));
+    }
+
+    public function exportPlayerProfileCsv(Player $player)
+    {
+        $this->authorizePlayerReport($player);
+        $player->loadMissing('club');
+        $matches = $this->playerMatches($player->id);
+        $statsByMatch = $this->playerStatsPerMatch($player->id);
+        $statisticGroups = $this->playerStatisticGroups();
+        $headers = ['Pemain', 'No. Punggung', 'Tim', 'Pertandingan', 'Lawan', 'Tanggal', 'Posisi'];
+        foreach ($statisticGroups as $metrics) {
+            foreach ($metrics as $label) {
+                $headers[] = $label;
+            }
+        }
+
+        $rows = $matches->map(function ($match) use ($player, $statsByMatch, $statisticGroups) {
+            $stats = $statsByMatch->get($match->id);
+            $lineupPlayer = $match->players->first();
+            $values = [
+                $player->popular_name ?: $player->name,
+                $player->jersey_number ?? $player->number ?? '',
+                $player->club?->name ?? '',
+                $match->title ?? 'Pertandingan',
+                $this->opponentOf($match),
+                Carbon::parse($match->match_date)->format('d/m/Y H:i'),
+                $lineupPlayer?->pivot?->position ?? $player->position ?? '',
+            ];
+
+            foreach ($statisticGroups as $metrics) {
+                foreach (array_keys($metrics) as $field) {
+                    $values[] = (int) ($stats->{$field} ?? 0);
+                }
+            }
+
+            return $this->sanitizeCsvRow($values);
+        });
+
+        return response()->streamDownload(function () use ($headers, $rows) {
+            $output = fopen('php://output', 'w');
+            fwrite($output, "\xEF\xBB\xBFsep=;\r\n");
+            fputcsv($output, $headers, ';', '"', '');
+            foreach ($rows as $values) {
+                fputcsv($output, $values, ';', '"', '');
+            }
+            fclose($output);
+        }, 'Performa_' . Str::slug($player->name) . '.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
     }
 
     /**

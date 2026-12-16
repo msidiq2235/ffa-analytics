@@ -105,7 +105,7 @@
                 </div>
             </form>
 
-            <!-- Tabel pemain dengan Ikon Mata & Ikon Download PDF -->
+            <!-- Tabel pemain dengan tombol ekspor -->
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
@@ -130,17 +130,17 @@
                                 <td class="py-4 px-6 text-[13px] font-medium text-slate-600">{{ $player->club->name ?? 'Tanpa Tim' }}</td>
                                 <td class="py-4 px-6 text-right">
                                     <div class="flex items-center justify-end gap-1.5">
-                                        <!-- Tombol Lihat (Ikon Mata) -->
-                                        <a href="{{ route('reports.player.show', $player->id) }}"
-                                           class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 text-slate-600 hover:bg-[#4062D6] hover:border-[#4062D6] hover:text-white transition-colors"
-                                           title="Lihat Laporan Pemain">
-                                            <i data-lucide="eye" class="w-4 h-4"></i>
-                                        </a>
-                                        <!-- Tombol Download PDF Profil (Ikon Download) -->
                                         <a href="{{ route('reports.player.pdf', $player->id) }}" target="_blank" rel="noopener"
-                                           class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 text-slate-600 hover:bg-[#4062D6] hover:border-[#4062D6] hover:text-white transition-colors"
-                                           title="Download PDF Profil">
+                                           class="inline-flex items-center gap-1.5 rounded-lg border border-[#4062D6] bg-white px-3 py-1.5 text-[11px] font-bold text-[#4062D6] transition-colors hover:bg-blue-50"
+                                           title="Ekspor PDF">
                                             <i data-lucide="file-down" class="w-4 h-4"></i>
+                                            PDF
+                                        </a>
+                                        <a href="{{ route('reports.player.csv', $player->id) }}"
+                                           class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-[11px] font-bold text-emerald-700 transition-colors hover:bg-emerald-50"
+                                           title="Ekspor Excel">
+                                            <i data-lucide="sheet" class="w-4 h-4"></i>
+                                            Excel
                                         </a>
                                     </div>
                                 </td>
@@ -183,20 +183,15 @@
                                 </td>
                                 <td class="py-4 px-6 text-right">
                                     <div class="flex items-center justify-end gap-1.5">
-                                        <a href="{{ route('reports.match.detail', $match->id) }}"
-                                           class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 text-[11px] font-bold rounded-lg transition-colors">
-                                            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                                            Lihat
-                                        </a>
                                         <a href="{{ route('reports.match.pdf', $match->id) }}" target="_blank" rel="noopener"
-                                           class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-[#4062D6] hover:bg-blue-50 text-[#4062D6] text-[11px] font-bold rounded-lg transition-colors">
+                                           class="inline-flex items-center gap-1.5 rounded-lg border border-[#4062D6] bg-white px-3 py-1.5 text-[11px] font-bold text-[#4062D6] transition-colors hover:bg-blue-50">
                                             <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
                                             PDF
                                         </a>
                                         <a href="{{ route('reports.match.csv', $match->id) }}"
-                                           class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-emerald-200 hover:bg-emerald-50 text-emerald-700 text-[11px] font-bold rounded-lg transition-colors">
+                                           class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-[11px] font-bold text-emerald-700 transition-colors hover:bg-emerald-50">
                                             <i data-lucide="sheet" class="w-3.5 h-3.5"></i>
-                                            CSV
+                                            Excel
                                         </a>
                                     </div>
                                 </td>

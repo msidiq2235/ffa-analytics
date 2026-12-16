@@ -80,6 +80,7 @@ Route::middleware('auth')->group(function () {
     
     // Rute PDF Profil Umum Pemain (Ditambahkan di sini agar tidak error)
     Route::get('/reports/players/{player}/pdf', [ReportController::class, 'exportPlayerProfilePdf'])->name('reports.player.pdf');
+    Route::get('/reports/players/{player}/csv', [ReportController::class, 'exportPlayerProfileCsv'])->name('reports.player.csv');
     
     Route::get('/reports/players/{player}/matches/{match}', [ReportController::class, 'showPlayerMatchReport'])
         ->name('reports.player.match.show');

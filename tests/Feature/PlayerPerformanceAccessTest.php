@@ -46,13 +46,14 @@ class PlayerPerformanceAccessTest extends TestCase
             ->assertSee('Own Player')
             ->assertSee('Laporan Per Turnamen')
             ->assertSee('Opponent FC')
-            ->assertSee('Unduh PDF')
+            ->assertDontSee('Riwayat Match')
             ->assertSee('aria-label="Buka navigasi"', false)
             ->assertDontSee('aria-label="Navigasi pemain"', false)
             ->assertDontSee('Other Player');
 
         $this->get(route('reports.player.show', $otherPlayer))->assertForbidden();
         $this->get(route('reports.player.pdf', $otherPlayer))->assertForbidden();
+        $this->get(route('reports.player.csv', $otherPlayer))->assertForbidden();
         $this->get(route('reports.index'))->assertRedirect(route('reports.player.show', $ownPlayer));
     }
 
@@ -125,6 +126,8 @@ class PlayerPerformanceAccessTest extends TestCase
             ->assertOk()
             ->assertViewIs('Performa.index')
             ->assertSee('Selected Player')
+            ->assertSee('TIM')
+            ->assertSee(route('reports.player.csv', $player->id), false)
             ->assertSee('id="performance-filters"', false)
             ->assertSee('aria-expanded="false"', false)
             ->assertSee('togglePerformanceFilters()', false);
@@ -139,6 +142,28 @@ class PlayerPerformanceAccessTest extends TestCase
             ->assertOk()
             ->assertViewIs('reports.player')
             ->assertSee('Selected Player');
+    }
+
+    public function test_performance_team_tab_links_to_match_performance_detail(): void
+    {
+        $admin = $this->createUser('Admin FFA', 'Super Admin');
+        $match = MatchSession::create([
+            'title' => 'Academy FC',
+            'opponent' => 'Rival FC',
+            'match_date' => now()->subDay(),
+            'status' => 'Selesai',
+            'created_by' => $admin->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('performa.index', ['tab' => 'team']))
+            ->assertOk()
+            ->assertViewIs('Performa.index')
+            ->assertSee('Performa Tim')
+            ->assertSee('Academy FC')
+            ->assertSee('Rival FC')
+            ->assertSee(route('reports.match.detail', $match), false)
+            ->assertViewHas('matches', fn ($matches) => $matches->total() === 1);
     }
 
     public function test_export_player_filters_match_the_collapsible_performance_filters(): void
@@ -167,6 +192,9 @@ class PlayerPerformanceAccessTest extends TestCase
             ->assertSee('id="report-filters"', false)
             ->assertSee('aria-expanded="false"', false)
             ->assertSee('toggleReportFilters()', false)
+            ->assertDontSee('href="' . route('reports.player.show', Player::where('name', 'Filtered Player')->first()) . '"', false)
+            ->assertSee(route('reports.player.pdf', Player::where('name', 'Filtered Player')->first()), false)
+            ->assertSee(route('reports.player.csv', Player::where('name', 'Filtered Player')->first()), false)
             ->assertSee('name="jersey" value="" placeholder="Contoh: 10" min="0" step="1"', false);
 
         $this->assertSame(1, substr_count($initialResponse->getContent(), 'name="name"'));
