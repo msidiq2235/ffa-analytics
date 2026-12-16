@@ -27,22 +27,36 @@
         </div>
 
         @if($tab === 'player')
-            <!-- Form Filter / Pencarian Lengkap Seperti Gambar -->
+            @php
+                $hasAdvancedFilters = request()->filled('position')
+                    || request()->filled('jersey')
+                    || request()->filled('club');
+                $activeFilterCount = collect(request()->only(['position', 'jersey', 'club']))
+                    ->filter(fn ($value) => filled($value))
+                    ->count();
+            @endphp
             <form method="GET" action="{{ route('reports.index') }}" class="p-6 border-b border-slate-100 space-y-4 bg-white">
                 <input type="hidden" name="tab" value="player">
-                
-                <!-- Baris Atas: Input Utama & Tombol -->
+
                 <div class="flex flex-wrap items-center gap-3">
                     <div class="flex-1 min-w-[240px] relative">
                         <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                         <input type="text" name="name" value="{{ request('name') }}" placeholder="Cari nama pemain..."
                                class="w-full pl-10 pr-4 py-2.5 bg-white border border-[#e2e8f0] rounded-xl text-[13px] text-[#334155] focus:outline-none focus:border-[#4062D6]">
                     </div>
-                    <button type="submit" class="px-5 py-2.5 bg-[#4062D6] hover:bg-[#3251b5] active:scale-95 text-white text-[13px] font-bold rounded-xl transition shadow-sm inline-flex items-center gap-2">
+                    <button type="button" onclick="toggleReportFilters()" aria-controls="report-filters" aria-expanded="{{ $hasAdvancedFilters ? 'true' : 'false' }}" class="px-5 py-2.5 bg-white hover:bg-slate-50 active:scale-95 text-[#4062D6] text-[13px] font-bold rounded-xl transition border border-slate-200 shadow-sm flex items-center gap-2">
+                        <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                        Filter
+                        @if($activeFilterCount)
+                            <span class="flex h-5 min-w-5 items-center justify-center rounded-full bg-blue-50 px-1.5 text-[10px]">{{ $activeFilterCount }}</span>
+                        @endif
+                        <i id="report-filter-chevron" data-lucide="chevron-down" class="h-3.5 w-3.5 transition-transform {{ $hasAdvancedFilters ? 'rotate-180' : '' }}"></i>
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 bg-[#4062D6] hover:bg-[#3251b5] active:scale-95 text-white text-[13px] font-bold rounded-xl transition shadow-sm flex items-center gap-2">
                         <i data-lucide="search" class="w-4 h-4"></i>
                         Cari
                     </button>
-                    @if(request('name') || request('position') || request('jersey') || request('club'))
+                    @if(request()->hasAny(['name', 'position', 'jersey', 'club']))
                         <a href="{{ route('reports.index', ['tab' => 'player']) }}" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 text-[13px] font-bold rounded-xl transition-colors inline-flex items-center gap-2">
                             <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
                             Reset
@@ -50,41 +64,38 @@
                     @endif
                 </div>
 
-                <!-- Baris Bawah: Filter Lanjutan (Nama Pemain, Posisi, Nomor Punggung, Tim/Klub) -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
+                <div id="report-filters" class="{{ $hasAdvancedFilters ? '' : 'hidden' }} grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 border-t border-slate-100 pt-4">
                     <div>
-                        <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 flex items-center gap-1">
-                            <i data-lucide="user" class="w-3.5 h-3.5"></i> Nama Pemain
-                        </label>
-                        <input type="text" name="name" value="{{ request('name') }}" placeholder="Nama pemain"
-                               class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-[13px] text-slate-700 focus:outline-none focus:border-[#4062D6]">
-                    </div>
-
-                    <div>
-                        <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 flex items-center gap-1">
+                        <label class="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
                             <i data-lucide="map-pin" class="w-3.5 h-3.5"></i> Posisi
                         </label>
-                        <select name="position" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-[13px] text-slate-700 focus:outline-none focus:border-[#4062D6] cursor-pointer">
+                        <select name="position" class="w-full px-3 py-2 bg-slate-50 border border-[#e2e8f0] rounded-lg text-[12px] text-[#334155] focus:outline-none focus:border-[#4062D6]">
                             <option value="">Semua Posisi</option>
-                            @foreach(['ST', 'AM', 'RW', 'LW', 'CM', 'DM', 'RB', 'CB', 'LB', 'GK'] as $pos)
-                                <option value="{{ $pos }}" {{ request('position') == $pos ? 'selected' : '' }}>{{ $pos }}</option>
-                            @endforeach
+                            <option value="GK" {{ request('position') == 'GK' ? 'selected' : '' }}>GK (Kiper)</option>
+                            <option value="CB" {{ request('position') == 'CB' ? 'selected' : '' }}>CB (Bek Tengah)</option>
+                            <option value="LB" {{ request('position') == 'LB' ? 'selected' : '' }}>LB (Bek Kiri)</option>
+                            <option value="RB" {{ request('position') == 'RB' ? 'selected' : '' }}>RB (Bek Kanan)</option>
+                            <option value="DMF" {{ request('position') == 'DMF' ? 'selected' : '' }}>DMF (Gelandang Bertahan)</option>
+                            <option value="CMF" {{ request('position') == 'CMF' ? 'selected' : '' }}>CMF (Gelandang Tengah)</option>
+                            <option value="AMF" {{ request('position') == 'AMF' ? 'selected' : '' }}>AMF (Gelandang Serang)</option>
+                            <option value="LW" {{ request('position') == 'LW' ? 'selected' : '' }}>LW (Sayap Kiri)</option>
+                            <option value="RW" {{ request('position') == 'RW' ? 'selected' : '' }}>RW (Sayap Kanan)</option>
+                            <option value="ST" {{ request('position') == 'ST' ? 'selected' : '' }}>ST (Penyerang)</option>
                         </select>
                     </div>
 
                     <div>
-                        <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 flex items-center gap-1">
+                        <label class="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
                             <i data-lucide="hash" class="w-3.5 h-3.5"></i> Nomor Punggung
                         </label>
-                        <input type="number" name="jersey" value="{{ request('jersey') }}" placeholder="Contoh: 10"
-                               class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-[13px] text-slate-700 focus:outline-none focus:border-[#4062D6]">
+                        <input type="number" name="jersey" value="{{ request('jersey') }}" placeholder="Contoh: 10" class="w-full px-3 py-2 bg-slate-50 border border-[#e2e8f0] rounded-lg text-[12px] text-[#334155] focus:outline-none focus:border-[#4062D6]">
                     </div>
 
                     <div>
-                        <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 flex items-center gap-1">
+                        <label class="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
                             <i data-lucide="shield" class="w-3.5 h-3.5"></i> Tim / Klub
                         </label>
-                        <select name="club" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-[13px] text-slate-700 focus:outline-none focus:border-[#4062D6] cursor-pointer">
+                        <select name="club" class="w-full px-3 py-2 bg-slate-50 border border-[#e2e8f0] rounded-lg text-[12px] text-[#334155] focus:outline-none focus:border-[#4062D6]">
                             <option value="">Semua Tim</option>
                             @foreach($clubs ?? [] as $club)
                                 <option value="{{ $club->name }}" {{ request('club') == $club->name ? 'selected' : '' }}>{{ $club->name }}</option>
@@ -210,6 +221,17 @@
 
 <script src="https://unpkg.com/lucide@latest"></script>
 <script>
+    function toggleReportFilters() {
+        const panel = document.getElementById('report-filters');
+        const button = document.querySelector('[aria-controls="report-filters"]');
+        const chevron = document.getElementById('report-filter-chevron');
+        const expanded = button.getAttribute('aria-expanded') === 'true';
+
+        panel.classList.toggle('hidden', expanded);
+        button.setAttribute('aria-expanded', String(!expanded));
+        chevron.classList.toggle('rotate-180', !expanded);
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         if (window.lucide) lucide.createIcons({ attrs: { 'stroke-width': 2 } });
     });

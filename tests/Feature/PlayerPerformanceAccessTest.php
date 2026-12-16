@@ -141,6 +141,47 @@ class PlayerPerformanceAccessTest extends TestCase
             ->assertSee('Selected Player');
     }
 
+    public function test_export_player_filters_match_the_collapsible_performance_filters(): void
+    {
+        $admin = $this->createUser('Admin FFA', 'Super Admin');
+        $club = Club::create(['name' => 'Academy Club']);
+        Player::create([
+            'club_id' => $club->id,
+            'name' => 'Filtered Player',
+            'position' => 'ST',
+            'jersey_number' => 10,
+            'status' => 'Aktif',
+        ]);
+        Player::create([
+            'club_id' => $club->id,
+            'name' => 'Other Player',
+            'position' => 'ST',
+            'jersey_number' => 9,
+            'status' => 'Aktif',
+        ]);
+
+        $initialResponse = $this->actingAs($admin)
+            ->get(route('reports.index'))
+            ->assertOk()
+            ->assertViewIs('reports.index')
+            ->assertSee('id="report-filters"', false)
+            ->assertSee('aria-expanded="false"', false)
+            ->assertSee('toggleReportFilters()', false);
+
+        $this->assertSame(1, substr_count($initialResponse->getContent(), 'name="name"'));
+
+        $this->get(route('reports.index', [
+            'position' => 'ST',
+            'jersey' => 10,
+            'club' => $club->name,
+        ]))
+            ->assertOk()
+            ->assertSee('Filtered Player')
+            ->assertDontSee('Other Player')
+            ->assertSee('aria-expanded="true"', false)
+            ->assertDontSee('id="report-filters" class="hidden', false);
+    }
+
     private function createUser(string $name, string $role): User
     {
         return User::create([

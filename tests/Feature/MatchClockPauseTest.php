@@ -118,6 +118,8 @@ class MatchClockPauseTest extends TestCase
             ->assertOk()
             ->assertSee(route('matches.clock', $match), false)
             ->assertSee(route('matches.clock.toggle', $match), false)
+            ->assertSee('id="live-mode-toggle"', false)
+            ->assertSee('id="live-mode-action-label">Jeda</span>', false)
             ->assertSee('LIVE dapat dijeda kapan saja setelah kick-off', false)
             ->assertSee('Maksimal 15 menit')
             ->assertSee('LIVE akan menyala kembali otomatis')
@@ -130,6 +132,46 @@ class MatchClockPauseTest extends TestCase
             ->assertSee('Ya, Jeda Live')
             ->assertSee('function openLivePauseModal()', false)
             ->assertDontSee("confirm('Peringatan:", false);
+    }
+
+    public function test_pause_controls_only_show_while_the_match_is_live_or_paused(): void
+    {
+        [$analyst, $match, $kickoff] = $this->createMatch();
+        $this->actingAs($analyst);
+
+        $this->travelTo($kickoff->copy()->subSecond());
+        $this->get(route('matches.live', $match))
+            ->assertOk()
+            ->assertSee('id="live-clock-toggle-container" class="hidden"', false);
+        $this->get(route('matches.vector', $match))
+            ->assertOk()
+            ->assertSee('id="live-mode-toggle-container" class="hidden"', false);
+
+        $this->travelTo($kickoff->copy()->addMinutes(10));
+        $this->get(route('matches.live', $match))
+            ->assertOk()
+            ->assertSee('id="live-clock-toggle-container" class="inline-flex"', false);
+        $this->get(route('matches.vector', $match))
+            ->assertOk()
+            ->assertSee('id="live-mode-toggle-container" class="inline-flex"', false);
+
+        $this->postJson(route('matches.clock.toggle', $match), ['paused' => true])->assertOk();
+        $this->get(route('matches.live', $match))
+            ->assertOk()
+            ->assertSee('id="live-clock-toggle-container" class="inline-flex"', false);
+        $this->get(route('matches.vector', $match))
+            ->assertOk()
+            ->assertSee('id="live-mode-toggle-container" class="inline-flex"', false);
+
+        $this->travelTo($kickoff->copy()->addMinutes(11));
+        $this->postJson(route('matches.clock.toggle', $match), ['paused' => false])->assertOk();
+        $this->travelTo($kickoff->copy()->addMinutes(102));
+        $this->get(route('matches.live', $match))
+            ->assertOk()
+            ->assertSee('id="live-clock-toggle-container" class="hidden"', false);
+        $this->get(route('matches.vector', $match))
+            ->assertOk()
+            ->assertSee('id="live-mode-toggle-container" class="hidden"', false);
     }
 
     private function createMatch(): array

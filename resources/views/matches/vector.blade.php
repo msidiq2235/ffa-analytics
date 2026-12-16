@@ -82,10 +82,17 @@
         <div class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
             <div class="flex flex-wrap items-center gap-2">
                 <div class="group/live-mode relative" tabindex="0" role="group" aria-label="Mode LIVE pertandingan" aria-describedby="live-mode-help">
-                    <button type="button" id="live-mode-toggle" onclick="toggleLiveMode()" aria-pressed="{{ $clockState['is_live'] ? 'true' : 'false' }}" aria-describedby="live-mode-help" disabled title="LIVE dapat dijeda kapan saja setelah kick-off, maksimal 15 menit per jeda" class="inline-flex shrink-0 items-center gap-2 rounded-full border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-bold text-slate-600 transition-colors disabled:cursor-not-allowed disabled:opacity-60">
+                    <span id="live-mode-status" class="inline-flex shrink-0 items-center gap-2 rounded-full border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-bold text-slate-600 transition-colors">
                         <span class="h-2 w-2 rounded-full bg-slate-400" id="live-mode-indicator"></span>
                         <span id="live-mode-label">LIVE OFF</span>
+                    </span>
+                    <div id="live-mode-toggle-container" class="{{ $clockState['can_pause'] || $clockState['is_paused'] ? 'inline-flex' : 'hidden' }}">
+                    <button type="button" id="live-mode-toggle" onclick="toggleLiveMode()" aria-label="Jeda LIVE" aria-describedby="live-mode-help" disabled title="LIVE dapat dijeda kapan saja setelah kick-off, maksimal 15 menit per jeda" class="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-700 transition-colors hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-60">
+                        <i id="live-mode-pause-icon" data-lucide="pause" class="h-3.5 w-3.5"></i>
+                        <i id="live-mode-play-icon" data-lucide="play" class="hidden h-3.5 w-3.5"></i>
+                        <span id="live-mode-action-label">Jeda</span>
                     </button>
+                    </div>
                     <span id="live-mode-help" role="tooltip" class="pointer-events-none invisible absolute left-1/2 top-full z-30 mt-2 w-64 -translate-x-1/2 rounded-lg bg-slate-900 px-3 py-2 text-center text-[11px] font-medium leading-relaxed text-white opacity-0 shadow-lg transition-opacity group-hover/live-mode:visible group-hover/live-mode:opacity-100 group-focus/live-mode:visible group-focus/live-mode:opacity-100">
                         LIVE otomatis ON saat kick-off. Jeda dapat dimulai kapan saja selama pertandingan berlangsung, maksimal 15 menit per jeda, lalu LIVE ON kembali otomatis.
                     </span>
@@ -390,28 +397,47 @@ function updateVectorMatchClock() {
 
 function updateLiveModeControl() {
     const toggle = document.getElementById('live-mode-toggle');
+    const status = document.getElementById('live-mode-status');
     const indicatorEl = document.getElementById('live-mode-indicator');
     const label = document.getElementById('live-mode-label');
-    const canToggle = canControlLiveClock && (liveClockState.can_pause || liveClockState.is_paused);
+    const pauseIcon = document.getElementById('live-mode-pause-icon');
+    const playIcon = document.getElementById('live-mode-play-icon');
+    const actionLabel = document.getElementById('live-mode-action-label');
+    const liveOrPaused = Boolean(liveClockState.can_pause || liveClockState.is_paused);
+    const toggleContainer = document.getElementById('live-mode-toggle-container');
+    toggleContainer.classList.toggle('hidden', !liveOrPaused);
+    toggleContainer.classList.toggle('inline-flex', liveOrPaused);
+    const canToggle = canControlLiveClock && liveOrPaused;
     toggle.disabled = !canToggle || liveClockToggleInFlight;
     toggle.setAttribute('aria-disabled', String(toggle.disabled));
-    toggle.setAttribute('aria-pressed', String(liveMode));
     toggle.title = liveClockState.is_paused
         ? 'Tekan untuk melanjutkan LIVE lebih awal'
         : 'LIVE dapat dijeda kapan saja setelah kick-off, maksimal 15 menit per jeda';
+    toggle.setAttribute('aria-label', liveClockState.is_paused ? 'Lanjutkan LIVE' : 'Jeda LIVE');
     document.getElementById('live-mode-help').textContent = liveClockState.is_paused
         ? 'LIVE sedang dijeda. LIVE akan ON otomatis setelah maksimal 15 menit atau dapat dilanjutkan lebih awal.'
         : 'LIVE otomatis ON saat kick-off. Jeda dapat dimulai kapan saja selama pertandingan dan LIVE akan ON otomatis maksimal 15 menit kemudian.';
-    toggle.classList.toggle('bg-emerald-100', liveMode);
-    toggle.classList.toggle('text-emerald-700', liveMode);
-    toggle.classList.toggle('border-emerald-300', liveMode);
-    toggle.classList.toggle('bg-slate-100', !liveMode);
-    toggle.classList.toggle('text-slate-600', !liveMode);
-    toggle.classList.toggle('border-slate-200', !liveMode);
+    status.classList.toggle('bg-emerald-100', liveMode);
+    status.classList.toggle('text-emerald-700', liveMode);
+    status.classList.toggle('border-emerald-300', liveMode);
+    status.classList.toggle('bg-slate-100', !liveMode);
+    status.classList.toggle('text-slate-600', !liveMode);
+    status.classList.toggle('border-slate-200', !liveMode);
     indicatorEl.classList.toggle('bg-emerald-500', liveMode);
     indicatorEl.classList.toggle('animate-pulse', liveMode);
     indicatorEl.classList.toggle('bg-slate-400', !liveMode);
     label.textContent = liveMode ? 'LIVE ON' : 'LIVE OFF';
+    actionLabel.textContent = liveClockState.is_paused ? 'Lanjutkan' : 'Jeda';
+    pauseIcon.classList.toggle('hidden', liveClockState.is_paused);
+    playIcon.classList.toggle('hidden', !liveClockState.is_paused);
+    toggle.classList.toggle('border-emerald-200', liveClockState.is_paused);
+    toggle.classList.toggle('bg-emerald-50', liveClockState.is_paused);
+    toggle.classList.toggle('text-emerald-700', liveClockState.is_paused);
+    toggle.classList.toggle('hover:bg-emerald-100', liveClockState.is_paused);
+    toggle.classList.toggle('border-amber-200', !liveClockState.is_paused);
+    toggle.classList.toggle('bg-amber-50', !liveClockState.is_paused);
+    toggle.classList.toggle('text-amber-700', !liveClockState.is_paused);
+    toggle.classList.toggle('hover:bg-amber-100', !liveClockState.is_paused);
 }
 
 async function syncLiveClock() {

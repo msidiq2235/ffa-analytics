@@ -180,11 +180,13 @@
             <div class="mt-1 flex min-w-0 items-center justify-between gap-2">
                 <time id="live-match-clock-value" class="shrink-0 whitespace-nowrap font-mono text-lg font-black tabular-nums text-[#183262]" aria-live="off">--:--:--</time>
                 @if ($canControlLiveClock)
+                    <div id="live-clock-toggle-container" class="{{ $clockState['can_pause'] || $clockState['is_paused'] ? 'inline-flex' : 'hidden' }}">
                     <button id="live-clock-toggle" type="button" onclick="toggleLiveClockFromAnalytics()" disabled class="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[#4062D6] px-2.5 text-[9px] font-extrabold tracking-wide text-white shadow-sm transition hover:bg-[#3251b5] focus:outline-none focus:ring-2 focus:ring-[#4062D6] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" aria-pressed="false" title="Pause dapat dimulai saat pertandingan berlangsung, maksimal 15 menit.">
                         <i id="live-clock-pause-icon" data-lucide="pause" class="h-3.5 w-3.5"></i>
                         <i id="live-clock-play-icon" data-lucide="play" class="hidden h-3.5 w-3.5"></i>
                         <span id="live-clock-toggle-label">JEDA LIVE</span>
                     </button>
+                    </div>
                 @endif
             </div>
             <p id="live-match-clock-caption" class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-medium leading-4 text-slate-500">
@@ -895,7 +897,11 @@ function updateLiveClockToggle() {
     if (!liveClockToggle) return;
 
     const paused = Boolean(liveClockState?.is_paused);
-    const enabled = !liveClockToggleInFlight && Boolean(paused || liveClockState?.can_pause);
+    const liveOrPaused = Boolean(paused || liveClockState?.can_pause);
+    const toggleContainer = document.getElementById('live-clock-toggle-container');
+    toggleContainer.classList.toggle('hidden', !liveOrPaused);
+    toggleContainer.classList.toggle('inline-flex', liveOrPaused);
+    const enabled = !liveClockToggleInFlight && liveOrPaused;
     liveClockToggle.disabled = !enabled;
     liveClockToggle.setAttribute('aria-pressed', String(paused));
     liveClockToggle.title = paused
