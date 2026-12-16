@@ -32,6 +32,13 @@ $isCoachRole = $activeRole === 'Pelatih';
 $isAnalystRole = $activeRole === 'Analis';
 $hasMobileDrawer = $isPlayerRole || $isCoachRole || $isAnalystRole;
 $mobileDrawerBreakpoint = $isCoachRole || $isAnalystRole ? 1280 : 1024;
+$flashNotification = null;
+foreach (['success' => 'success', 'error' => 'error', 'warning' => 'warning', 'status' => 'info'] as $sessionKey => $type) {
+    if (session()->has($sessionKey)) {
+        $flashNotification = ['message' => session($sessionKey), 'type' => $type];
+        break;
+    }
+}
 @endphp
 <div class="flex min-h-screen overflow-hidden">
 <aside id="sidebar" class="{{ ($isCoachRole || $isAnalystRole) ? 'fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full xl:static xl:z-20 xl:translate-x-0' : ($isPlayerRole ? 'fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full lg:static lg:z-20 lg:translate-x-0' : 'flex') }} w-64 bg-[#183262] text-slate-300 flex-col shrink-0 min-h-screen transition-all duration-300 ease-in-out">
@@ -241,6 +248,7 @@ setTimeout(() => { sidebar.classList.add('transition-all', 'duration-300'); }, 5
     </div>
 </nav>
 @endif
+<div id="app-notification-container" class="fixed right-4 top-4 z-[60] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-3" aria-live="polite" aria-atomic="false"></div>
 <dialog id="app-confirm-dialog" class="fixed inset-0 m-auto max-h-[calc(100%-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto border-0 bg-transparent p-0 text-slate-800 shadow-none" role="alertdialog" aria-modal="true" aria-labelledby="app-confirm-title" aria-describedby="app-confirm-message">
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
         <div class="flex items-start gap-4 p-6 sm:p-7">
@@ -384,16 +392,66 @@ document.addEventListener('keydown', function (event) {
 if (event.key === 'Escape' && document.getElementById(sidebarBackdropId) && !window.matchMedia(desktopSidebarQuery).matches) toggleSidebar(false);
 });
 
-function dismissNotificationAfterDelay(notification) {
-    window.setTimeout(() => {
-        if (!notification.isConnected) return;
-
-        notification.classList.add('opacity-0');
-        window.setTimeout(() => notification.remove(), 300);
-    }, 5000);
+function dismissAppNotification(notification) {
+    if (!notification.isConnected) return;
+    notification.classList.add('translate-x-2', 'opacity-0');
+    window.setTimeout(() => notification.remove(), 300);
 }
 
-document.querySelectorAll('[data-auto-dismiss]').forEach(dismissNotificationAfterDelay);
+window.showAppNotification = function (message, type = 'info', action = null) {
+    const styles = {
+        info: { icon: 'info', accent: 'border-blue-500', iconColor: 'text-blue-600', title: 'Perlu diperhatikan' },
+        warning: { icon: 'alert-triangle', accent: 'border-amber-500', iconColor: 'text-amber-600', title: 'Periksa kembali' },
+        success: { icon: 'circle-check', accent: 'border-emerald-500', iconColor: 'text-emerald-600', title: 'Berhasil' },
+        error: { icon: 'circle-x', accent: 'border-red-500', iconColor: 'text-red-600', title: 'Gagal' }
+    };
+    const style = styles[type] || styles.info;
+    const toast = document.createElement('div');
+    toast.className = `flex items-start gap-3 rounded-xl border-l-4 ${style.accent} bg-white p-4 shadow-lg ring-1 ring-black/5 transition duration-300`;
+    toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
+
+    const icon = document.createElement('i');
+    icon.setAttribute('data-lucide', style.icon);
+    icon.className = `mt-0.5 h-5 w-5 shrink-0 ${style.iconColor}`;
+
+    const content = document.createElement('div');
+    content.className = 'min-w-0 flex-1';
+    const title = document.createElement('p');
+    title.className = 'text-sm font-bold text-slate-800';
+    title.textContent = style.title;
+    const description = document.createElement('p');
+    description.className = 'mt-0.5 text-sm text-slate-600';
+    description.textContent = message;
+    content.append(title, description);
+    if (action) {
+        const actionButton = document.createElement('button');
+        actionButton.type = 'button';
+        actionButton.className = 'mt-2 text-sm font-bold text-blue-700 hover:text-blue-900';
+        actionButton.textContent = action.label;
+        actionButton.addEventListener('click', () => {
+            dismissAppNotification(toast);
+            action.onClick();
+        });
+        content.appendChild(actionButton);
+    }
+
+    const dismiss = document.createElement('button');
+    dismiss.type = 'button';
+    dismiss.className = 'rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600';
+    dismiss.setAttribute('aria-label', 'Tutup notifikasi');
+    dismiss.textContent = '×';
+    dismiss.addEventListener('click', () => dismissAppNotification(toast));
+
+    toast.append(icon, content, dismiss);
+    document.getElementById('app-notification-container').appendChild(toast);
+    if (window.lucide) window.lucide.createIcons();
+    window.setTimeout(() => dismissAppNotification(toast), 5000);
+    return toast;
+};
+
+@if($flashNotification)
+window.showAppNotification(@json($flashNotification['message']), @json($flashNotification['type']));
+@endif
 
 // Inisialisasi Lucide Icons
 document.addEventListener("DOMContentLoaded", function() {

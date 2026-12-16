@@ -4,13 +4,6 @@
 @section('subheader', 'Tambahkan jenis pertandingan dan data turnamen')
 
 @section('content')
-@if(session('success'))
-    <div data-auto-dismiss role="status" aria-live="polite" class="fixed left-4 right-4 top-24 z-50 flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 shadow-lg transition-opacity duration-300 sm:left-auto sm:right-6 sm:max-w-md">
-        <i data-lucide="circle-check" class="h-5 w-5 shrink-0"></i>
-        {{ session('success') }}
-    </div>
-@endif
-
 <div class="grid w-full grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(18rem,0.85fr)_minmax(0,1.15fr)]">
     <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <div class="mb-5">

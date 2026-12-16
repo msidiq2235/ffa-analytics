@@ -4,13 +4,6 @@
 @section('subheader', 'Kelola data klub dan tim Anda di sini. Tambahkan, edit, atau hapus profil tim sesuai kebutuhan.')
 @section('content')
 
-@if(session('success'))
-<div data-auto-dismiss class="bg-emerald-50 border border-emerald-200 text-emerald-700 p-4 rounded-xl mb-6 font-medium text-[13px] flex items-center gap-2.5 transition-opacity duration-300">
-    <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
-    <span>{{ session('success') }}</span>
-</div>
-@endif
-
 <div class="space-y-6">
     <!-- Action Top Bar -->
     <div class="flex justify-end">

@@ -97,7 +97,9 @@ class MatchDeletionTest extends TestCase
             ->get(route('matches.index'))
             ->assertOk()
             ->assertSee('Vektor')
-            ->assertSee('Live Analytics');
+            ->assertSee('Live Analytics')
+            ->assertSee('min-w-[340px]', false)
+            ->assertSee('flex-nowrap', false);
     }
 
     private function createMatch(User $creator, string $team): MatchSession

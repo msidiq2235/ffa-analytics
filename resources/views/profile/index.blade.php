@@ -27,12 +27,6 @@
                 </div>
             </div>
 
-            @if(session('success'))
-                <div data-auto-dismiss role="status" class="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 transition-opacity duration-300">
-                    {{ session('success') }}
-                </div>
-            @endif
-
             <form action="{{ route('password.update') }}" method="POST" class="mt-5 space-y-4">
                 @csrf
 

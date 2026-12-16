@@ -492,13 +492,13 @@ class PlayerController extends Controller
             ->withQueryString();
         $clubs = Club::orderBy('name', 'asc',)->get();
 
-        return view('performa.index', compact('players', 'clubs'));
+        return view('Performa.index', compact('players', 'clubs'));
     }
 
     public function performanceShow($id)
     {
         $player = Player::with(['club'])->findOrFail($id);
-        return view('performa.show', compact('player'));
+        return view('Performa.show', compact('player'));
     }
 
     public function exportPdf($id)

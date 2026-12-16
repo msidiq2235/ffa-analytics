@@ -31,12 +31,6 @@
     $quickErrors = old('_quick') && $errors->any();
 @endphp
 
-@if(session('success'))
-    <div data-auto-dismiss class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-[13px] font-medium text-emerald-700 transition-opacity duration-300" role="status">
-        {{ session('success') }}
-    </div>
-@endif
-
 @if($errors->any() && !$quickErrors)
     <div class="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-[13px] text-rose-700" role="alert">
         <p class="font-bold mb-1">Impor gagal. Periksa file Excel:</p>

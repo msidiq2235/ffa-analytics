@@ -155,6 +155,12 @@ class MatchDateLockTest extends TestCase
 
         $this->post(route('matches.vector.unlock', $match))
             ->assertRedirect(route('matches.vector', $match));
+        $this->get(route('matches.vector', $match))
+            ->assertOk()
+            ->assertSee('Input vektor berhasil dibuka kembali.')
+            ->assertSee('window.showAppNotification', false)
+            ->assertSee('Tutup notifikasi', false);
+
         $this->postJson(route('matches.storeVector', $match), [
             'player_id' => $player->id,
             'action_type' => 'SHOT',

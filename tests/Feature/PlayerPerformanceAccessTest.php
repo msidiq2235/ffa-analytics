@@ -123,7 +123,7 @@ class PlayerPerformanceAccessTest extends TestCase
         $this->actingAs($admin)
             ->get(route('performa.index'))
             ->assertOk()
-            ->assertViewIs('performa.index')
+            ->assertViewIs('Performa.index')
             ->assertSee('Selected Player')
             ->assertSee('id="performance-filters"', false)
             ->assertSee('aria-expanded="false"', false)

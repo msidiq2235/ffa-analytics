@@ -36,11 +36,6 @@
 </style>
 
 <div class="grid grid-cols-1 gap-4 xl:h-[calc(100vh-12rem)] xl:min-h-0 xl:grid-cols-12">
-    @if(session('success'))
-    <div data-auto-dismiss role="status" class="col-span-full rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 transition-opacity duration-300">
-        {{ session('success') }}
-    </div>
-    @endif
     <section class="flex min-w-0 flex-col gap-4 xl:col-span-7">
         <div class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
             <div class="flex items-center gap-3 overflow-x-auto">
@@ -219,8 +214,6 @@
 </div>
 
 @include('matches.live-pause-modal')
-
-<div id="notification-container" class="fixed right-4 top-4 z-[60] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-3" aria-live="polite" aria-atomic="false"></div>
 
 <script src="https://unpkg.com/lucide@latest"></script>
 
@@ -1300,55 +1293,7 @@ function closeManualMinuteModal() {
 }
 
 function showNotification(message, type = 'info', action = null) {
-    const styles = {
-        info: { icon: 'info', accent: 'border-blue-500', iconColor: 'text-blue-600', title: 'Perlu diperhatikan' },
-        warning: { icon: 'alert-triangle', accent: 'border-amber-500', iconColor: 'text-amber-600', title: 'Periksa kembali' },
-        success: { icon: 'circle-check', accent: 'border-emerald-500', iconColor: 'text-emerald-600', title: 'Berhasil' },
-        error: { icon: 'circle-x', accent: 'border-red-500', iconColor: 'text-red-600', title: 'Gagal' }
-    };
-    const style = styles[type] || styles.info;
-    const toast = document.createElement('div');
-    toast.className = `flex items-start gap-3 rounded-xl border-l-4 ${style.accent} bg-white p-4 shadow-lg ring-1 ring-black/5 transition duration-300`;
-
-    const icon = document.createElement('i');
-    icon.setAttribute('data-lucide', style.icon);
-    icon.className = `mt-0.5 h-5 w-5 shrink-0 ${style.iconColor}`;
-
-    const content = document.createElement('div');
-    content.className = 'min-w-0 flex-1';
-    const title = document.createElement('p');
-    title.className = 'text-sm font-bold text-slate-800';
-    title.textContent = style.title;
-    const description = document.createElement('p');
-    description.className = 'mt-0.5 text-sm text-slate-600';
-    description.textContent = message;
-    content.append(title, description);
-    if (action) {
-        const actionButton = document.createElement('button');
-        actionButton.type = 'button';
-        actionButton.className = 'mt-2 text-sm font-bold text-blue-700 hover:text-blue-900';
-        actionButton.textContent = action.label;
-        actionButton.addEventListener('click', () => {
-            toast.remove();
-            action.onClick();
-        });
-        content.appendChild(actionButton);
-    }
-
-    const dismiss = document.createElement('button');
-    dismiss.type = 'button';
-    dismiss.className = 'rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600';
-    dismiss.setAttribute('aria-label', 'Tutup notifikasi');
-    dismiss.textContent = '×';
-    dismiss.addEventListener('click', () => toast.remove());
-
-    toast.append(icon, content, dismiss);
-    document.getElementById('notification-container').appendChild(toast);
-    renderIcons();
-    window.setTimeout(() => {
-        toast.classList.add('translate-x-2', 'opacity-0');
-        window.setTimeout(() => toast.remove(), 300);
-    }, 5000);
+    return window.showAppNotification(message, type, action);
 }
 
 canvas.addEventListener('pointerdown', (e) => {

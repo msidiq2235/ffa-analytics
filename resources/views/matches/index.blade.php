@@ -63,7 +63,7 @@
                         <th class="py-4 px-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Lokasi</th>
                         <th class="py-4 px-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center">Formasi</th>
                         <th class="py-4 px-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center">Status</th>
-                        <th class="py-4 px-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-right">Aksi</th>
+                        <th class="min-w-[340px] py-4 px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-50">
@@ -108,23 +108,23 @@
                                 <span class="inline-block px-3 py-1 bg-amber-50 border border-amber-200 text-amber-600 rounded text-[10px] font-black tracking-widest uppercase">Upcoming</span>
                             @endif
                         </td>
-                        <td class="py-4 px-6">
-                            <div class="flex flex-wrap items-center justify-end gap-2">
+                        <td class="min-w-[340px] py-4 px-3">
+                            <div class="flex flex-nowrap items-center justify-end gap-2 whitespace-nowrap">
                                 @if($canUseAnalystFeatures)
-                                    <a href="{{ route('matches.vector', $match->id) }}" class="px-3 py-1.5 bg-white hover:bg-slate-50 border border-indigo-200 text-indigo-600 text-[11px] font-bold rounded-lg transition-colors">Vektor</a>
-                                    <a href="{{ route('matches.live', $match->id) }}" class="px-3 py-1.5 bg-white hover:bg-slate-50 border border-amber-200 text-amber-600 text-[11px] font-bold rounded-lg transition-colors">Live Analytics</a>
-                                    <a href="{{ route('matches.lineup', $match->id) }}" class="px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-[#1e293b] text-[11px] font-bold rounded-lg transition-colors">Line-Up</a>
-                                    <a href="{{ route('reports.match.show', $match->id) }}" class="px-3 py-1.5 bg-[#4062D6] hover:bg-[#3251b5] text-white text-[11px] font-bold rounded-lg transition-colors">Report</a>
+                                    <a href="{{ route('matches.vector', $match->id) }}" class="shrink-0 px-3 py-1.5 bg-white hover:bg-slate-50 border border-indigo-200 text-indigo-600 text-[11px] font-bold rounded-lg transition-colors">Vektor</a>
+                                    <a href="{{ route('matches.live', $match->id) }}" class="shrink-0 px-3 py-1.5 bg-white hover:bg-slate-50 border border-amber-200 text-amber-600 text-[11px] font-bold rounded-lg transition-colors">Live Analytics</a>
+                                    <a href="{{ route('matches.lineup', $match->id) }}" class="shrink-0 px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-[#1e293b] text-[11px] font-bold rounded-lg transition-colors">Line-Up</a>
+                                    <a href="{{ route('reports.match.show', $match->id) }}" class="shrink-0 px-3 py-1.5 bg-[#4062D6] hover:bg-[#3251b5] text-white text-[11px] font-bold rounded-lg transition-colors">Report</a>
                                 @else
-                                    <a href="{{ route('matches.lineup', $match->id) }}" class="px-3 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-[#1e293b] text-[11px] font-bold rounded-lg transition-colors">Line-Up</a>
-                                    <a href="{{ route('matches.edit', $match->id) }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-[#1e293b] text-[11px] font-bold rounded-lg transition-colors">
+                                    <a href="{{ route('matches.lineup', $match->id) }}" class="shrink-0 px-3 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-[#1e293b] text-[11px] font-bold rounded-lg transition-colors">Line-Up</a>
+                                    <a href="{{ route('matches.edit', $match->id) }}" class="inline-flex shrink-0 items-center gap-1.5 px-3 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-[#1e293b] text-[11px] font-bold rounded-lg transition-colors">
                                         <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                                         <span>Edit</span>
                                     </a>
-                                    <a href="{{ route('reports.match.show', $match->id) }}" class="px-3 py-1.5 bg-[#4062D6] hover:bg-[#3251b5] text-white text-[11px] font-bold rounded-lg transition-colors">Report</a>
+                                    <a href="{{ route('reports.match.show', $match->id) }}" class="shrink-0 px-3 py-1.5 bg-[#4062D6] hover:bg-[#3251b5] text-white text-[11px] font-bold rounded-lg transition-colors">Report</a>
                                 @endif
                                 @if($canDeleteMatches)
-                                    <form action="{{ route('matches.destroy', $match->id) }}" method="POST" data-confirm-title="Hapus jadwal pertandingan?" data-confirm="Data terkait pertandingan juga dapat terhapus." data-confirm-accept="Ya, hapus pertandingan" data-confirm-icon="calendar-x">
+                                    <form class="shrink-0" action="{{ route('matches.destroy', $match->id) }}" method="POST" data-confirm-title="Hapus jadwal pertandingan?" data-confirm="Data terkait pertandingan juga dapat terhapus." data-confirm-accept="Ya, hapus pertandingan" data-confirm-icon="calendar-x">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 text-[11px] font-bold rounded-lg transition-colors">
