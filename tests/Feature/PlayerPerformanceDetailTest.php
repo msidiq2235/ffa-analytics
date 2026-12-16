@@ -166,10 +166,17 @@ class PlayerPerformanceDetailTest extends TestCase
             ->assertOk()
             ->assertSee('Statistik Pemain')
             ->assertSee('Performance Player')
+            ->assertSee(route('performa.index', ['tab' => 'team']), false)
+            ->assertSee('bg-gradient-to-br from-[#142c56] via-[#1e3a8a] to-[#2563eb]', false)
+            ->assertSee('text-[11px] font-bold text-white', false)
+            ->assertSee('h-4 w-4 text-white', false)
             ->assertSee('Peta Vektor Pertandingan')
             ->assertSee('Umpan · SUCCESS')
             ->assertSee(route('reports.match.csv', $latestMatch->id), false)
-            ->assertSee('stroke="#22c55e"', false);
+            ->assertSee('stroke="#22c55e"', false)
+            ->assertSee('viewBox="0 0 100 60"', false)
+            ->assertSee('line x1="50" y1="1" x2="50" y2="59"', false)
+            ->assertSee('circle cx="15" cy="15"', false);
         $this->get(route('reports.match.show', $latestMatch->id))
             ->assertOk()
             ->assertSee('Statistik Pemain');

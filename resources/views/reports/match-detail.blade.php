@@ -9,8 +9,9 @@
 @endphp
 
 <div class="space-y-6">
-    <section class="relative isolate overflow-hidden rounded-[26px] bg-[#183262] p-6 text-white shadow-xl shadow-slate-900/10 sm:p-8">
+    <section class="relative isolate overflow-hidden rounded-[28px] bg-gradient-to-br from-[#142c56] via-[#1e3a8a] to-[#2563eb] p-6 text-white shadow-xl shadow-slate-900/10 sm:p-8">
         <div class="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full border-[32px] border-white/[.04]"></div>
+        <div class="pointer-events-none absolute -bottom-36 right-1/3 h-72 w-72 rounded-full bg-blue-300/[.07] blur-2xl"></div>
         <div class="relative flex flex-wrap items-start justify-between gap-5">
             <div class="min-w-0">
                 <span class="mb-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[9px] font-extrabold uppercase tracking-[.16em] text-blue-100">
@@ -18,23 +19,23 @@
                     Laporan pertandingan
                 </span>
                 <h1 class="text-2xl font-black tracking-tight sm:text-3xl">{{ $match->title ?? 'Pertandingan' }}</h1>
-                <p class="mt-1 text-[14px] font-bold text-blue-100">vs {{ $match->opponent ?? '-' }}</p>
-                <div class="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-[11px] font-medium text-blue-100/85">
-                    <span class="inline-flex items-center gap-1.5"><i data-lucide="calendar-clock" class="h-4 w-4"></i>{{ $matchDate->translatedFormat('d F Y, H:i') }}</span>
+                <p class="mt-1 text-[14px] font-bold text-blue-100/80">vs {{ $match->opponent ?? '-' }}</p>
+                <div class="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-[11px] font-bold text-white">
+                    <span class="inline-flex items-center gap-1.5"><i data-lucide="calendar-clock" class="h-4 w-4 text-white"></i>{{ $matchDate->translatedFormat('d F Y, H:i') }}</span>
                     @if($match->venue)
-                        <span class="inline-flex items-center gap-1.5"><i data-lucide="map-pin" class="h-4 w-4"></i>{{ $match->venue }}</span>
+                        <span class="inline-flex items-center gap-1.5"><i data-lucide="map-pin" class="h-4 w-4 text-white"></i>{{ $match->venue }}</span>
                     @endif
                     @if($match->formation)
-                        <span class="inline-flex items-center gap-1.5"><i data-lucide="layout-grid" class="h-4 w-4"></i>Formasi {{ $match->formation }}</span>
+                        <span class="inline-flex items-center gap-1.5"><i data-lucide="layout-grid" class="h-4 w-4 text-white"></i>Formasi {{ $match->formation }}</span>
                     @endif
                 </div>
             </div>
             <div class="relative flex flex-wrap gap-2">
-                <a href="{{ route('reports.index', ['tab' => 'match']) }}" class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-[11px] font-bold text-white transition hover:bg-white/20">
+                <a href="{{ route('performa.index', ['tab' => 'team']) }}" class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-[11px] font-bold text-white transition hover:bg-white/20">
                     <i data-lucide="arrow-left" class="h-4 w-4"></i>
                     Kembali
                 </a>
-                <a href="{{ route('reports.match.pdf', $match->id) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-[11px] font-extrabold text-[#183262] shadow-sm transition hover:bg-blue-50">
+                <a href="{{ route('reports.match.pdf', $match->id) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-[11px] font-extrabold text-[#1e3a8a] shadow-sm transition hover:bg-blue-50">
                     <i data-lucide="file-down" class="h-4 w-4"></i>
                     Unduh PDF
                 </a>
@@ -146,20 +147,22 @@
         @if($vectors->isNotEmpty())
             <div class="grid grid-cols-1 gap-5 xl:grid-cols-5">
                 <div class="rounded-2xl bg-[#edf5ef] p-3 xl:col-span-3">
-                    <svg viewBox="0 0 100 100" class="mx-auto max-h-[500px] w-full" role="img" aria-label="Peta vektor pertandingan">
-                        <rect x="1" y="1" width="98" height="98" fill="none" stroke="#9aafa0" stroke-width=".6"></rect>
-                        <line x1="1" y1="50" x2="99" y2="50" stroke="#9aafa0" stroke-width=".6"></line>
-                        <circle cx="50" cy="50" r="12" fill="none" stroke="#9aafa0" stroke-width=".6"></circle>
-                        <circle cx="50" cy="50" r=".8" fill="#7b9381"></circle>
-                        <rect x="25" y="1" width="50" height="16" fill="none" stroke="#9aafa0" stroke-width=".6"></rect>
-                        <rect x="25" y="83" width="50" height="16" fill="none" stroke="#9aafa0" stroke-width=".6"></rect>
+                    <svg viewBox="0 0 100 60" class="mx-auto max-h-[500px] w-full" role="img" aria-label="Peta vektor pertandingan">
+                        <rect x="1" y="1" width="98" height="58" fill="none" stroke="#9aafa0" stroke-width=".6"></rect>
+                        <line x1="50" y1="1" x2="50" y2="59" stroke="#9aafa0" stroke-width=".6"></line>
+                        <circle cx="50" cy="30" r="9" fill="none" stroke="#9aafa0" stroke-width=".6"></circle>
+                        <circle cx="50" cy="30" r=".8" fill="#7b9381"></circle>
+                        <rect x="1" y="15" width="21" height="30" fill="none" stroke="#9aafa0" stroke-width=".6"></rect>
+                        <rect x="78" y="15" width="21" height="30" fill="none" stroke="#9aafa0" stroke-width=".6"></rect>
+                        <rect x="1" y="22" width="8" height="16" fill="none" stroke="#9aafa0" stroke-width=".6"></rect>
+                        <rect x="91" y="22" width="8" height="16" fill="none" stroke="#9aafa0" stroke-width=".6"></rect>
                         @foreach($vectors as $vector)
                             @php
                                 $color = $vector->display_color;
                                 $startX = max(0, min(100, (float) $vector->start_x));
-                                $startY = max(0, min(100, (float) $vector->start_y));
+                                $startY = max(0, min(100, (float) $vector->start_y)) * 0.6;
                                 $endX = max(0, min(100, (float) $vector->end_x));
-                                $endY = max(0, min(100, (float) $vector->end_y));
+                                $endY = max(0, min(100, (float) $vector->end_y)) * 0.6;
                                 $angle = atan2($endY - $startY, $endX - $startX);
                                 $baseX = $endX - 2.5 * cos($angle);
                                 $baseY = $endY - 2.5 * sin($angle);
