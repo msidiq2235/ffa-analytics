@@ -74,7 +74,7 @@
                 <!-- Nomor Punggung -->
                 <div>
                     <label for="jersey" class="block text-[11px] font-bold text-slate-400 mb-1">Nomor Punggung</label>
-                    <input type="text" id="jersey" name="jersey" value="{{ request('jersey') }}" placeholder="Contoh: 10"
+                    <input type="number" id="jersey" name="jersey" value="{{ request('jersey') }}" placeholder="Contoh: 10" min="0" step="1"
                            class="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-[12px] text-slate-700 placeholder-slate-400 focus:outline-none focus:border-[#4062D6] focus:ring-1 focus:ring-[#4062D6] transition-all shadow-sm">
                 </div>
 
@@ -321,7 +321,7 @@
                 </div>
                 <div>
                     <label for="qa_jersey" class="block text-[12px] font-bold text-slate-700 mb-1.5">Nomor Punggung</label>
-                    <input type="number" id="qa_jersey" name="jersey_number" value="{{ old('_quick') ? old('jersey_number') : '' }}" placeholder="Contoh: 10"
+                    <input type="number" id="qa_jersey" name="jersey_number" value="{{ old('_quick') ? old('jersey_number') : '' }}" placeholder="Contoh: 10" min="0" step="1"
                            class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-[13px] text-slate-700 placeholder-slate-400 focus:outline-none focus:border-[#4062D6] focus:ring-1 focus:ring-[#4062D6] shadow-sm">
                 </div>
             </div>

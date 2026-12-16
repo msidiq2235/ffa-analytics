@@ -166,7 +166,8 @@ class PlayerPerformanceAccessTest extends TestCase
             ->assertViewIs('reports.index')
             ->assertSee('id="report-filters"', false)
             ->assertSee('aria-expanded="false"', false)
-            ->assertSee('toggleReportFilters()', false);
+            ->assertSee('toggleReportFilters()', false)
+            ->assertSee('name="jersey" value="" placeholder="Contoh: 10" min="0" step="1"', false);
 
         $this->assertSame(1, substr_count($initialResponse->getContent(), 'name="name"'));
 

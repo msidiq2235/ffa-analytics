@@ -74,7 +74,7 @@
                     <label class="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
                         <i data-lucide="hash" class="w-3.5 h-3.5"></i> Nomor Punggung
                     </label>
-                    <input type="number" name="number" value="{{ request('number') }}" placeholder="Contoh: 10" class="w-full px-3 py-2 bg-slate-50 border border-[#e2e8f0] rounded-lg text-[12px] text-[#334155] focus:outline-none focus:border-[#4062D6]">
+                    <input type="number" name="number" value="{{ request('number') }}" placeholder="Contoh: 10" min="0" step="1" class="w-full px-3 py-2 bg-slate-50 border border-[#e2e8f0] rounded-lg text-[12px] text-[#334155] focus:outline-none focus:border-[#4062D6]">
                 </div>
 
                 <div>
