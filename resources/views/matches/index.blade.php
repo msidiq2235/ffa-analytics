@@ -17,7 +17,7 @@
 <div class="space-y-6">
     <!-- Action Top Bar: pilihan tampilan (Tabel / Card) + tombol tambah -->
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="inline-flex p-1 bg-white border border-slate-200 rounded-xl shadow-sm">
+        <div class="hidden md:inline-flex p-1 bg-white border border-slate-200 rounded-xl shadow-sm">
             <a href="{{ route('matches.index', ['view' => 'table', 'status' => $statusFilter]) }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-[12px] font-bold transition-colors {{ $view === 'table' ? 'bg-[#4062D6] text-white shadow-sm' : 'text-slate-500 hover:bg-slate-50' }}">
                 <i data-lucide="list" class="w-4 h-4"></i>
                 <span>Tabel</span>

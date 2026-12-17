@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - Future Football Academy</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/logo-ffa.png') }}">
     <!-- Tambahan Google Font agar teksnya serapi gambar -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Tambahan CDN Lucide Icons -->
@@ -27,7 +28,7 @@
                     <h1 class="text-[26px] font-bold text-white leading-[1.2] tracking-tight">Future Football<br>Academy</h1>
                 </div>
                 <p class="text-[12px] text-blue-100/70 leading-[1.8] font-normal pr-4">
-                    Platform analitik data sepak bola berstandar profesional. Untuk bantuan pemulihan akun, silakan hubungi administrator.
+                    Pantau statistik pertandingan, performa pemain, dan perkembangan tim dalam satu platform.
                 </p>
             </div>
             <div class="relative z-10 mb-2">
