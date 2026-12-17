@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Validation\Rule;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
@@ -103,7 +104,7 @@ class PlayerController extends Controller
             'name' => ['required', 'string', 'max:255', 'regex:/^[\p{L} ]+$/u'],
             'popular_name' => 'nullable|string|max:255',
             'position' => 'required|in:ST,GK,CM,CB,LW,RW,RB,LB,DM,AM',
-            'jersey_number' => 'nullable|integer|min:0',
+            'jersey_number' => $this->jerseyNumberRules($request),
             'club_id' => 'required|exists:clubs,id',
             'second_club' => 'nullable|string|exists:clubs,name',
             'parent_name' => 'nullable|string|max:255|regex:/^(?=.*\p{L})[\p{L} ]+$/u',
@@ -119,6 +120,8 @@ class PlayerController extends Controller
             'address' => 'nullable|string|max:255',
             'province' => 'nullable|string|max:255',
             'phone' => 'nullable|string|max:20',
+        ], [
+            'jersey_number.unique' => 'Nomor punggung ini sudah digunakan pemain lain di tim yang sama.',
         ]);
 
         $accountEmail = DB::transaction(function () use ($request): string {
@@ -229,6 +232,13 @@ class PlayerController extends Controller
         $clubsByName = Club::all()->groupBy(fn (Club $club) => mb_strtolower(trim($club->name)));
         $rows = [];
         $rowErrors = [];
+        $usedJerseyNumbers = Player::query()
+            ->whereNotNull('jersey_number')
+            ->get(['club_id', 'jersey_number'])
+            ->mapWithKeys(fn (Player $player) => [
+                $player->club_id . ':' . $player->jersey_number => true,
+            ])
+            ->all();
 
         for ($rowNumber = 2; $rowNumber <= $lastRow; $rowNumber++) {
             $row = [];
@@ -315,7 +325,18 @@ class PlayerController extends Controller
                 continue;
             }
 
-            $rows[] = $validator->validated();
+            $validatedRow = $validator->validated();
+            if ($validatedRow['jersey_number'] !== null) {
+                $jerseyKey = $validatedRow['club_id'] . ':' . (int) $validatedRow['jersey_number'];
+                if (isset($usedJerseyNumbers[$jerseyKey])) {
+                    $rowErrors[] = "Baris {$rowNumber}: Nomor punggung {$validatedRow['jersey_number']} sudah digunakan pemain lain di tim \"{$clubName}\".";
+                    continue;
+                }
+
+                $usedJerseyNumbers[$jerseyKey] = true;
+            }
+
+            $rows[] = $validatedRow;
         }
 
         if ($rowErrors !== []) {
@@ -360,7 +381,7 @@ class PlayerController extends Controller
             'name' => ['required', 'string', 'max:255', 'regex:/^[\p{L} ]+$/u'],
             'popular_name' => 'nullable|string|max:255',
             'position' => 'required|in:ST,GK,CM,CB,LW,RW,RB,LB,DM,AM',
-            'jersey_number' => 'nullable|integer|min:0',
+            'jersey_number' => $this->jerseyNumberRules($request, $player),
             'club_id' => 'required|exists:clubs,id',
             'second_club' => 'nullable|string|exists:clubs,name',
             'parent_name' => 'nullable|string|max:255|regex:/^(?=.*\p{L})[\p{L} ]+$/u',
@@ -378,6 +399,8 @@ class PlayerController extends Controller
             'phone' => 'nullable|string|max:20',
             'email' => 'nullable|email|max:255',
             'status' => 'required|string|in:Aktif,Tidak Aktif,Cedera,Nonaktif',
+        ], [
+            'jersey_number.unique' => 'Nomor punggung ini sudah digunakan pemain lain di tim yang sama.',
         ]);
 
         $player->update([
@@ -523,5 +546,17 @@ class PlayerController extends Controller
         
         // Menggunakan view khusus cetak PDF, atau bisa langsung stream/download
         return view('players.pdf', compact('player'));
+    }
+
+    private function jerseyNumberRules(Request $request, ?Player $player = null): array
+    {
+        $uniqueRule = Rule::unique('players', 'jersey_number')
+            ->where(fn ($query) => $query->where('club_id', $request->input('club_id')));
+
+        if ($player) {
+            $uniqueRule->ignore($player->id);
+        }
+
+        return ['nullable', 'integer', 'min:0', $uniqueRule];
     }
 }

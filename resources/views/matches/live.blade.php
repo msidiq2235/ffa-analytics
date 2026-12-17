@@ -151,6 +151,83 @@
     .pitch-player.is-selected .pitch-circle { background-color: #3b82f6; border-color: #dbeafe; color: #fff; }
     .pitch-player:hover .pitch-circle { background-color: #475569; }
     .pitch-player.is-selected:hover .pitch-circle { background-color: #3b82f6; }
+
+    @media (min-width: 1280px) {
+        #stats-panel {
+            gap: 12px;
+            overflow-y: auto;
+        }
+
+        #field-stats,
+        #goalkeeper-stats {
+            gap: 12px;
+        }
+
+        #field-stats > div:not(.grid) > div:last-child,
+        #field-stats > div.grid > div > div:last-child,
+        #goalkeeper-stats > div > div:last-child {
+            gap: 8px;
+            padding: 10px;
+        }
+
+        #field-stats > div:not(.grid) > div:first-child,
+        #field-stats > div.grid > div > div:first-child,
+        #goalkeeper-stats > div > div:first-child {
+            padding-top: 9px;
+            padding-bottom: 9px;
+        }
+
+        [data-stat-key] {
+            min-height: 42px;
+            gap: 8px;
+        }
+
+        [data-stat-key] > div:first-child {
+            width: 34px;
+            height: 34px;
+            font-size: 15px;
+        }
+
+        [data-stat-key] > div:nth-child(2) {
+            min-height: 40px;
+            gap: 8px;
+            padding: 5px 8px;
+        }
+
+        [data-stat-key] > div:nth-child(2) > span {
+            font-size: 11px;
+            line-height: 1.35;
+        }
+
+        [data-stat-key] > div:nth-child(2) > div {
+            gap: 4px;
+        }
+
+        [data-stat-key] button,
+        [data-stat-key] span[id^="val-"] {
+            height: 30px;
+        }
+
+        [data-stat-key] button {
+            width: 27px;
+        }
+
+        [data-stat-key] span[id^="val-"] {
+            width: 32px;
+            font-size: 13px;
+        }
+
+        #goalkeeper-stats > div:first-child {
+            grid-column: 1 / -1;
+        }
+
+        #goalkeeper-stats > div:first-child > div:last-child {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            padding: 12px;
+        }
+    }
 </style>
 
 <div class="flex w-full flex-col items-stretch gap-5 xl:gap-4 xl:h-[calc(100vh-150px)] xl:min-h-0 xl:flex-row">

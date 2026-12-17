@@ -194,6 +194,90 @@ class PlayerPersonalDetailsTest extends TestCase
             ->assertSessionHasErrors('jersey_number');
     }
 
+    public function test_jersey_number_must_be_unique_within_the_player_primary_club(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin',
+            'email' => 'admin@example.com',
+            'password' => 'password',
+            'role' => 'Super Admin',
+            'status' => 'Aktif',
+        ]);
+        $club = Club::create(['name' => 'Akademi FC']);
+        $otherClub = Club::create(['name' => 'Akademi United']);
+        $existingPlayer = Player::create([
+            'name' => 'Pemain Existing',
+            'position' => 'ST',
+            'club_id' => $club->id,
+            'jersey_number' => 10,
+            'status' => 'Aktif',
+        ]);
+        $playerToUpdate = Player::create([
+            'name' => 'Pemain Update',
+            'position' => 'CM',
+            'club_id' => $club->id,
+            'jersey_number' => 11,
+            'status' => 'Aktif',
+        ]);
+
+        $this->actingAs($admin)
+            ->from(route('players.create'))
+            ->post(route('players.store'), [
+                'name' => 'Pemain Duplikat',
+                'position' => 'ST',
+                'club_id' => $club->id,
+                'jersey_number' => 10,
+            ])
+            ->assertRedirect(route('players.create'))
+            ->assertSessionHasErrors([
+                'jersey_number' => 'Nomor punggung ini sudah digunakan pemain lain di tim yang sama.',
+            ]);
+
+        $this->assertDatabaseMissing('players', ['name' => 'Pemain Duplikat']);
+
+        $this->from(route('users.create'))
+            ->post(route('users.store'), [
+                'name' => 'Akun Pemain Duplikat',
+                'email' => 'duplicate-player@example.com',
+                'password' => 'password123',
+                'role' => 'Pemain',
+                'club_id' => $club->id,
+                'position' => 'GK',
+                'jersey_number' => 10,
+            ])
+            ->assertRedirect(route('users.create'))
+            ->assertSessionHasErrors('jersey_number');
+
+        $this->assertDatabaseMissing('users', ['email' => 'duplicate-player@example.com']);
+
+        $this->post(route('players.store'), [
+            'name' => 'Pemain Tim Lain',
+            'position' => 'ST',
+            'club_id' => $otherClub->id,
+            'jersey_number' => 10,
+        ])->assertRedirect(route('players.index'));
+
+        $this->from(route('players.edit', $playerToUpdate))
+            ->put(route('players.update', $playerToUpdate), [
+                'name' => $playerToUpdate->name,
+                'position' => 'CM',
+                'club_id' => $club->id,
+                'jersey_number' => 10,
+                'status' => 'Aktif',
+            ])
+            ->assertRedirect(route('players.edit', $playerToUpdate))
+            ->assertSessionHasErrors('jersey_number');
+
+        $this->assertDatabaseHas('players', [
+            'id' => $existingPlayer->id,
+            'jersey_number' => 10,
+        ]);
+        $this->assertDatabaseHas('players', [
+            'id' => $playerToUpdate->id,
+            'jersey_number' => 11,
+        ]);
+    }
+
     public function test_player_measurements_and_age_cannot_be_negative_and_parent_name_is_limited(): void
     {
         $admin = User::create([

@@ -65,6 +65,7 @@
                     <label for="jersey_number" class="block text-[13px] font-bold text-slate-700 mb-2">Nomor Punggung</label>
                     <input type="number" id="jersey_number" name="jersey_number" value="{{ old('jersey_number', $player->jersey_number) }}" placeholder="Contoh: 10" min="0"
                            class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-[13px] text-slate-700 focus:outline-none focus:border-[#4062D6] shadow-sm">
+                    @error('jersey_number')<p class="mt-1 text-[11px] text-rose-500" role="alert">{{ $message }}</p>@enderror
                 </div>
 
                 <div>

@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
@@ -103,7 +104,16 @@ class UserController extends Controller
             'role' => 'required|in:' . implode(',', self::ROLES),
             'club_id' => 'exclude_unless:role,Pemain|required|exists:clubs,id',
             'position' => 'exclude_unless:role,Pemain|required|in:ST,GK,CM,CB,LW,RW,RB,LB,DM,AM',
-            'jersey_number' => 'exclude_unless:role,Pemain|nullable|integer|min:0',
+            'jersey_number' => [
+                'exclude_unless:role,Pemain',
+                'nullable',
+                'integer',
+                'min:0',
+                Rule::unique('players', 'jersey_number')
+                    ->where(fn ($query) => $query->where('club_id', $request->input('club_id'))),
+            ],
+        ], [
+            'jersey_number.unique' => 'Nomor punggung ini sudah digunakan pemain lain di tim yang sama.',
         ]);
 
         DB::transaction(function () use ($validated): void {
