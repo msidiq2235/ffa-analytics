@@ -28,8 +28,15 @@
 
 
 <div class="space-y-6">
+    <div>
+        <a href="{{ route('clubs.index') }}" class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[13px] font-bold text-slate-600 shadow-sm transition-colors hover:bg-slate-50">
+            {!! $icon('arrow-left', 'w-4 h-4') !!}
+            Kembali
+        </a>
+    </div>
+
     <!-- Card Container -->
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-[0_2px_10px_rgb(0,0,0,0.02)] p-6 md:p-8">
+    <div class="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_2px_10px_rgb(0,0,0,0.02)] sm:p-6 md:p-8">
 
         <div class="mb-6">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
@@ -40,7 +47,7 @@
                 </div>
 
                 <!-- Shortcut: tambah pemain khusus tim ini -->
-                <div class="flex items-center gap-2">
+                <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
                     <a href="{{ route('players.index', ['club' => $club->name]) }}" class="px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 rounded-xl text-[12px] font-bold flex items-center gap-2 transition-colors shadow-sm">
                         {!! $icon('database', 'w-4 h-4') !!}
                         Lihat di Database Pemain
@@ -77,8 +84,8 @@
         </div>
 
         <!-- Tabel Anggota Tim -->
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
+        <div class="min-w-0 overflow-x-auto">
+        <table class="w-full min-w-[640px] text-left border-collapse">
                 <thead>
                     <tr class="border-b border-slate-100">
                         <th class="py-3 px-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest w-[15%]">No. Punggung</th>
@@ -140,13 +147,6 @@
 
     </div>
 
-    <!-- Tombol Kembali -->
-    <div>
-        <a href="{{ route('clubs.index') }}" class="inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-[#4062D6] hover:bg-[#3251b5] text-white text-[13px] font-bold rounded-xl transition-colors shadow-sm active:scale-95">
-            {!! $icon('arrow-left', 'w-4 h-4') !!}
-            Kembali
-        </a>
-    </div>
 </div>
 
 <!-- Pop-up: Tambah Pemain ke tim ini -->

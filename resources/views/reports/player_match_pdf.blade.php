@@ -99,6 +99,35 @@ tr{page-break-inside:avoid}
     </tr>
 </table>
 
+<div class="report-page">
+    <div class="page-heading">
+        <h2>Rincian Statistik Pertandingan</h2>
+        <p>{{ $player->popular_name ?: $player->name }} &nbsp;|&nbsp; {{ $match->title ?? 'Pertandingan' }} — {{ \Carbon\Carbon::parse($match->match_date)->format('d/m/Y') }}</p>
+    </div>
+    <table class="stat-columns">
+        @foreach(array_chunk($statisticGroups, 2, true) as $row)
+            <tr>
+                @foreach($row as $groupName => $metrics)
+                    <td>
+                        <table class="stat-group">
+                            <thead><tr><th colspan="2">{{ $groupName }}</th></tr></thead>
+                            <tbody>
+                                @foreach($metrics as $field => $label)
+                                    <tr>
+                                        <td>{{ $label }}</td>
+                                        <td>{{ number_format($statisticTotals[$field] ?? 0) }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </td>
+                @endforeach
+                @if(count($row) < 2)<td></td>@endif
+            </tr>
+        @endforeach
+    </table>
+</div>
+
 <div class="vector-section">
     <div class="title">Peta Vektor Pemain · Dikelompokkan per Event dan Subtype</div>
     @foreach($vectorGroups as $eventType => $eventGroup)
@@ -133,7 +162,23 @@ tr{page-break-inside:avoid}
                             $startY = $mapMargin + max(0, min(100, (float) $vector->start_y)) / 100 * ($mapHeight - 2 * $mapMargin);
                             $endX = $mapMargin + max(0, min(100, (float) $vector->end_x)) / 100 * ($mapWidth - 2 * $mapMargin);
                             $endY = $mapMargin + max(0, min(100, (float) $vector->end_y)) / 100 * ($mapHeight - 2 * $mapMargin);
+                            $dx = $endX - $startX;
+                            $dy = $endY - $startY;
+                            $distance = hypot($dx, $dy);
+                            $action = strtoupper($vector->action_type ?? '');
+                            $subtype = strtoupper($vector->subtype ?? '');
                             $angle = atan2($endY - $startY, $endX - $startX);
+                            $controlX = ($startX + $endX) / 2;
+                            $controlY = ($startY + $endY) / 2;
+
+                            if ($action === 'CROSS' && $distance > 0) {
+                                $curveDirection = in_array($subtype, ['UNSUCCESS', 'UNSUCCESSFUL'], true) ? -1 : 1;
+                                $curveAmount = min($distance * 0.22, ($mapHeight - 2 * $mapMargin) * 0.12);
+                                $controlX -= ($dy / $distance) * $curveAmount * $curveDirection;
+                                $controlY += ($dx / $distance) * $curveAmount * $curveDirection;
+                                $angle = atan2($endY - $controlY, $endX - $controlX);
+                            }
+
                             $baseX = $endX - 18 * cos($angle);
                             $baseY = $endY - 18 * sin($angle);
                             $leftX = $baseX + 8 * sin($angle);
@@ -144,13 +189,20 @@ tr{page-break-inside:avoid}
                             $startY = $mapFormat($startY);
                             $endX = $mapFormat($endX);
                             $endY = $mapFormat($endY);
+                            $controlX = $mapFormat($controlX);
+                            $controlY = $mapFormat($controlY);
                             $baseX = $mapFormat($baseX);
                             $baseY = $mapFormat($baseY);
                             $leftX = $mapFormat($leftX);
                             $leftY = $mapFormat($leftY);
                             $rightX = $mapFormat($rightX);
                             $rightY = $mapFormat($rightY);
-                            $mapSvg .= '<line x1="'.$startX.'" y1="'.$startY.'" x2="'.$baseX.'" y2="'.$baseY.'" stroke="'.$group['color'].'" stroke-width="5" stroke-linecap="round" opacity=".9"/>';
+                            if ($action === 'CROSS') {
+                                $mapSvg .= '<path d="M '.$startX.' '.$startY.' Q '.$controlX.' '.$controlY.' '.$endX.' '.$endY.'" fill="none" stroke="'.$group['color'].'" stroke-width="5" stroke-linecap="round" opacity=".9"/>';
+                            } else {
+                                $dash = $action === 'PASS' ? ' stroke-dasharray="12.5 9"' : '';
+                                $mapSvg .= '<path d="M '.$startX.' '.$startY.' L '.$baseX.' '.$baseY.'" fill="none" stroke="'.$group['color'].'" stroke-width="5" stroke-linecap="round" opacity=".9"'.$dash.'/>';
+                            }
                             $mapSvg .= '<polygon points="'.$endX.','.$endY.' '.$leftX.','.$leftY.' '.$rightX.','.$rightY.'" fill="'.$group['color'].'"/>';
                             $mapSvg .= '<circle cx="'.$startX.'" cy="'.$startY.'" r="7" fill="'.$group['color'].'"/>';
                         }
@@ -182,35 +234,6 @@ tr{page-break-inside:avoid}
             @endforeach
         </div>
     @endforeach
-</div>
-
-<div class="report-page">
-    <div class="page-heading">
-        <h2>Rincian Statistik Pertandingan</h2>
-        <p>{{ $player->popular_name ?: $player->name }} &nbsp;|&nbsp; {{ $match->title ?? 'Pertandingan' }} — {{ \Carbon\Carbon::parse($match->match_date)->format('d/m/Y') }}</p>
-    </div>
-    <table class="stat-columns">
-        @foreach(array_chunk($statisticGroups, 2, true) as $row)
-            <tr>
-                @foreach($row as $groupName => $metrics)
-                    <td>
-                        <table class="stat-group">
-                            <thead><tr><th colspan="2">{{ $groupName }}</th></tr></thead>
-                            <tbody>
-                                @foreach($metrics as $field => $label)
-                                    <tr>
-                                        <td>{{ $label }}</td>
-                                        <td>{{ number_format($statisticTotals[$field] ?? 0) }}</td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </td>
-                @endforeach
-                @if(count($row) < 2)<td></td>@endif
-            </tr>
-        @endforeach
-    </table>
 </div>
 
 <div class="footer">FFA Analytics — dibuat {{ now()->format('d/m/Y H:i') }}<span class="right">Laporan satu pertandingan</span></div>

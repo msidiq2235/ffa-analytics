@@ -161,7 +161,7 @@
                 @endphp
                 <tr class="hover:bg-slate-50/50 transition-colors">
                     <td class="py-4 px-6">
-                        <span class="inline-flex items-center justify-center min-w-[2rem] h-8 px-1.5 rounded-lg bg-[#1e293b] text-white text-[11px] font-bold">
+                        <span class="inline-flex h-8 min-w-[2rem] items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-[11px] font-bold text-slate-600">
                             #{{ $player->jersey_number ?? '-' }}
                         </span>
                     </td>
@@ -237,11 +237,8 @@
         </table>
     </div>
 </div>
-<div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-    <p class="text-xs font-medium text-slate-500">
-        Menampilkan {{ $players->firstItem() ?? 0 }} sampai {{ $players->lastItem() ?? 0 }} dari {{ $players->total() }} pemain
-    </p>
-    {{ $players->links() }}
+<div class="mt-4">
+    {{ $players->links('components.pagination.compact') }}
 </div>
 
 <!-- ================= POP-UP ================= -->

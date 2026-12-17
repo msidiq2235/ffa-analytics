@@ -59,7 +59,9 @@ class AnalystDashboardTest extends TestCase
         $this->actingAs($analyst)
             ->get(route('dashboard'))
             ->assertOk()
+            ->assertSeeInOrder(['Analyst Command Center', 'Selamat datang, Analis', 'Sedang Live'])
             ->assertSee('Pusat Pertandingan')
+            ->assertSee(route('reports.index'), false)
             ->assertSee('id="analyst-sidebar-backdrop"', false)
             ->assertSee('aria-label="Navigasi analis"', false)
             ->assertSee('xl:hidden')
@@ -100,6 +102,7 @@ class AnalystDashboardTest extends TestCase
             ->assertViewHas('activeRole', 'Analis')
             ->assertViewHas('isOwnAnalyst', false)
             ->assertViewHas('analystGoals', 4)
+            ->assertSee('Analyst Command Center')
             ->assertSee('Global Player');
     }
 
@@ -128,12 +131,31 @@ class AnalystDashboardTest extends TestCase
         $this->actingAs($admin)
             ->get(route('dashboard'))
             ->assertOk()
+            ->assertSeeInOrder(['Admin Command Center', 'Selamat datang, Super Admin', 'Total User'])
+            ->assertSee('aria-label="Navigasi admin"', false)
+            ->assertSee('grid-cols-5')
             ->assertSee('Performa Pemain Teratas')
             ->assertSee('Top Scorer')
             ->assertSee('data-admin-player-goals="3"', false)
             ->assertSee('data-admin-player-assists="1"', false)
             ->assertSee('data-admin-player-matches="1"', false)
             ->assertSee(route('reports.player.show', $player->id), false);
+    }
+
+    public function test_admin_mobile_bottom_navigation_shows_admin_accessible_destinations(): void
+    {
+        $admin = $this->createUser('Admin', 'admin@example.com');
+
+        $this->actingAs($admin)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('aria-label="Navigasi admin"', false)
+            ->assertSee('grid-cols-4')
+            ->assertSee('Jenis')
+            ->assertSee(route('match-types.index'), false)
+            ->assertSee(route('profile.index'), false)
+            ->assertDontSee('Navigasi pelatih')
+            ->assertDontSee('Navigasi analis');
     }
 
     private function createMatch(User $creator, string $team, string $opponent, string $status): MatchSession

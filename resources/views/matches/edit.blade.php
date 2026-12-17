@@ -2,21 +2,23 @@
 @section('title', 'Edit Match - FFA Analytics')
 @section('header', 'Edit Pertandingan')
 @section('subheader', 'Perbarui informasi pertandingan')
-@section('header_action')
-<a href="{{ route('matches.index') }}" class="bg-[#2d5096] hover:bg-[#183262] text-white px-5 py-2.5 rounded-xl text-[13px] font-bold transition-colors shadow-sm inline-flex items-center gap-2">
-    <i data-lucide="arrow-left" class="w-4 h-4"></i>
-    <span>Kembali</span>
-</a>
-@endsection
 @section('content')
 
 <!-- Tambahkan CDN Lucide Icons jika belum ada di layouts/app.blade.php -->
 <script src="https://unpkg.com/lucide@latest"></script>
 
-<div class="bg-white rounded-[20px] border border-slate-200 shadow-[0_2px_10px_rgb(0,0,0,0.02)] p-8 md:p-10">
-<form action="{{ route('matches.update', $match->id) }}" method="POST">
+<div class="min-w-0 rounded-[20px] border border-slate-200 bg-white p-4 shadow-[0_2px_10px_rgb(0,0,0,0.02)] sm:p-6 md:p-8">
+<form action="{{ route('matches.update', $match->id) }}" method="POST" data-loading-form>
 @csrf
 @method('PUT')
+@if($errors->any())
+<div role="alert" class="mb-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-[13px] text-rose-700">
+    <p class="mb-1 font-bold">Periksa kembali data pertandingan:</p>
+    <ul class="list-inside list-disc">
+        @foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach
+    </ul>
+</div>
+@endif
 <div class="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-6">
 <div>
 <label for="title" class="block text-[13px] font-bold text-[#334155] mb-2 flex items-center gap-1.5">
@@ -132,14 +134,14 @@
 </div>
 </div>
 
-<div class="mt-12 pt-6 border-t border-slate-100 flex items-center justify-end gap-3">
+<div class="mt-8 flex flex-col-reverse items-stretch justify-end gap-3 border-t border-slate-100 pt-6 sm:mt-12 sm:flex-row sm:items-center">
 <a href="{{ route('matches.index') }}" class="px-6 py-3 bg-white border border-slate-200 text-slate-600 text-[13px] font-bold rounded-xl hover:bg-slate-50 transition-colors inline-flex items-center gap-2">
     <i data-lucide="x" class="w-4 h-4"></i>
     <span>Batal</span>
 </a>
-<button type="submit" class="px-6 py-3 bg-[#2d5096] hover:bg-[#183262] text-white text-[13px] font-bold rounded-xl transition-colors shadow-sm active:scale-95 inline-flex items-center gap-2">
+<button type="submit" data-loading-button data-loading-label="Memperbarui..." class="px-6 py-3 bg-[#4062D6] hover:bg-[#3251b5] disabled:cursor-wait disabled:opacity-70 text-white text-[13px] font-bold rounded-xl transition-colors shadow-sm active:scale-95 inline-flex items-center justify-center gap-2">
     <i data-lucide="check" class="w-4 h-4"></i>
-    <span>Update Data</span>
+    <span data-submit-label>Update Data</span>
 </button>
 </div>
 </form>
@@ -147,6 +149,16 @@
 
 <!-- Inisialisasi Lucide Icons -->
 <script>
-    lucide.createIcons();
+    if (window.lucide) lucide.createIcons();
+    document.querySelectorAll('[data-loading-form]').forEach(form => {
+        form.addEventListener('submit', () => {
+            const button = form.querySelector('[data-loading-button]');
+            if (!button) return;
+            button.disabled = true;
+            button.setAttribute('aria-busy', 'true');
+            const label = button.querySelector('[data-submit-label]');
+            if (label) label.textContent = button.dataset.loadingLabel;
+        });
+    });
 </script>
 @endsection

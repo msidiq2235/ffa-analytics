@@ -28,6 +28,9 @@ class LineupRosterTest extends TestCase
             ->assertSee('<option value="4-4-2"', false)
             ->assertSee('<option value="4-2-3-1"', false)
             ->assertSee('<option value="3-4-3"', false)
+            ->assertSee(route('matches.index'), false)
+            ->assertSee('data-loading-label="Menyimpan..."', false)
+            ->assertSee('min-w-[640px]', false)
             ->assertDontSee('<input type="text" id="formation"', false);
     }
 

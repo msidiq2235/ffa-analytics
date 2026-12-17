@@ -31,6 +31,8 @@ $activeRole = in_array($realRole, ['Super Admin', 'Admin'], true)
 $isPlayerRole = $realRole === 'Pemain';
 $isCoachRole = $activeRole === 'Pelatih';
 $isAnalystRole = $activeRole === 'Analis';
+$isAdminRole = in_array($realRole, ['Super Admin', 'Admin'], true)
+    && in_array($activeRole, ['Super Admin', 'Admin'], true);
 $mobileDrawerBreakpoint = $isCoachRole || $isAnalystRole ? 1280 : 1024;
 $flashNotification = null;
 foreach (['success' => 'success', 'error' => 'error', 'warning' => 'warning', 'status' => 'info'] as $sessionKey => $type) {
@@ -196,7 +198,7 @@ foreach (['success' => 'success', 'error' => 'error', 'warning' => 'warning', 's
 @yield('header_action')
 </div>
 </header>
-<main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 {{ ($isCoachRole || $isAnalystRole) ? 'pb-24 xl:pb-8' : '' }} bg-[#F8FAFC]">
+<main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 {{ ($isCoachRole || $isAnalystRole) ? 'pb-24 xl:pb-8' : ($isAdminRole ? 'pb-24 lg:pb-8' : '') }} bg-[#F8FAFC]">
 @yield('content')
 </main>
 </div>
@@ -235,6 +237,39 @@ foreach (['success' => 'success', 'error' => 'error', 'warning' => 'warning', 's
             </a>
         @endforeach
     </div>
+</nav>
+@elseif($isAdminRole)
+<nav class="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-2 pt-2 shadow-[0_-4px_16px_rgb(15,23,42,0.08)] backdrop-blur lg:hidden" style="padding-bottom: max(env(safe-area-inset-bottom), 0.5rem)" aria-label="Navigasi admin">
+    @if($activeRole === 'Super Admin')
+        <div class="mx-auto grid max-w-xl grid-cols-5">
+            @foreach([
+                ['label' => 'Home', 'icon' => 'layout-dashboard', 'route' => 'dashboard', 'active' => request()->routeIs('dashboard')],
+                ['label' => 'Jadwal', 'icon' => 'calendar-days', 'route' => 'matches.index', 'active' => request()->routeIs('matches.*')],
+                ['label' => 'Tim', 'icon' => 'shield', 'route' => 'clubs.index', 'active' => request()->routeIs('clubs.*')],
+                ['label' => 'Pemain', 'icon' => 'users-round', 'route' => 'players.index', 'active' => request()->routeIs('players.*')],
+                ['label' => 'Performa', 'icon' => 'chart-no-axes-combined', 'route' => 'performa.index', 'active' => request()->routeIs('performa.*', 'reports.*')],
+            ] as $item)
+                <a href="{{ route($item['route']) }}" class="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl {{ $item['active'] ? 'text-[#4062D6]' : 'text-slate-400 hover:text-slate-600' }}">
+                    <i data-lucide="{{ $item['icon'] }}" class="h-5 w-5"></i>
+                    <span class="text-[9px] font-bold">{{ $item['label'] }}</span>
+                </a>
+            @endforeach
+        </div>
+    @else
+        <div class="mx-auto grid max-w-md grid-cols-4">
+            @foreach([
+                ['label' => 'Home', 'icon' => 'layout-dashboard', 'route' => 'dashboard', 'active' => request()->routeIs('dashboard')],
+                ['label' => 'Jadwal', 'icon' => 'calendar-days', 'route' => 'matches.index', 'active' => request()->routeIs('matches.*')],
+                ['label' => 'Jenis', 'icon' => 'trophy', 'route' => 'match-types.index', 'active' => request()->routeIs('match-types.*')],
+                ['label' => 'Akun', 'icon' => 'settings', 'route' => 'profile.index', 'active' => request()->routeIs('profile.*')],
+            ] as $item)
+                <a href="{{ route($item['route']) }}" class="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl {{ $item['active'] ? 'text-[#4062D6]' : 'text-slate-400 hover:text-slate-600' }}">
+                    <i data-lucide="{{ $item['icon'] }}" class="h-5 w-5"></i>
+                    <span class="text-[9px] font-bold">{{ $item['label'] }}</span>
+                </a>
+            @endforeach
+        </div>
+    @endif
 </nav>
 @endif
 <div id="app-notification-container" class="fixed right-4 top-4 z-[60] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-3" aria-live="polite" aria-atomic="false"></div>

@@ -37,7 +37,7 @@
             </div>
 
             <div class="flex justify-end border-t border-slate-100 pt-4">
-                <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-blue-700">
+                <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-[#4062D6] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#3251b5]">
                     <i data-lucide="save" class="h-4 w-4"></i>
                     Simpan Jenis
                 </button>

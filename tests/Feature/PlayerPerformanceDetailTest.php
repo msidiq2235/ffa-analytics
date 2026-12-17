@@ -37,6 +37,13 @@ class PlayerPerformanceDetailTest extends TestCase
         $latestMatch = $this->createMatch($analyst, 'Latest Match', now()->subDay());
         $olderMatch->players()->attach($player->id, ['position' => 'GK']);
         $latestMatch->players()->attach($player->id, ['position' => 'GK']);
+        $fieldPlayer = Player::create([
+            'club_id' => $club->id,
+            'name' => 'Field Player',
+            'status' => 'Aktif',
+            'position' => 'CM',
+        ]);
+        $latestMatch->players()->attach($fieldPlayer->id, ['position' => 'CM']);
 
         Statistic::create([
             'match_id' => $olderMatch->id,
@@ -55,9 +62,18 @@ class PlayerPerformanceDetailTest extends TestCase
             'goals_conceded' => 1,
             'accurate_throws' => 3,
         ]);
+        Statistic::create([
+            'match_id' => $latestMatch->id,
+            'player_id' => $fieldPlayer->id,
+            'analyst_id' => $analyst->id,
+            'shooting_on_target' => 1,
+            'successful_passes' => 15,
+        ]);
 
         $olderVector = $this->createVector($analyst, $player, $olderMatch, 'SHOT', 10, 20, 30, 40);
         $latestVector = $this->createVector($analyst, $player, $latestMatch, 'PASS', 15, 25, 55, 65, 'SUCCESS');
+        $latestGoalVector = $this->createVector($analyst, $player, $latestMatch, 'SHOT', 25, 35, 75, 15, 'GOAL');
+        $latestCrossVector = $this->createVector($analyst, $player, $latestMatch, 'CROSS', 20, 80, 70, 25, 'SUCCESS');
 
         $this->actingAs($analyst)
             ->get(route('reports.player.show', $player))
@@ -76,6 +92,8 @@ class PlayerPerformanceDetailTest extends TestCase
             ->assertSee('data-stat-total="saves" data-stat-value="4"', false)
             ->assertSee('data-stat-total="accurate_throws" data-stat-value="3"', false)
             ->assertSee('Umpan berhasil')
+            ->assertDontSee('Kembali ke Dashboard')
+            ->assertDontSee('Kembali ke daftar pemain')
             ->assertDontSee('Total Gol')
             ->assertDontSee('Total Assist')
             ->assertDontSee('Total Bermain')
@@ -89,6 +107,9 @@ class PlayerPerformanceDetailTest extends TestCase
             ->assertSee(route('reports.player.match.pdf', [$player->id, $latestMatch->id]), false)
             ->assertSee(route('reports.player.match.csv', [$player->id, $latestMatch->id]), false)
             ->assertSee('Statistik Live Analytics')
+            ->assertSee('Ringkasan statistik pemain yang tercatat selama pertandingan.')
+            ->assertSee('min-h-[4.5rem]', false)
+            ->assertDontSee('Kembali ke Performa Pemain')
             ->assertSee('Goals conceded')
             ->assertSee('Peta Vektor Pemain')
             ->assertSee('Umpan · SUCCESS')
@@ -171,12 +192,29 @@ class PlayerPerformanceDetailTest extends TestCase
             ->assertSee('text-[11px] font-bold text-white', false)
             ->assertSee('h-4 w-4 text-white', false)
             ->assertSee('Peta Vektor Pertandingan')
+            ->assertSee('Peta Vektor per Subtype')
             ->assertSee('Umpan · SUCCESS')
+            ->assertSee('Peta vektor Umpan · SUCCESS', false)
+            ->assertSee('Peta vektor Tembakan · GOAL', false)
+            ->assertSee('data-vector-id="'.$latestGoalVector->id.'"', false)
+            ->assertSee('data-vector-id="'.$latestVector->id.'" data-vector-action="PASS"', false)
+            ->assertSee('stroke-dasharray="2.25 1.62"', false)
+            ->assertSee('data-vector-id="'.$latestCrossVector->id.'" data-vector-action="CROSS"', false)
+            ->assertSee(' Q ', false)
+            ->assertSee('data-vector-id="'.$latestGoalVector->id.'" data-vector-action="SHOT"', false)
             ->assertSee(route('reports.match.csv', $latestMatch->id), false)
             ->assertSee('stroke="#22c55e"', false)
             ->assertSee('viewBox="0 0 100 60"', false)
             ->assertSee('line x1="50" y1="1" x2="50" y2="59"', false)
-            ->assertSee('circle cx="15" cy="15"', false);
+            ->assertSee('circle cx="15" cy="15"', false)
+            ->assertSee('data-stat-section="field-players"', false)
+            ->assertSee('data-stat-section="goalkeepers"', false)
+            ->assertSee('Field Player')
+            ->assertSee('Performance Player')
+            ->assertSee('data-stat-field="successful_passes" data-stat-value="15"', false)
+            ->assertSee('data-stat-field="chance_created" data-stat-value="0"', false)
+            ->assertSee('data-stat-field="goals_conceded" data-stat-value="1"', false)
+            ->assertSee('data-stat-field="shots_faced" data-stat-value="0"', false);
         $this->get(route('reports.match.show', $latestMatch->id))
             ->assertOk()
             ->assertSee('Statistik Pemain');

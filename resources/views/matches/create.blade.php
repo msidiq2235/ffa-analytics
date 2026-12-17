@@ -7,14 +7,22 @@
 <!-- Tambahkan CDN Lucide Icons jika belum ada di layouts/app.blade.php -->
 <script src="https://unpkg.com/lucide@latest"></script>
 
-<div class="bg-white rounded-2xl border border-slate-200 shadow-[0_2px_10px_rgb(0,0,0,0.02)] overflow-hidden">
-    <div class="px-8 py-5 border-b border-slate-100 bg-white flex items-center gap-2">
+<div class="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_2px_10px_rgb(0,0,0,0.02)]">
+    <div class="flex items-center gap-2 border-b border-slate-100 bg-white px-4 py-5 sm:px-6">
         <i data-lucide="calendar-plus" class="w-4 h-4 text-[#4062D6]"></i>
         <h3 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Informasi Pertandingan</h3>
     </div>
     
-    <form action="{{ route('matches.store') }}" method="POST" class="p-8">
+    <form action="{{ route('matches.store') }}" method="POST" class="p-4 sm:p-6" data-loading-form>
         @csrf
+        @if($errors->any())
+            <div role="alert" class="mb-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-[13px] text-rose-700">
+                <p class="mb-1 font-bold">Periksa kembali data pertandingan:</p>
+                <ul class="list-inside list-disc">
+                    @foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach
+                </ul>
+            </div>
+        @endif
         <div class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-6">
             <!-- Kolom Kiri -->
             <div class="space-y-6">
@@ -74,7 +82,7 @@
                         <div class="absolute inset-y-0 left-4 flex items-center pointer-events-none text-slate-400">
                             <i data-lucide="user-x" class="w-4 h-4"></i>
                         </div>
-                        <input type="text" id="opponent" name="opponent" placeholder="Nama Tim Lawan" required 
+                        <input type="text" id="opponent" name="opponent" value="{{ old('opponent') }}" placeholder="Nama Tim Lawan" required
                                class="w-full pl-11 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-[13px] text-slate-700 placeholder-slate-300 focus:outline-none focus:border-[#4062D6] focus:ring-1 focus:ring-[#4062D6] transition-all shadow-sm">
                     </div>
                 </div>
@@ -115,7 +123,7 @@
                         <div class="absolute inset-y-0 left-4 flex items-center pointer-events-none text-slate-400">
                             <i data-lucide="clock" class="w-4 h-4"></i>
                         </div>
-                        <input type="datetime-local" id="match_date" name="match_date" required 
+                        <input type="datetime-local" id="match_date" name="match_date" value="{{ old('match_date') }}" required
                                class="w-full pl-11 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-[13px] text-slate-700 focus:outline-none focus:border-[#4062D6] focus:ring-1 focus:ring-[#4062D6] transition-all shadow-sm">
                     </div>
                 </div>
@@ -129,7 +137,7 @@
                         <div class="absolute inset-y-0 left-4 flex items-center pointer-events-none text-slate-400">
                             <i data-lucide="navigation" class="w-4 h-4"></i>
                         </div>
-                        <input type="text" id="venue" name="venue" required placeholder="Contoh: Stadion Mandala Krida"
+                        <input type="text" id="venue" name="venue" value="{{ old('venue') }}" required placeholder="Contoh: Stadion Mandala Krida"
                                class="w-full pl-11 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-[13px] text-slate-700 placeholder-slate-300 focus:outline-none focus:border-[#4062D6] focus:ring-1 focus:ring-[#4062D6] transition-all shadow-sm">
                     </div>
                 </div>
@@ -137,16 +145,16 @@
         </div>
 
         <!-- Tombol Aksi -->
-        <div class="mt-12 pt-6 border-t border-slate-100 flex items-center justify-end gap-3">
+        <div class="mt-8 flex flex-col-reverse items-stretch justify-end gap-3 border-t border-slate-100 pt-6 sm:mt-12 sm:flex-row sm:items-center">
             <a href="{{ route('matches.index') }}" 
                class="px-6 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-[13px] font-bold rounded-xl transition-colors shadow-sm text-center flex items-center gap-2">
                 <i data-lucide="x" class="w-4 h-4"></i>
                 <span>Batal</span>
             </a>
-            <button type="submit" 
-                    class="px-6 py-2.5 bg-[#4062D6] hover:bg-[#3251b5] text-white text-[13px] font-bold rounded-xl transition-colors shadow-sm active:scale-95 flex items-center gap-2">
+            <button type="submit" data-loading-button data-loading-label="Menyimpan..."
+                    class="px-6 py-2.5 bg-[#4062D6] hover:bg-[#3251b5] disabled:cursor-wait disabled:opacity-70 text-white text-[13px] font-bold rounded-xl transition-colors shadow-sm active:scale-95 flex items-center justify-center gap-2">
                 <i data-lucide="check" class="w-4 h-4"></i>
-                <span>Simpan Pertandingan</span>
+                <span data-submit-label>Simpan Pertandingan</span>
             </button>
         </div>
     </form>
@@ -244,7 +252,17 @@
     setValidity();
 
     // Inisialisasi Lucide Icons
-    lucide.createIcons();
+    if (window.lucide) lucide.createIcons();
+    document.querySelectorAll('[data-loading-form]').forEach(form => {
+        form.addEventListener('submit', () => {
+            const button = form.querySelector('[data-loading-button]');
+            if (!button) return;
+            button.disabled = true;
+            button.setAttribute('aria-busy', 'true');
+            const label = button.querySelector('[data-submit-label]');
+            if (label) label.textContent = button.dataset.loadingLabel;
+        });
+    });
 })();
 </script>
 @endsection

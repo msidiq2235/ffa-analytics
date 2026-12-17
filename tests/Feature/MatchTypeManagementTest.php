@@ -109,7 +109,10 @@ class MatchTypeManagementTest extends TestCase
             ->get(route('matches.create'))
             ->assertOk()
             ->assertSee('Jenis Pertandingan')
-            ->assertSee('Friendly');
+            ->assertSee('Friendly')
+            ->assertSee('bg-[#4062D6]', false)
+            ->assertSee(route('matches.index'), false)
+            ->assertSee('data-loading-label="Menyimpan..."', false);
 
         $this->post(route('matches.store'), [
             'title' => 'Akademi FC',
@@ -125,7 +128,10 @@ class MatchTypeManagementTest extends TestCase
 
         $this->get(route('matches.edit', $match))
             ->assertOk()
-            ->assertSee('Friendly');
+            ->assertSee('Friendly')
+            ->assertSee('bg-[#4062D6] hover:bg-[#3251b5]', false)
+            ->assertSee('data-loading-label="Memperbarui..."', false)
+            ->assertDontSee('Kembali');
 
         $this->get(route('matches.index'))
             ->assertOk()

@@ -34,6 +34,9 @@ class PlayerDatabaseTest extends TestCase
                 ->assertViewHas('players', fn ($players) => $players->count() === 20
                     && $players->total() === 21
                     && $players->perPage() === 20)
+                ->assertDontSee('Showing')
+                ->assertDontSee('Menampilkan')
+                ->assertSee('aria-label="Pagination Navigation"', false)
                 ->assertSee('page=2')
                 ->assertSee('Detail data Pemain 1');
 
@@ -78,7 +81,10 @@ class PlayerDatabaseTest extends TestCase
             ->get(route('players.index'))
             ->assertOk()
             ->assertSee(route('players.show', $player))
-            ->assertSee('Detail data Pemain Detail');
+            ->assertSee('Detail data Pemain Detail')
+            ->assertSee('#10')
+            ->assertSee('bg-slate-50 px-2.5 text-[11px] font-bold text-slate-600', false)
+            ->assertDontSee('bg-[#1e293b]');
 
         $this->get(route('players.show', $player))
             ->assertOk()

@@ -77,49 +77,23 @@
             </div>
             <span class="rounded-full bg-slate-100 px-3 py-1.5 text-[10px] font-bold text-slate-500">{{ $match->players->count() }} pemain</span>
         </div>
-        <div class="overflow-x-auto">
-            <table class="w-full min-w-[760px] text-left">
-                <thead class="bg-slate-50/80">
-                    <tr>
-                        <th class="px-5 py-3 text-[9px] font-extrabold uppercase tracking-wider text-slate-400">Pemain</th>
-                        <th class="px-3 py-3 text-center text-[9px] font-extrabold uppercase tracking-wider text-slate-400">No.</th>
-                        <th class="px-3 py-3 text-center text-[9px] font-extrabold uppercase tracking-wider text-slate-400">Posisi</th>
-                        <th class="px-3 py-3 text-center text-[9px] font-extrabold uppercase tracking-wider text-slate-400">Gol</th>
-                        <th class="px-3 py-3 text-center text-[9px] font-extrabold uppercase tracking-wider text-slate-400">Assist</th>
-                        <th class="px-3 py-3 text-center text-[9px] font-extrabold uppercase tracking-wider text-slate-400">Tembakan tepat</th>
-                        <th class="px-3 py-3 text-center text-[9px] font-extrabold uppercase tracking-wider text-slate-400">Tembakan tidak tepat</th>
-                        <th class="px-3 py-3 text-center text-[9px] font-extrabold uppercase tracking-wider text-slate-400">Umpan</th>
-                        <th class="px-3 py-3 text-center text-[9px] font-extrabold uppercase tracking-wider text-slate-400">Tackle</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                    @forelse($match->players as $player)
-                        @php $playerStats = $stats[$player->id] ?? null; @endphp
-                        <tr class="transition hover:bg-slate-50/70">
-                            <td class="px-5 py-3.5">
-                                <span class="font-bold text-slate-700">{{ $player->name }}</span>
-                            </td>
-                            <td class="px-3 py-3.5 text-center text-[11px] font-semibold text-slate-500">{{ $player->jersey_number ?? '-' }}</td>
-                            <td class="px-3 py-3.5 text-center">
-                                <span class="rounded-md bg-slate-100 px-2 py-1 text-[9px] font-bold text-slate-600">{{ $player->pivot->position ?? '-' }}</span>
-                            </td>
-                            <td class="px-3 py-3.5 text-center text-[11px] font-extrabold text-slate-700">{{ $playerStats->total_goals ?? 0 }}</td>
-                            <td class="px-3 py-3.5 text-center text-[11px] font-extrabold text-slate-700">{{ $playerStats->total_assists ?? 0 }}</td>
-                            <td class="px-3 py-3.5 text-center text-[11px] font-semibold text-slate-600">{{ $playerStats->total_shots_target ?? 0 }}</td>
-                            <td class="px-3 py-3.5 text-center text-[11px] font-semibold text-slate-600">{{ $playerStats->total_shots_off ?? 0 }}</td>
-                            <td class="px-3 py-3.5 text-center text-[11px] font-semibold text-slate-600">{{ $playerStats->total_passes ?? 0 }}</td>
-                            <td class="px-3 py-3.5 text-center text-[11px] font-semibold text-slate-600">{{ $playerStats->total_tackles ?? 0 }}</td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="9" class="px-5 py-12 text-center">
-                                <i data-lucide="users-round" class="mx-auto h-8 w-8 text-slate-300"></i>
-                                <p class="mt-2 text-[11px] font-semibold text-slate-500">Belum ada pemain pada pertandingan ini.</p>
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
+        <div class="space-y-6 p-5 sm:p-6">
+            @include('reports.partials.match-player-statistics', [
+                'players' => $fieldPlayers,
+                'groups' => $liveStatisticGroups['players'],
+                'stats' => $stats,
+                'sectionKey' => 'field-players',
+                'sectionTitle' => 'Pemain Lapangan',
+                'emptyMessage' => 'Belum ada pemain lapangan pada pertandingan ini.',
+            ])
+            @include('reports.partials.match-player-statistics', [
+                'players' => $goalkeeperPlayers,
+                'groups' => $liveStatisticGroups['goalkeepers'],
+                'stats' => $stats,
+                'sectionKey' => 'goalkeepers',
+                'sectionTitle' => 'Statistik Kiper (GK)',
+                'emptyMessage' => 'Belum ada kiper pada pertandingan ini.',
+            ])
         </div>
     </section>
 
@@ -157,23 +131,13 @@
                         <rect x="1" y="22" width="8" height="16" fill="none" stroke="#9aafa0" stroke-width=".6"></rect>
                         <rect x="91" y="22" width="8" height="16" fill="none" stroke="#9aafa0" stroke-width=".6"></rect>
                         @foreach($vectors as $vector)
-                            @php
-                                $color = $vector->display_color;
-                                $startX = max(0, min(100, (float) $vector->start_x));
-                                $startY = max(0, min(100, (float) $vector->start_y)) * 0.6;
-                                $endX = max(0, min(100, (float) $vector->end_x));
-                                $endY = max(0, min(100, (float) $vector->end_y)) * 0.6;
-                                $angle = atan2($endY - $startY, $endX - $startX);
-                                $baseX = $endX - 2.5 * cos($angle);
-                                $baseY = $endY - 2.5 * sin($angle);
-                                $leftX = $baseX + 1.1 * sin($angle);
-                                $leftY = $baseY - 1.1 * cos($angle);
-                                $rightX = $baseX - 1.1 * sin($angle);
-                                $rightY = $baseY + 1.1 * cos($angle);
-                            @endphp
-                            <line x1="{{ $startX }}" y1="{{ $startY }}" x2="{{ $baseX }}" y2="{{ $baseY }}" stroke="{{ $color }}" stroke-width=".9" opacity=".8"></line>
-                            <polygon points="{{ $endX }},{{ $endY }} {{ $leftX }},{{ $leftY }} {{ $rightX }},{{ $rightY }}" fill="{{ $color }}"></polygon>
-                            <circle cx="{{ $startX }}" cy="{{ $startY }}" r=".8" fill="{{ $color }}"></circle>
+                            @include('reports.partials.vector-arrow', [
+                                'vector' => $vector,
+                                'color' => $vector->display_color,
+                                'heightScale' => 0.6,
+                                'pitchHeight' => 60,
+                                'strokeWidth' => 0.9,
+                            ])
                         @endforeach
                     </svg>
                 </div>
@@ -205,6 +169,44 @@
             <div class="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-12 text-center">
                 <i data-lucide="waypoints" class="mx-auto h-8 w-8 text-slate-300"></i>
                 <p class="mt-2 text-[11px] font-semibold text-slate-500">Belum ada data vektor untuk pertandingan ini.</p>
+            </div>
+        @endif
+
+        @if($vectors->isNotEmpty())
+            <div class="mt-8 border-t border-slate-100 pt-6">
+                <div class="mb-4">
+                    <h3 class="text-[12px] font-extrabold text-slate-800">Peta Vektor per Subtype</h3>
+                    <p class="mt-1 text-[10px] text-slate-500">Peta keseluruhan di atas dilengkapi dengan tampilan terpisah untuk setiap subtype yang tercatat.</p>
+                </div>
+                <div class="space-y-5">
+                    @foreach($vectorGroups as $eventGroup)
+                        @php
+                            $activeSubtypeGroups = collect($eventGroup['subtypes'])
+                                ->filter(fn ($group) => $group['vectors']->isNotEmpty());
+                        @endphp
+                        @if($activeSubtypeGroups->isNotEmpty())
+                            <section>
+                                <h4 class="mb-3 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">{{ $eventGroup['label'] }}</h4>
+                                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                                    @foreach($activeSubtypeGroups as $group)
+                                        <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                                            <div class="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
+                                                <h5 class="text-[11px] font-extrabold" style="color: {{ $group['color'] }}">{{ $group['label'] }}</h5>
+                                                <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[9px] font-bold text-slate-500">{{ $group['count'] }} aksi</span>
+                                            </div>
+                                            <div class="bg-[#edf5ef] p-3">
+                                                @include('reports.partials.match-vector-pitch', [
+                                                    'vectors' => $group['vectors'],
+                                                    'label' => $eventGroup['label'] . ' · ' . $group['label'],
+                                                ])
+                                            </div>
+                                        </article>
+                                    @endforeach
+                                </div>
+                            </section>
+                        @endif
+                    @endforeach
+                </div>
             </div>
         @endif
     </section>

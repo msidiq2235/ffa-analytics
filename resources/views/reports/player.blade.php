@@ -361,12 +361,6 @@
         </div>
     </section>
 
-    <div class="flex justify-start pb-2">
-        <a href="{{ auth()->user()->role === 'Pemain' ? route('dashboard') : route('performa.index') }}" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[11px] font-bold text-slate-600 shadow-sm transition hover:border-blue-200 hover:text-blue-700">
-            <i data-lucide="arrow-left" class="h-4 w-4"></i>
-            {{ auth()->user()->role === 'Pemain' ? 'Kembali ke Dashboard' : 'Kembali ke daftar pemain' }}
-        </a>
-    </div>
 </div>
 
 @if($totals->matches > 0)

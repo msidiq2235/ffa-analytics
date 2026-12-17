@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use App\Models\Club;
 use App\Models\MatchSession;
 use App\Models\MatchType;
 use App\Models\Player;
@@ -45,15 +46,20 @@ class ReportController extends Controller
             ->paginate(10, ['*'], 'players_page')
             ->withQueryString();
 
-        $matches = MatchSession::orderByDesc('match_date')
+        $matches = MatchSession::with('matchType')
+            ->when($request->filled('team'), fn ($query) => $query->whereIn(
+                'title',
+                Club::query()->where('name', $request->input('team'))->select('name')
+            ))
             ->when($request->query('search'), fn ($q, $search) => $q->where(function ($w) use ($search) {
                 $w->where('title', 'like', '%' . $search . '%')
                   ->orWhere('opponent', 'like', '%' . $search . '%');
             }))
+            ->orderByDesc('match_date')
             ->paginate(10, ['*'], 'matches_page')
             ->withQueryString();
 
-        $clubs = \App\Models\Club::orderBy('name')->get();
+        $clubs = Club::orderBy('name')->get();
 
         return view('reports.index', compact('tab', 'players', 'matches', 'clubs'));
     }
@@ -67,8 +73,21 @@ class ReportController extends Controller
     {
         $match->load(['players' => function ($q) { $q->withPivot('position'); }]);
 
+        $liveStatisticGroups = $this->matchLiveStatisticGroups();
+        $statisticFields = [];
+        foreach ($liveStatisticGroups as $groups) {
+            foreach ($groups as $statistics) {
+                $statisticFields = array_merge($statisticFields, array_keys($statistics));
+            }
+        }
+        $statisticFields = array_unique($statisticFields);
+        $statisticSelects = array_map(
+            fn ($field) => "COALESCE(SUM({$field}),0) as {$field}",
+            $statisticFields
+        );
+
         $stats = Statistic::where('match_id', $match->id)
-            ->selectRaw('player_id,
+            ->selectRaw('player_id, ' . implode(', ', $statisticSelects) . ',
                 COALESCE(SUM(goal),0) as total_goals,
                 COALESCE(SUM(assist),0) as total_assists,
                 COALESCE(SUM(shooting_on_target),0) as total_shots_target,
@@ -76,6 +95,12 @@ class ReportController extends Controller
                 COALESCE(SUM(successful_passes),0) as total_passes,
                 COALESCE(SUM(tackles),0) as total_tackles')
             ->groupBy('player_id')->get()->keyBy('player_id');
+
+        $isGoalkeeper = fn ($player) => strtoupper($player->pivot->position ?? '') === 'GK'
+            || (strtoupper($player->pivot->position ?? '') === 'CADANGAN'
+                && strtoupper($player->position ?? '') === 'GK');
+        $fieldPlayers = $match->players->reject($isGoalkeeper)->values();
+        $goalkeeperPlayers = $match->players->filter($isGoalkeeper)->values();
 
         $teamStats = [
             'goals'   => (int) $stats->sum('total_goals'),
@@ -90,7 +115,69 @@ class ReportController extends Controller
             ->get();
         $vectorGroups = $this->playerVectorGroups($vectors);
 
-        return compact('match', 'stats', 'teamStats', 'vectors', 'vectorGroups');
+        return compact(
+            'match',
+            'stats',
+            'teamStats',
+            'vectors',
+            'vectorGroups',
+            'liveStatisticGroups',
+            'fieldPlayers',
+            'goalkeeperPlayers'
+        );
+    }
+
+    private function matchLiveStatisticGroups(): array
+    {
+        return [
+            'players' => [
+                'Shooting' => [
+                    'shooting_on_target' => 'Tembakan tepat sasaran',
+                    'goal' => 'Gol',
+                    'shooting_off_target' => 'Tembakan tidak tepat sasaran',
+                    'penalty_goal' => 'Gol penalti',
+                ],
+                'Passing' => [
+                    'successful_passes' => 'Umpan berhasil',
+                    'assist' => 'Assist',
+                    'successful_crosses' => 'Umpan silang berhasil',
+                    'chance_created' => 'Peluang tercipta',
+                ],
+                'Possession' => [
+                    'dribble' => 'Dribel',
+                    'successful_dribble' => 'Dribel berhasil',
+                    'unsuccessful_dribble' => 'Dribel gagal',
+                ],
+                'Defending' => [
+                    'tackles' => 'Tackle',
+                    'fouls_committed' => 'Pelanggaran',
+                    'dribbled_past' => 'Dilewati lawan',
+                    'interceptions' => 'Intersepsi',
+                ],
+            ],
+            'goalkeepers' => [
+                'Goalkeeping' => [
+                    'shots_faced' => 'Shots faced',
+                    'goals_conceded' => 'Goals conceded',
+                    'clean_sheets' => 'Clean sheets',
+                    'saves' => 'Saves',
+                    'penalty_saves' => 'Penalty saves',
+                    'high_claims' => 'High claims',
+                ],
+                'Aerial & Defensive' => [
+                    'punches' => 'Punches',
+                    'sweeper_actions' => 'Sweeper actions',
+                    'catches' => 'Catches',
+                    'crosses_stopped' => 'Crosses stopped',
+                ],
+                'Distribution' => [
+                    'successful_passes' => 'Successful passes',
+                    'accurate_goal_kicks' => 'Accurate goal kicks',
+                    'unsuccessful_passes' => 'Unsuccessful passes',
+                    'accurate_throws' => 'Accurate throws',
+                ],
+            ],
+        ];
     }
 
     private function authorizeTeamReport(): void
@@ -699,8 +786,16 @@ class ReportController extends Controller
         $player = Player::with(['club'])->findOrFail($player);
         $this->authorizePlayerReport($player);
 
-        $perMatch = $this->playerStatsPerMatch($player->id);
         $matches  = $this->playerMatches($player->id);
+        $perMatch = collect($this->playerStatsPerMatch($player->id)->all())
+            ->only($matches->pluck('id')->all());
+        $statisticGroups = $this->playerStatisticGroups();
+        $statisticTotals = [];
+        foreach ($statisticGroups as $group) {
+            foreach (array_keys($group) as $field) {
+                $statisticTotals[$field] = (int) $perMatch->sum($field);
+            }
+        }
 
         $totals = (object) [
             'goals'        => (int) $perMatch->sum('total_goals'),
@@ -720,7 +815,7 @@ class ReportController extends Controller
 
         return Pdf::loadView('reports.player_pdf', compact(
             'player', 'matches', 'perMatch', 'totals', 'radar', 'opponentOf',
-            'chartLabels', 'chartValues'
+            'chartLabels', 'chartValues', 'statisticGroups', 'statisticTotals'
         ))
             ->stream('Laporan_Lengkap_' . Str::slug($player->name) . '.pdf');
     }

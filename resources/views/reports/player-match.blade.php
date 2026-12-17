@@ -57,20 +57,24 @@
         </div>
     </div>
 
-    <section class="rounded-[20px] border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-        <div class="mb-5 flex items-center justify-between gap-3">
-            <div>
-                <h3 class="flex items-center gap-2 text-[14px] font-extrabold text-[#1e293b]">
-                    <i data-lucide="chart-no-axes-combined" class="h-4 w-4 text-[#4062D6]"></i>
-                    Statistik Live Analytics
-                </h3>
-                <p class="mt-1 text-[11px] text-slate-400">Rekapan input statistik pemain untuk pertandingan ini.</p>
+    <section class="rounded-[20px] border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+        <div class="mb-5 flex flex-col gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex min-w-0 items-start gap-3">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#4062D6]">
+                    <i data-lucide="chart-no-axes-combined" class="h-5 w-5"></i>
+                </span>
+                <div class="min-w-0">
+                    <h3 class="text-[14px] font-extrabold text-[#1e293b]">Statistik Live Analytics</h3>
+                    <p class="mt-1 text-[11px] leading-relaxed text-slate-500">Ringkasan statistik pemain yang tercatat selama pertandingan.</p>
+                </div>
             </div>
-            <span class="rounded-lg bg-blue-50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-blue-600">Per pertandingan</span>
+            <span class="inline-flex w-fit items-center gap-1.5 rounded-full border border-blue-100 bg-blue-50 px-3 py-1.5 text-[10px] font-bold text-blue-700">
+                <i data-lucide="calendar-check" class="h-3.5 w-3.5"></i>Per pertandingan
+            </span>
         </div>
 
         @php $hasMatchStats = false; @endphp
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-3">
             @foreach($statisticGroups as $groupName => $group)
                 @php
                     $groupValues = collect($group)
@@ -79,13 +83,16 @@
                     $hasMatchStats = $hasMatchStats || $groupValues->isNotEmpty();
                 @endphp
                 @if($groupValues->isNotEmpty())
-                    <div class="rounded-xl border border-slate-100 bg-slate-50/70 p-4">
-                        <h4 class="mb-3 text-[10px] font-extrabold uppercase tracking-[.12em] text-slate-400">{{ $groupName }}</h4>
+                    <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 sm:p-4">
+                        <div class="mb-3 flex items-center justify-between gap-2 border-b border-slate-200/80 pb-2.5">
+                            <h4 class="text-[10px] font-extrabold uppercase tracking-[.12em] text-slate-600">{{ $groupName }}</h4>
+                            <span class="shrink-0 rounded-full bg-white px-2 py-1 text-[9px] font-bold text-slate-400">{{ $groupValues->count() }} metrik</span>
+                        </div>
                         <div class="grid grid-cols-2 gap-2">
                             @foreach($groupValues as $metric)
-                                <div class="rounded-lg border border-slate-100 bg-white px-3 py-2.5">
-                                    <p class="text-[10px] leading-tight text-slate-500">{{ $metric['label'] }}</p>
-                                    <p class="mt-1 text-xl font-extrabold text-[#1e293b]">{{ $metric['value'] }}</p>
+                                <div class="flex min-h-[4.5rem] flex-col justify-between rounded-xl border border-slate-100 bg-white px-3 py-2.5 shadow-[0_1px_2px_rgb(15,23,42,0.03)]">
+                                    <p class="text-[10px] leading-snug text-slate-500">{{ $metric['label'] }}</p>
+                                    <p class="mt-2 text-xl font-extrabold leading-none text-[#1e293b]">{{ $metric['value'] }}</p>
                                 </div>
                             @endforeach
                         </div>
@@ -147,22 +154,13 @@
                                                 <rect x="25" y="1" width="50" height="16" fill="none" stroke="#94b99d" stroke-width=".6"></rect>
                                                 <rect x="25" y="83" width="50" height="16" fill="none" stroke="#94b99d" stroke-width=".6"></rect>
                                                 @foreach($group['vectors'] as $vector)
-                                                    @php
-                                                        $startX = max(0, min(100, (float) $vector->start_x));
-                                                        $startY = max(0, min(100, (float) $vector->start_y));
-                                                        $endX = max(0, min(100, (float) $vector->end_x));
-                                                        $endY = max(0, min(100, (float) $vector->end_y));
-                                                        $angle = atan2($endY - $startY, $endX - $startX);
-                                                        $baseX = $endX - 2.5 * cos($angle);
-                                                        $baseY = $endY - 2.5 * sin($angle);
-                                                        $leftX = $baseX + 1.1 * sin($angle);
-                                                        $leftY = $baseY - 1.1 * cos($angle);
-                                                        $rightX = $baseX - 1.1 * sin($angle);
-                                                        $rightY = $baseY + 1.1 * cos($angle);
-                                                    @endphp
-                                                    <line data-vector-id="{{ $vector->id }}" x1="{{ $startX }}" y1="{{ $startY }}" x2="{{ $baseX }}" y2="{{ $baseY }}" stroke="{{ $group['color'] }}" stroke-width="1"></line>
-                                                    <polygon points="{{ $endX }},{{ $endY }} {{ $leftX }},{{ $leftY }} {{ $rightX }},{{ $rightY }}" fill="{{ $group['color'] }}"></polygon>
-                                                    <circle cx="{{ $startX }}" cy="{{ $startY }}" r=".8" fill="{{ $group['color'] }}"></circle>
+                                                    @include('reports.partials.vector-arrow', [
+                                                        'vector' => $vector,
+                                                        'color' => $group['color'],
+                                                        'heightScale' => 1,
+                                                        'pitchHeight' => 100,
+                                                        'strokeWidth' => 1,
+                                                    ])
                                                 @endforeach
                                             </svg>
                                         </div>
@@ -194,12 +192,6 @@
         @endif
     </section>
 
-    <div class="flex flex-wrap justify-start gap-3">
-        <a href="{{ route('reports.player.show', $player->id) }}" class="inline-flex items-center gap-2 rounded-xl bg-[#4062D6] px-5 py-2.5 text-[12px] font-bold text-white shadow-sm transition hover:bg-[#3251b5]">
-            <i data-lucide="arrow-left" class="h-4 w-4"></i>
-            Kembali ke Performa Pemain
-        </a>
-    </div>
 </div>
 
 <script>

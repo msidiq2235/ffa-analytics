@@ -15,15 +15,23 @@
     }
 @endphp
 
-<div class="bg-white rounded-2xl border border-slate-200 shadow-[0_2px_10px_rgb(0,0,0,0.02)] overflow-hidden">
-    <div class="px-8 py-5 border-b border-slate-100 bg-white flex items-center gap-2">
+<div class="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_2px_10px_rgb(0,0,0,0.02)]">
+    <div class="flex items-center gap-2 border-b border-slate-100 bg-white px-4 py-5 sm:px-6">
         <i data-lucide="users" class="w-4 h-4 text-[#4062D6]"></i>
         <h3 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">SET LINE-UP TIM</h3>
     </div>
     
-    <form action="{{ route('matches.lineup.update', $match->id) }}" method="POST" class="p-8">
+    <form action="{{ route('matches.lineup.update', $match->id) }}" method="POST" class="min-w-0 p-4 sm:p-6" data-loading-form>
         @csrf
         @method('PUT')
+        @if($errors->any())
+            <div role="alert" class="mb-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-[13px] text-rose-700">
+                <p class="mb-1 font-bold">Periksa kembali susunan pemain:</p>
+                <ul class="list-inside list-disc">
+                    @foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach
+                </ul>
+            </div>
+        @endif
         
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
             <div>
@@ -54,8 +62,8 @@
             </div>
         </div>
 
-        <div class="overflow-x-auto mb-10">
-            <table class="w-full text-left border-collapse">
+        <div class="mb-10 min-w-0 overflow-x-auto">
+            <table class="w-full min-w-[640px] text-left border-collapse">
                 <thead>
                     <tr class="border-b border-slate-100">
                         <th class="py-3 px-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest w-[10%]">BAWA</th>
@@ -124,16 +132,16 @@
         </div>
 
         <!-- Tombol Aksi -->
-        <div class="pt-6 border-t border-slate-100 flex items-center justify-end gap-3">
+        <div class="flex flex-col-reverse items-stretch justify-end gap-3 border-t border-slate-100 pt-6 sm:flex-row sm:items-center">
             <a href="{{ route('matches.index') }}" 
                class="px-6 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-[13px] font-bold rounded-xl transition-colors shadow-sm text-center inline-flex items-center gap-2">
                 <i data-lucide="x" class="w-4 h-4"></i>
                 <span>Batal</span>
             </a>
-            <button type="submit" 
-                    class="px-6 py-2.5 bg-[#4062D6] hover:bg-[#3251b5] text-white text-[13px] font-bold rounded-xl transition-colors shadow-sm active:scale-95 inline-flex items-center gap-2">
+            <button type="submit" data-loading-button data-loading-label="Menyimpan..."
+                    class="px-6 py-2.5 bg-[#4062D6] hover:bg-[#3251b5] disabled:cursor-wait disabled:opacity-70 text-white text-[13px] font-bold rounded-xl transition-colors shadow-sm active:scale-95 inline-flex items-center justify-center gap-2">
                 <i data-lucide="check" class="w-4 h-4"></i>
-                <span>Simpan Line-Up</span>
+                <span data-submit-label>Simpan Line-Up</span>
             </button>
         </div>
     </form>
@@ -141,7 +149,17 @@
 
 <!-- Inisialisasi Lucide Icons -->
 <script>
-    lucide.createIcons();
+    if (window.lucide) lucide.createIcons();
+    document.querySelectorAll('[data-loading-form]').forEach(form => {
+        form.addEventListener('submit', () => {
+            const button = form.querySelector('[data-loading-button]');
+            if (!button) return;
+            button.disabled = true;
+            button.setAttribute('aria-busy', 'true');
+            const label = button.querySelector('[data-submit-label]');
+            if (label) label.textContent = button.dataset.loadingLabel;
+        });
+    });
 </script>
 
 @endsection

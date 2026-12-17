@@ -1,4 +1,29 @@
 <div class="space-y-6">
+    <section class="rounded-3xl bg-gradient-to-br from-[#183262] to-[#4062D6] p-5 text-white shadow-sm sm:p-7">
+        <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+            <div class="flex min-w-0 items-center gap-4">
+                <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-blue-200">
+                    <i data-lucide="chart-column" class="h-7 w-7"></i>
+                </div>
+                <div class="min-w-0">
+                    <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-200">Analyst Command Center</p>
+                    <h2 class="mt-1 text-xl font-black sm:text-2xl">Selamat datang, {{ auth()->user()->name }}</h2>
+                    <p class="mt-1 text-xs text-slate-300">Pantau pertandingan, catat analisis, dan tinjau performa tim.</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('matches.index') }}" class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-[#183262] transition hover:bg-blue-50">
+                    <i data-lucide="calendar-days" class="h-4 w-4"></i>
+                    Jadwal Pertandingan
+                </a>
+                <a href="{{ route('reports.index') }}" class="inline-flex items-center gap-2 rounded-xl border border-white/20 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-white/10">
+                    <i data-lucide="file-chart-column" class="h-4 w-4"></i>
+                    Laporan Performa
+                </a>
+            </div>
+        </div>
+    </section>
+
     <section class="grid grid-cols-2 xl:grid-cols-6 gap-4">
         @foreach([
             ['label' => 'Sedang Live', 'value' => $analystLiveCount, 'icon' => 'radio', 'tone' => 'text-rose-600 bg-rose-50'],

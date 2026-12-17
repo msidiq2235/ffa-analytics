@@ -106,7 +106,37 @@
             </form>
 
             <!-- Tabel pemain dengan tombol ekspor -->
-            <div class="overflow-x-auto">
+            <div class="space-y-3 p-4 xl:hidden">
+                @forelse($players as $player)
+                    <article class="rounded-xl border border-slate-200 bg-white p-4">
+                        <div class="flex min-w-0 items-start justify-between gap-3">
+                            <div class="flex min-w-0 items-start gap-3">
+                                <span class="inline-flex min-w-[2rem] shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-600">
+                                    #{{ $player->jersey_number ?? $player->number ?? '-' }}
+                                </span>
+                                <div class="min-w-0">
+                                    <h3 class="break-words text-sm font-bold text-slate-800">{{ $player->name }}</h3>
+                                    <p class="mt-1 break-words text-xs text-slate-500">{{ $player->club->name ?? 'Tanpa Tim' }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
+                            <span class="inline-flex rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold text-blue-700">{{ $player->position ?? '-' }}</span>
+                            <div class="flex flex-wrap gap-2">
+                                <a href="{{ route('reports.player.pdf', $player->id) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 rounded-lg border border-[#4062D6] bg-white px-3 py-2 text-[11px] font-bold text-[#4062D6] transition-colors hover:bg-blue-50" title="Ekspor PDF">
+                                    <i data-lucide="file-down" class="h-4 w-4"></i>PDF
+                                </a>
+                                <a href="{{ route('reports.player.csv', $player->id) }}" class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-[11px] font-bold text-emerald-700 transition-colors hover:bg-emerald-50" title="Ekspor Excel">
+                                    <i data-lucide="sheet" class="h-4 w-4"></i>Excel
+                                </a>
+                            </div>
+                        </div>
+                    </article>
+                @empty
+                    <p class="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500">Pemain tidak ditemukan.</p>
+                @endforelse
+            </div>
+            <div class="hidden overflow-x-auto xl:block">
                 <table class="w-full text-left border-collapse">
                     <thead>
                         <tr class="bg-slate-50/50 border-b border-slate-100">
@@ -121,7 +151,7 @@
                         @forelse($players as $player)
                             <tr class="hover:bg-slate-50/50 transition-colors">
                                 <td class="py-4 px-6">
-                                    <span class="px-2.5 py-1 bg-[#1e293b] text-white rounded-full text-[11px] font-bold">
+                                    <span class="inline-flex min-w-[2rem] items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-600">
                                         #{{ $player->jersey_number ?? $player->number ?? '-' }}
                                     </span>
                                 </td>
@@ -158,27 +188,81 @@
                     </tbody>
                 </table>
             </div>
-            <div class="px-6 py-4">{{ $players->links() }}</div>
+            <div class="border-t border-slate-100 px-4 py-4 sm:px-6">{{ $players->links('components.pagination.compact') }}</div>
 
         @else
+            <form method="GET" action="{{ route('reports.index') }}" class="grid grid-cols-1 items-end gap-3 border-b border-slate-100 bg-white p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:p-6">
+                <input type="hidden" name="tab" value="match">
+                <div>
+                    <label for="report-match-search" class="mb-1.5 block text-[11px] font-bold text-slate-500">Cari pertandingan / lawan</label>
+                    <input id="report-match-search" type="search" name="search" value="{{ request('search') }}" placeholder="Ketik nama pertandingan atau lawan..." class="w-full min-w-0 rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-700 focus:border-[#4062D6] focus:outline-none focus:ring-1 focus:ring-[#4062D6]">
+                </div>
+                @include('partials.team-filter', [
+                    'clubs' => $clubs,
+                    'inputId' => 'report-match-team',
+                    'label' => 'Filter berdasarkan tim',
+                    'placeholder' => 'Pilih / ketik nama tim...',
+                ])
+                <div class="flex flex-wrap gap-2">
+                    <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#4062D6] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#3251b5]">
+                        <i data-lucide="search" class="h-4 w-4"></i>Cari
+                    </button>
+                    @if(request()->hasAny(['search', 'team']))
+                        <a href="{{ route('reports.index', ['tab' => 'match']) }}" class="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 py-2.5 text-xs font-bold text-slate-600 transition-colors hover:bg-slate-200">
+                            <i data-lucide="rotate-ccw" class="h-4 w-4"></i>Reset
+                        </a>
+                    @endif
+                </div>
+            </form>
+
             <!-- Tabel pertandingan -->
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
+            <div class="space-y-3 p-4 xl:hidden">
+                @forelse($matches as $match)
+                    <article class="rounded-xl border border-slate-200 bg-white p-4">
+                        <h3 class="break-words text-sm font-bold text-slate-800">{{ $match->title ?: 'Pertandingan' }}</h3>
+                        <p class="mt-1 break-words text-xs text-slate-500">vs {{ $match->opponent ?: '-' }}</p>
+                        <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+                            <span class="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold text-blue-700">{{ $match->matchType?->display_name ?? '-' }}</span>
+                            <span class="inline-flex items-center gap-1.5 text-[11px] text-slate-500">
+                                <i data-lucide="calendar" class="h-3.5 w-3.5"></i>
+                                {{ \Carbon\Carbon::parse($match->match_date)->translatedFormat('d M Y, H:i') }}
+                            </span>
+                        </div>
+                        <div class="mt-3 flex flex-wrap gap-2">
+                            <a href="{{ route('reports.match.pdf', $match->id) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 rounded-lg border border-[#4062D6] bg-white px-3 py-2 text-[11px] font-bold text-[#4062D6] transition-colors hover:bg-blue-50">
+                                <i data-lucide="file-down" class="h-4 w-4"></i>PDF
+                            </a>
+                            <a href="{{ route('reports.match.csv', $match->id) }}" class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-[11px] font-bold text-emerald-700 transition-colors hover:bg-emerald-50">
+                                <i data-lucide="sheet" class="h-4 w-4"></i>Excel
+                            </a>
+                        </div>
+                    </article>
+                @empty
+                    <p class="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500">Belum ada data pertandingan.</p>
+                @endforelse
+            </div>
+            <div class="hidden overflow-x-auto xl:block">
+                <table class="w-full min-w-[720px] border-collapse text-left">
                     <thead>
                         <tr class="bg-slate-50/50 border-b border-slate-100">
-                            <th class="py-4 px-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest w-[50%]">PERTANDINGAN</th>
-                            <th class="py-4 px-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest w-[25%]">TANGGAL</th>
-                            <th class="py-4 px-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-right w-[25%]">AKSI</th>
+                            <th class="py-4 px-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest w-[36%]">PERTANDINGAN</th>
+                            <th class="py-4 px-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest w-[20%]">JENIS</th>
+                            <th class="py-4 px-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest w-[24%]">TANGGAL</th>
+                            <th class="py-4 px-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-right w-[20%]">AKSI</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse($matches as $match)
                             <tr class="hover:bg-slate-50/50 transition-colors">
-                                <td class="py-4 px-6 text-[13px] font-bold text-[#1e293b]">{{ $match->title ?? 'Pertandingan' }}</td>
+                                <td class="py-4 px-6">
+                                    <p class="text-[13px] font-bold text-[#1e293b]">{{ $match->title ?: 'Pertandingan' }}</p>
+                                    <p class="mt-1 text-[11px] font-medium text-slate-500">vs {{ $match->opponent ?: '-' }}</p>
+                                </td>
+                                <td class="py-4 px-6 text-[12px] font-medium text-slate-600">{{ $match->matchType?->display_name ?? '-' }}</td>
                                 <td class="py-4 px-6 text-[13px] font-medium text-slate-600">
-                                    <span class="inline-flex items-center gap-2">
-                                        <i data-lucide="calendar" class="w-4 h-4 text-slate-400"></i>
-                                        {{ \Carbon\Carbon::parse($match->match_date)->translatedFormat('d F Y') }}
+                                    <span class="inline-flex items-center gap-2 whitespace-nowrap">
+                                        <i data-lucide="calendar" class="h-4 w-4 shrink-0 text-slate-400"></i>
+                                        {{ \Carbon\Carbon::parse($match->match_date)->translatedFormat('d F Y, H:i') }}
                                     </span>
                                 </td>
                                 <td class="py-4 px-6 text-right">
@@ -198,7 +282,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="3" class="py-10 text-center text-slate-400 text-[13px]">
+                                <td colspan="4" class="py-10 text-center text-slate-400 text-[13px]">
                                     <div class="flex flex-col items-center gap-2">
                                         <i data-lucide="calendar-x" class="w-8 h-8 text-slate-300"></i>
                                         Belum ada data pertandingan.
@@ -209,7 +293,7 @@
                     </tbody>
                 </table>
             </div>
-            <div class="px-6 py-4">{{ $matches->links() }}</div>
+            <div class="border-t border-slate-100 px-4 py-4 sm:px-6">{{ $matches->links('components.pagination.compact') }}</div>
         @endif
     </div>
 </div>

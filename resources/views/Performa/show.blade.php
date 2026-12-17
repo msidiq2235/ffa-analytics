@@ -13,7 +13,7 @@
     <!-- Header Profil Singkat Pemain -->
     <div class="bg-white rounded-[20px] border border-slate-200 shadow-[0_2px_10px_rgb(0,0,0,0.02)] p-6 flex flex-wrap items-center justify-between gap-4">
         <div class="flex items-center gap-4">
-            <span class="px-3.5 py-1.5 bg-[#1e293b] text-white rounded-xl text-sm font-bold shadow-sm">
+            <span class="inline-flex min-w-[2.5rem] items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-sm font-bold text-slate-600">
                 #{{ $player->jersey_number ?? $player->number ?? '-' }}
             </span>
             <div>

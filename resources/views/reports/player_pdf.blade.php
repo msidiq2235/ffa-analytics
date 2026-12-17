@@ -21,6 +21,16 @@
         .chart-grid td { width: 50%; vertical-align: top; border: 1px solid #cbd5e1; padding: 8px; }
         .chart-title { margin: 0 0 5px; color: #334155; font-size: 10px; font-weight: bold; }
         .chart-img { display: block; width: 100%; height: auto; }
+        .stat-columns { width: 100%; border-collapse: separate; border-spacing: 5px 0; table-layout: fixed; }
+        .stat-columns > tbody > tr > td { width: 50%; vertical-align: top; border: 0; padding: 0 3px; }
+        .stat-group { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+        .stat-group th { background: #e8eefb; color: #334155; text-align: left; padding: 5px 7px; font-size: 9px; text-transform: uppercase; }
+        .stat-group td { border-bottom: 1px solid #e2e8f0; padding: 4px 7px; font-size: 9px; }
+        .stat-group td:last-child { width: 45px; text-align: right; font-weight: bold; color: #1e293b; }
+        .match-report { margin-bottom: 12px; page-break-inside: avoid; }
+        .match-heading { width: 100%; margin-bottom: 5px; border-collapse: collapse; }
+        .match-heading td { border: 0; padding: 6px 8px; background: #f1f5f9; }
+        .match-heading td:last-child { text-align: right; color: #64748b; font-size: 9px; }
         .footer { margin-top: 30px; text-align: center; font-size: 9px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 8px; }
     </style>
 </head>
@@ -181,39 +191,67 @@
         <p>Belum ada data statistik untuk menampilkan grafik.</p>
     @endif
 
+    <div class="section-title">Rekap Statistik Seluruh Pertandingan</div>
+    <table class="stat-columns">
+        @foreach(array_chunk($statisticGroups, 2, true) as $groupRow)
+            <tr>
+                @foreach($groupRow as $groupName => $metrics)
+                    <td>
+                        <table class="stat-group">
+                            <thead><tr><th colspan="2">{{ $groupName }}</th></tr></thead>
+                            <tbody>
+                                @foreach($metrics as $field => $label)
+                                    <tr>
+                                        <td>{{ $label }}</td>
+                                        <td>{{ number_format($statisticTotals[$field] ?? 0) }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </td>
+                @endforeach
+                @if(count($groupRow) < 2)<td></td>@endif
+            </tr>
+        @endforeach
+    </table>
+
     <!-- RIWAYAT PERTANDINGAN -->
     <div class="section-title">Riwayat Statistik Per Pertandingan</div>
-    <table>
-        <thead>
-            <tr>
-                <th>Pertandingan / Lawan</th>
-                <th>Tanggal</th>
-                <th class="text-center">Gol</th>
-                <th class="text-center">Assist</th>
-                <th class="text-center">Shots On</th>
-                <th class="text-center">Passes</th>
-                <th class="text-center">Tackles</th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse($matches as $match)
-                @php $st = $perMatch[$match->id] ?? null; @endphp
+    @forelse($matches as $match)
+        @php $st = $perMatch[$match->id] ?? null; @endphp
+        <div class="match-report">
+            <table class="match-heading">
                 <tr>
                     <td><b>{{ $match->title ?? 'Pertandingan' }}</b> vs {{ $opponentOf($match) }}</td>
                     <td>{{ \Carbon\Carbon::parse($match->match_date)->format('d/m/Y') }}</td>
-                    <td class="text-center">{{ $st->total_goals ?? 0 }}</td>
-                    <td class="text-center">{{ $st->total_assists ?? 0 }}</td>
-                    <td class="text-center">{{ $st->total_shots_target ?? 0 }}</td>
-                    <td class="text-center">{{ $st->total_passes ?? 0 }}</td>
-                    <td class="text-center">{{ $st->total_tackles ?? 0 }}</td>
                 </tr>
-            @empty
-                <tr>
-                    <td colspan="7" class="text-center" style="color: #64748b; padding: 15px;">Belum ada riwayat pertandingan untuk pemain ini.</td>
-                </tr>
-            @endforelse
-        </tbody>
-    </table>
+            </table>
+            @foreach(array_chunk($statisticGroups, 2, true) as $groupRow)
+                <table class="stat-columns">
+                    <tr>
+                        @foreach($groupRow as $groupName => $metrics)
+                            <td>
+                                <table class="stat-group">
+                                    <thead><tr><th colspan="2">{{ $groupName }}</th></tr></thead>
+                                    <tbody>
+                                        @foreach($metrics as $field => $label)
+                                            <tr>
+                                                <td>{{ $label }}</td>
+                                                <td>{{ number_format($st->{$field} ?? 0) }}</td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </td>
+                        @endforeach
+                        @if(count($groupRow) < 2)<td></td>@endif
+                    </tr>
+                </table>
+            @endforeach
+        </div>
+    @empty
+        <p style="color: #64748b; padding: 15px;">Belum ada riwayat pertandingan untuk pemain ini.</p>
+    @endforelse
 
     <div class="footer">
         <p>Dokumen ini digenerate secara otomatis oleh sistem FFA Analytics pada {{ now()->format('d-m-Y H:i:s') }}</p>

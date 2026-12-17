@@ -468,6 +468,10 @@ class PlayerController extends Controller
         $tab = $request->query('tab') === 'team' ? 'team' : 'player';
         $matches = $tab === 'team'
             ? MatchSession::with('matchType')
+                ->when($request->filled('team'), fn ($query) => $query->whereIn(
+                    'title',
+                    Club::query()->where('name', $request->input('team'))->select('name')
+                ))
                 ->when($request->filled('search'), fn ($query) => $query->where(function ($matchesQuery) use ($request) {
                     $matchesQuery->where('title', 'like', '%' . $request->search . '%')
                         ->orWhere('opponent', 'like', '%' . $request->search . '%');
