@@ -1,6 +1,6 @@
 @extends('layouts.app')
-@section('title', 'Export Laporan - FFA Analytics')
-@section('header', 'Export Laporan')
+@section('title', 'Ekspor Laporan - FFA Analytics')
+@section('header', 'Ekspor Laporan')
 @section('subheader', 'Pilih pemain atau pertandingan untuk melihat dan mengunduh laporan')
 
 @section('content')

@@ -348,9 +348,9 @@ class PlayerPerformanceDetailTest extends TestCase
             ->assertSee('point.x / 100) * pitchWidth, (point.y / 100) * height, 2.5', false)
             ->assertDontSee("isGoalCenter ? '#facc15'", false)
             ->assertDontSee('id="shot-subtypes"', false)
-            ->assertSee("canvas.addEventListener('click'", false)
-            ->assertDontSee("canvas.addEventListener('pointerdown'", false)
-            ->assertDontSee("canvas.addEventListener('pointermove'", false);
+            ->assertSee("canvas.addEventListener('pointerdown'", false)
+            ->assertSee("canvas.addEventListener('pointermove'", false)
+            ->assertSee("canvas.addEventListener('pointerup'", false);
 
         foreach ([
             ['SHOT', 'GOAL'],

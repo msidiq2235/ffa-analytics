@@ -20,7 +20,9 @@ class MatchDeletionTest extends TestCase
         $this->actingAs($superAdmin)
             ->get(route('matches.index'))
             ->assertOk()
-            ->assertSee('Hapus');
+            ->assertSee('Hapus')
+            ->assertSee('Tampilan ringkas untuk layar HP')
+            ->assertSee('Formasi:');
 
         $this->get(route('matches.index', ['view' => 'card']))
             ->assertOk()

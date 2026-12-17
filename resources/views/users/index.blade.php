@@ -150,6 +150,7 @@
             <tbody class="divide-y divide-slate-50">
                 @forelse($users as $user)
                     @continue($user->role === 'Admin')
+                    @php($isOnline = $user->last_seen && $user->last_seen->gte($onlineThreshold))
                     <tr class="hover:bg-[#F8FAFC] transition-colors group" data-status="{{ strtolower($user->status) }}">
                         <td class="py-4 pl-6 pr-2">
                             <input type="checkbox" form="bulk-form" name="ids[]" value="{{ $user->id }}" class="row-check w-4 h-4 rounded border-slate-300 text-[#4062D6] focus:ring-[#4062D6] {{ auth()->id() === $user->id ? 'opacity-30 cursor-not-allowed' : 'cursor-pointer' }}" @if(auth()->id() === $user->id) disabled title="Akun Anda sendiri" @endif>
@@ -159,25 +160,30 @@
                                 @if($user->role === 'Super Admin')
                                     <div class="w-10 h-10 rounded-full bg-[#183262] text-white flex items-center justify-center text-[13px] font-bold shrink-0 relative">
                                         {{ strtoupper(substr($user->name, 0, 1)) }}
-                                        <div class="absolute bottom-0 right-0 w-3 h-3 bg-emerald-400 border-2 border-white rounded-full"></div>
+                                        @if($isOnline)
+                                            <div class="absolute bottom-0 right-0 w-3 h-3 bg-emerald-400 border-2 border-white rounded-full"></div>
+                                        @endif
                                     </div>
                                 @else
-                                    <div class="w-10 h-10 rounded-full bg-[#334155] text-white flex items-center justify-center text-[13px] font-bold shrink-0">
+                                    <div class="w-10 h-10 rounded-full bg-[#334155] text-white flex items-center justify-center text-[13px] font-bold shrink-0 relative">
                                         {{ strtoupper(substr($user->name, 0, 1)) }}
+                                        @if($isOnline)
+                                            <div class="absolute bottom-0 right-0 w-3 h-3 bg-emerald-400 border-2 border-white rounded-full"></div>
+                                        @endif
                                     </div>
                                 @endif
                                 <div class="flex flex-col">
                                     <div class="flex items-center gap-2">
                                         <h4 class="text-[13px] font-bold text-[#1e293b]">{{ $user->name }}</h4>
-                                        @if($user->role === 'Super Admin')
-                                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 bg-emerald-50 text-emerald-600 border border-emerald-100 rounded text-[9px] font-black tracking-wider uppercase">
+                                        @if($isOnline)
+                                            <span aria-label="Status: online" class="inline-flex items-center gap-1 px-1.5 py-0.5 bg-emerald-50 text-emerald-600 border border-emerald-100 rounded text-[9px] font-black tracking-wider uppercase">
                                                 <i data-lucide="wifi" class="w-2.5 h-2.5"></i> Online
                                             </span>
                                         @endif
                                     </div>
                                     <p class="text-[11px] font-medium text-[#94a3b8] mt-0.5 flex items-center gap-1">
                                         <i data-lucide="clock" class="w-3 h-3"></i>
-                                        Terdaftar {{ $user->created_at ? $user->created_at->diffForHumans() : '-' }}
+                                        Terdaftar {{ $user->created_at ? $user->created_at->locale('id')->diffForHumans() : '-' }}
                                     </p>
                                 </div>
                             </div>

@@ -75,14 +75,15 @@ class UserController extends Controller
 
         $totalAktif = User::where('status', 'Aktif')->count();
         $totalNonaktif = User::where('status', 'Nonaktif')->count();
-        $totalOnline = User::where('last_seen', '>=', now()->subMinutes(5))->count();
+        $onlineThreshold = now()->subMinutes(5);
+        $totalOnline = User::where('last_seen', '>=', $onlineThreshold)->count();
 
         $roles = self::ROLES;
         $sorts = self::SORTS;
 
         return view('users.index', compact(
             'users', 'totalAktif', 'totalNonaktif', 'totalOnline',
-            'role', 'sort', 'roles', 'sorts', 'roleCounts', 'totalAll'
+            'role', 'sort', 'roles', 'sorts', 'roleCounts', 'totalAll', 'onlineThreshold'
         ));
     }
 

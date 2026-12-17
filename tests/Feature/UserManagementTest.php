@@ -133,6 +133,36 @@ class UserManagementTest extends TestCase
             ->assertDontSee('Ringkasan Statistik');
     }
 
+    public function test_online_indicator_is_shown_for_recently_active_non_admin_users(): void
+    {
+        $admin = $this->createUser('Admin FFA', 'admin@example.com', 'Admin');
+        $onlineUser = $this->createUser('Analis Online', 'analis@example.com', 'Analis');
+        $onlineUser->update(['last_seen' => now()->subMinutes(2)]);
+
+        $offlineUser = $this->createUser('Pelatih Offline', 'pelatih@example.com', 'Pelatih');
+        $offlineUser->update(['last_seen' => now()->subMinutes(6)]);
+
+        $response = $this->actingAs($admin)->get(route('users.index'));
+
+        $response->assertOk();
+        $this->assertSame(
+            1,
+            substr_count($response->getContent(), 'aria-label="Status: online"')
+        );
+    }
+
+    public function test_user_registration_age_is_displayed_in_indonesian(): void
+    {
+        $admin = $this->createUser('Admin FFA', 'admin@example.com', 'Admin');
+        $user = $this->createUser('Pemain Baru', 'pemain@example.com', 'Pemain');
+        $user->forceFill(['created_at' => now()->subDay()])->save();
+
+        $this->actingAs($admin)
+            ->get(route('users.index'))
+            ->assertOk()
+            ->assertSee('Terdaftar 1 hari yang lalu');
+    }
+
     private function createUser(string $name, string $email, string $role): User
     {
         return User::create([

@@ -30,7 +30,6 @@ $activeRole = in_array($realRole, ['Super Admin', 'Admin'], true)
 $isPlayerRole = $realRole === 'Pemain';
 $isCoachRole = $activeRole === 'Pelatih';
 $isAnalystRole = $activeRole === 'Analis';
-$hasMobileDrawer = $isPlayerRole || $isCoachRole || $isAnalystRole;
 $mobileDrawerBreakpoint = $isCoachRole || $isAnalystRole ? 1280 : 1024;
 $flashNotification = null;
 foreach (['success' => 'success', 'error' => 'error', 'warning' => 'warning', 'status' => 'info'] as $sessionKey => $type) {
@@ -41,7 +40,7 @@ foreach (['success' => 'success', 'error' => 'error', 'warning' => 'warning', 's
 }
 @endphp
 <div class="flex min-h-screen overflow-hidden">
-<aside id="sidebar" class="{{ ($isCoachRole || $isAnalystRole) ? 'fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full xl:static xl:z-20 xl:translate-x-0' : ($isPlayerRole ? 'fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full lg:static lg:z-20 lg:translate-x-0' : 'flex') }} w-64 bg-[#183262] text-slate-300 flex-col shrink-0 min-h-screen transition-all duration-300 ease-in-out">
+<aside id="sidebar" class="{{ ($isCoachRole || $isAnalystRole) ? 'fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full min-h-0 xl:static xl:z-20 xl:translate-x-0 xl:min-h-screen' : 'fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full min-h-0 lg:static lg:z-20 lg:translate-x-0 lg:min-h-screen' }} bg-[#183262] text-slate-300 flex-col shrink-0 transition-all duration-300 ease-in-out">
 <div class="h-20 flex items-center px-6 border-b border-white/10 shrink-0 sidebar-header transition-all">
 <div class="flex items-center gap-3 sidebar-item w-full">
 <div class="w-9 h-9 bg-white rounded-lg flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
@@ -53,7 +52,7 @@ foreach (['success' => 'success', 'error' => 'error', 'warning' => 'warning', 's
 </div>
 </div>
 </div>
-<div class="flex-1 overflow-y-auto px-4 py-6 space-y-6 scrollbar-hide">
+<div class="min-h-0 flex-1 overflow-y-auto px-4 py-6 space-y-6 scrollbar-hide">
 <div>
 <p class="px-3 text-[10px] font-bold text-blue-200/50 uppercase tracking-widest mb-3 sidebar-title whitespace-nowrap transition-all">Menu Utama</p>
 <ul class="space-y-1">
@@ -117,23 +116,23 @@ foreach (['success' => 'success', 'error' => 'error', 'warning' => 'warning', 's
 <p class="px-3 text-[10px] font-bold text-blue-200/50 uppercase tracking-widest mb-3 sidebar-title whitespace-nowrap transition-all">Analitik</p>
 <ul class="space-y-1">
 <li>
-<a href="{{ route('performa.index') }}" title="Performance" class="flex items-center gap-3 px-3 py-2.5 rounded-xl sidebar-item transition-all {{ request()->routeIs('performa.index', 'performa.show', 'reports.player.*') ? 'bg-white/15 text-white text-xs font-semibold shadow-sm' : 'text-blue-100/70 hover:text-white hover:bg-white/10 text-xs font-medium' }}">
+<a href="{{ route('performa.index') }}" title="Performa" class="flex items-center gap-3 px-3 py-2.5 rounded-xl sidebar-item transition-all {{ request()->routeIs('performa.index', 'performa.show', 'reports.player.*') ? 'bg-white/15 text-white text-xs font-semibold shadow-sm' : 'text-blue-100/70 hover:text-white hover:bg-white/10 text-xs font-medium' }}">
 <i data-lucide="bar-chart-3" class="w-4 h-4 {{ request()->routeIs('performa.index', 'performa.show', 'reports.player.*') ? 'text-blue-300' : '' }} shrink-0"></i>
-<span class="sidebar-text whitespace-nowrap">Performance</span>
+<span class="sidebar-text whitespace-nowrap">Performa</span>
 </a>
 </li>
 @if(in_array($activeRole, ['Super Admin', 'Pelatih', 'Analis']))
 <li>
-<a href="{{ route('reports.index') }}" title="Export Laporan" class="flex items-center gap-3 px-3 py-2.5 rounded-xl sidebar-item transition-all text-xs font-medium {{ request()->routeIs('reports.*') ? 'bg-white/15 text-white' : 'text-blue-100/70 hover:text-white hover:bg-white/10' }}">
+<a href="{{ route('reports.index') }}" title="Ekspor Laporan" class="flex items-center gap-3 px-3 py-2.5 rounded-xl sidebar-item transition-all text-xs font-medium {{ request()->routeIs('reports.*') ? 'bg-white/15 text-white' : 'text-blue-100/70 hover:text-white hover:bg-white/10' }}">
 <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i>
-<span class="sidebar-text whitespace-nowrap">Export Laporan</span>
+<span class="sidebar-text whitespace-nowrap">Ekspor Laporan</span>
 </a>
 </li>
 @endif
 </ul>
 </div>
 </div>
-<div class="p-4 border-t border-white/10 shrink-0 transition-all">
+<div class="p-4 border-t border-white/10 shrink-0 transition-all" style="padding-bottom: max(1rem, env(safe-area-inset-bottom))">
 <div class="flex items-center gap-3 mb-3 sidebar-profile-container sidebar-item">
 <div class="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center text-xs font-bold text-white relative shrink-0 shadow-sm">
 {{ substr(auth()->user()->name ?? 'S', 0, 1) }}
@@ -181,15 +180,6 @@ foreach (['success' => 'success', 'error' => 'error', 'warning' => 'warning', 's
 </div>
 </div>
 </aside>
-<script>
-if (window.matchMedia('(min-width: {{ $mobileDrawerBreakpoint }}px)').matches && localStorage.getItem('sidebar_state') === 'collapsed') {
-const sidebar = document.getElementById('sidebar');
-sidebar.classList.remove('w-64');
-sidebar.classList.add('w-20', 'is-collapsed');
-sidebar.classList.remove('transition-all', 'duration-300');
-setTimeout(() => { sidebar.classList.add('transition-all', 'duration-300'); }, 50);
-}
-</script>
 <div class="flex-1 flex flex-col h-screen overflow-hidden">
 <header class="min-h-16 bg-white border-b border-slate-200 flex items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:h-20 lg:px-8 lg:py-0 shrink-0">
 <div class="flex min-w-0 items-center gap-3 sm:gap-4">
@@ -210,9 +200,7 @@ setTimeout(() => { sidebar.classList.add('transition-all', 'duration-300'); }, 5
 </main>
 </div>
 </div>
-@if($hasMobileDrawer)
-<button id="{{ $isCoachRole ? 'coach-sidebar-backdrop' : ($isAnalystRole ? 'analyst-sidebar-backdrop' : 'player-sidebar-backdrop') }}" type="button" class="fixed inset-0 z-30 hidden bg-slate-950/40 {{ ($isCoachRole || $isAnalystRole) ? 'xl:hidden' : 'lg:hidden' }}" aria-label="Tutup navigasi" onclick="toggleSidebar(false)"></button>
-@endif
+<button id="{{ $isCoachRole ? 'coach-sidebar-backdrop' : ($isAnalystRole ? 'analyst-sidebar-backdrop' : ($isPlayerRole ? 'player-sidebar-backdrop' : 'sidebar-backdrop')) }}" type="button" class="fixed inset-0 z-30 hidden bg-slate-950/40 {{ ($isCoachRole || $isAnalystRole) ? 'xl:hidden' : 'lg:hidden' }}" aria-label="Tutup navigasi" onclick="toggleSidebar(false)"></button>
 @if($isCoachRole)
 <nav class="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-2 pt-2 shadow-[0_-4px_16px_rgb(15,23,42,0.08)] backdrop-blur xl:hidden" style="padding-bottom: max(env(safe-area-inset-bottom), 0.5rem)" aria-label="Navigasi pelatih">
     <div class="mx-auto grid max-w-xl grid-cols-5">
@@ -272,7 +260,7 @@ setTimeout(() => { sidebar.classList.add('transition-all', 'duration-300'); }, 5
 <script>
 const mobileDrawerBreakpoint = {{ $mobileDrawerBreakpoint }};
 const desktopSidebarQuery = '(min-width: ' + mobileDrawerBreakpoint + 'px)';
-const sidebarBackdropId = '{{ $isCoachRole ? 'coach-sidebar-backdrop' : 'player-sidebar-backdrop' }}';
+const sidebarBackdropId = '{{ $isCoachRole ? 'coach-sidebar-backdrop' : ($isAnalystRole ? 'analyst-sidebar-backdrop' : ($isPlayerRole ? 'player-sidebar-backdrop' : 'sidebar-backdrop')) }}';
 
 const appConfirmDialog = document.getElementById('app-confirm-dialog');
 const appConfirmIconWrap = document.getElementById('app-confirm-icon-wrap');
@@ -387,6 +375,34 @@ localStorage.setItem('sidebar_state', 'collapsed');
 localStorage.setItem('sidebar_state', 'expanded');
 }
 }
+
+function syncSidebarForViewport() {
+    const sidebar = document.getElementById('sidebar');
+    const isDesktop = window.matchMedia(desktopSidebarQuery).matches;
+    const backdrop = document.getElementById(sidebarBackdropId);
+
+    if (!isDesktop) {
+        sidebar.classList.remove('w-20', 'is-collapsed');
+        sidebar.classList.add('w-64', '-translate-x-full');
+        if (backdrop) backdrop.classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+        return;
+    }
+
+    sidebar.classList.remove('-translate-x-full');
+    if (localStorage.getItem('sidebar_state') === 'collapsed') {
+        sidebar.classList.remove('w-64');
+        sidebar.classList.add('w-20', 'is-collapsed');
+    } else {
+        sidebar.classList.remove('w-20', 'is-collapsed');
+        sidebar.classList.add('w-64');
+    }
+    if (backdrop) backdrop.classList.add('hidden');
+    document.body.classList.remove('overflow-hidden');
+}
+
+window.addEventListener('resize', syncSidebarForViewport);
+syncSidebarForViewport();
 
 document.addEventListener('keydown', function (event) {
 if (event.key === 'Escape' && document.getElementById(sidebarBackdropId) && !window.matchMedia(desktopSidebarQuery).matches) toggleSidebar(false);

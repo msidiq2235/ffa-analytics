@@ -53,7 +53,7 @@
 
     @if($view === 'table')
     <!-- Tampilan Tabel -->
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-[0_2px_10px_rgb(0,0,0,0.02)] overflow-hidden">
+    <div class="hidden bg-white rounded-2xl border border-slate-200 shadow-[0_2px_10px_rgb(0,0,0,0.02)] overflow-hidden xl:block">
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse min-w-[860px]">
                 <thead>
@@ -151,16 +151,29 @@
             </table>
         </div>
     </div>
-    @else
+    @endif
+
     <!-- Match Cards Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+    @if($view === 'table')
+    <p class="text-xs font-medium text-slate-500 xl:hidden">Tampilan ringkas untuk layar HP</p>
+    @endif
+    <div class="grid grid-cols-1 gap-4 {{ $view === 'table' ? 'sm:grid-cols-2 xl:hidden' : 'md:grid-cols-2 xl:grid-cols-3 md:gap-6' }}">
         
         @forelse($matches as $match)
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-[0_2px_10px_rgb(0,0,0,0.02)] p-6 flex flex-col h-full">
-            <div class="flex items-center justify-between mb-4">
-                <span class="text-[11px] font-bold text-slate-400 tracking-widest uppercase">
-                    {{ \Carbon\Carbon::parse($match->match_date)->format('d M Y') }}
-                </span>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-[0_2px_10px_rgb(0,0,0,0.02)] p-4 sm:p-6 flex flex-col h-full">
+            @php $matchDate = \Carbon\Carbon::parse($match->match_date); @endphp
+            <div class="flex items-start justify-between gap-3 mb-4">
+                <div class="min-w-0">
+                    <span class="text-[11px] font-bold text-slate-400 tracking-widest uppercase">
+                        {{ $matchDate->format('d M Y') }}
+                    </span>
+                    <p class="mt-1 text-[11px] font-medium text-slate-500">
+                        {{ $matchDate->format('H:i') }} WIB
+                        @if($match->status !== 'Selesai' && $matchDate->isFuture())
+                            · {{ $matchDate->diffForHumans() }}
+                        @endif
+                    </p>
+                </div>
                 
                 <!-- BADGE STATUS DINAMIS -->
                 @if($match->status == 'Live')
@@ -179,8 +192,8 @@
             </div>
             
             <div class="mb-5 flex-1">
-                <h3 class="text-xl font-bold text-[#1e293b] mb-1">{{ $match->title ?? 'Nama Tim' }}</h3>
-                <p class="text-[13px] text-slate-500 font-medium">vs {{ $match->opponent }}</p>
+                <h3 class="text-lg sm:text-xl font-bold text-[#1e293b] mb-1 break-words">{{ $match->title ?? 'Nama Tim' }}</h3>
+                <p class="text-[13px] text-slate-500 font-medium">vs {{ $match->opponent ?? '-' }}</p>
                 @if($match->matchType)
                     <span class="mt-2 inline-flex rounded-md bg-blue-50 px-2.5 py-1 text-[10px] font-bold text-blue-700">{{ $match->matchType->display_name }}</span>
                 @else
@@ -256,7 +269,6 @@
         @endforelse
 
     </div>
-    @endif
 
     <!-- Pagination -->
     @if($matches->total() > 0)

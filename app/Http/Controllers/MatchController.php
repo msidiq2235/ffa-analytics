@@ -29,7 +29,7 @@ class MatchController extends Controller
         $matchesQuery = MatchSession::query();
         $activeRole = session('active_role', auth()->user()->role);
 
-        if ($activeRole === 'Pelatih') {
+        if ($activeRole === 'Pelatih' && !in_array(auth()->user()->role, ['Super Admin', 'Admin'], true)) {
             $clubNames = Club::where('coach_id', auth()->id())->pluck('name');
             $matchesQuery->whereIn('title', $clubNames);
         }
