@@ -181,7 +181,40 @@
         {{ $players->links('components.pagination.compact') }}
     </div>
     @else
-        <form method="GET" action="{{ route('performa.index') }}" class="grid grid-cols-1 items-end gap-3 border-b border-slate-100 bg-white p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:p-6">
+        <div class="mx-4 mt-4 flex flex-col gap-4 rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-50 to-white p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <div class="flex items-start gap-3">
+                <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#4062D6] text-white">
+                    <i data-lucide="download" class="h-5 w-5"></i>
+                </span>
+                <div>
+                    <h2 class="text-sm font-extrabold text-slate-800">Ekspor Performa Turnamen</h2>
+                    <p class="mt-1 text-xs leading-relaxed text-slate-600">Pilih tim dan turnamen pada filter di bawah, lalu ekspor rekap pertandingan dan pemain.</p>
+                </div>
+            </div>
+            <div class="flex shrink-0 flex-wrap gap-2 sm:justify-end">
+                <a
+                    id="team-tournament-export-pdf"
+                    href="{{ $hasTeamTournamentMatches ? route('reports.team.tournament.pdf', ['matchType' => request('tournament_id'), 'team' => request('team')]) : '#' }}"
+                    aria-label="Ekspor performa turnamen ke PDF"
+                    aria-disabled="{{ $hasTeamTournamentMatches ? 'false' : 'true' }}"
+                    tabindex="{{ $hasTeamTournamentMatches ? '0' : '-1' }}"
+                    class="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-white transition-colors {{ $hasTeamTournamentMatches ? 'bg-rose-600 hover:bg-rose-700' : 'pointer-events-none cursor-not-allowed bg-slate-300' }}"
+                >
+                    <i data-lucide="file-text" class="h-4 w-4"></i>PDF
+                </a>
+                <a
+                    id="team-tournament-export-excel"
+                    href="{{ $hasTeamTournamentMatches ? route('reports.team.tournament.excel', ['matchType' => request('tournament_id'), 'team' => request('team')]) : '#' }}"
+                    aria-label="Ekspor performa turnamen ke Excel"
+                    aria-disabled="{{ $hasTeamTournamentMatches ? 'false' : 'true' }}"
+                    tabindex="{{ $hasTeamTournamentMatches ? '0' : '-1' }}"
+                    class="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-white transition-colors {{ $hasTeamTournamentMatches ? 'bg-emerald-600 hover:bg-emerald-700' : 'pointer-events-none cursor-not-allowed bg-slate-300' }}"
+                >
+                    <i data-lucide="sheet" class="h-4 w-4"></i>Excel
+                </a>
+            </div>
+        </div>
+        <form method="GET" action="{{ route('performa.index') }}" class="grid grid-cols-1 items-end gap-3 border-b border-slate-100 bg-white p-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:p-6">
             <input type="hidden" name="tab" value="team">
             <div>
                 <label for="performance-match-search" class="mb-1.5 block text-[11px] font-bold text-slate-500">Cari pertandingan / lawan</label>
@@ -193,11 +226,22 @@
                 'label' => 'Filter berdasarkan tim',
                 'placeholder' => 'Pilih / ketik nama tim...',
             ])
+            <div>
+                <label for="performance-tournament-filter" class="mb-1.5 block text-[11px] font-bold text-slate-500">Filter berdasarkan turnamen</label>
+                <select id="performance-tournament-filter" name="tournament_id" class="w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-700 focus:border-[#4062D6] focus:outline-none focus:ring-1 focus:ring-[#4062D6]">
+                    <option value="">Pilih turnamen...</option>
+                    @foreach($tournaments as $tournament)
+                        <option value="{{ $tournament->id }}" {{ (string) request('tournament_id') === (string) $tournament->id ? 'selected' : '' }}>
+                            {{ $tournament->tournament_name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
             <div class="flex flex-wrap gap-2">
                 <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#4062D6] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#3251b5]">
                     <i data-lucide="search" class="h-4 w-4"></i>Cari
                 </button>
-                @if(request()->hasAny(['search', 'team']))
+                @if(request()->hasAny(['search', 'team', 'tournament_id']))
                     <a href="{{ route('performa.index', ['tab' => 'team']) }}" class="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 py-2.5 text-xs font-bold text-slate-600 transition-colors hover:bg-slate-200">
                         <i data-lucide="rotate-ccw" class="h-4 w-4"></i>Reset
                     </a>
@@ -286,6 +330,49 @@
     document.addEventListener('DOMContentLoaded', function () {
         if (window.lucide) lucide.createIcons({ attrs: { 'stroke-width': 2 } });
 
+        const teamInput = document.getElementById('performance-team-filter');
+        const tournamentInput = document.getElementById('performance-tournament-filter');
+        const exportPdf = document.getElementById('team-tournament-export-pdf');
+        const exportExcel = document.getElementById('team-tournament-export-excel');
+        if (!teamInput || !tournamentInput || !exportPdf || !exportExcel) return;
+
+        const pdfUrlTemplate = @json(route('reports.team.tournament.pdf', ['matchType' => '__MATCH_TYPE__']));
+        const excelUrlTemplate = @json(route('reports.team.tournament.excel', ['matchType' => '__MATCH_TYPE__']));
+        const teamOptions = Array.from(document.querySelectorAll('[data-team-option]'));
+
+        function updateTeamTournamentExports() {
+            const team = teamInput.value.trim();
+            const isKnownTeam = teamOptions.some(option => option.dataset.teamName === team);
+            const tournamentId = tournamentInput.value;
+            const isEnabled = isKnownTeam && Boolean(tournamentId);
+
+            [
+                [exportPdf, pdfUrlTemplate, 'bg-rose-600', 'hover:bg-rose-700'],
+                [exportExcel, excelUrlTemplate, 'bg-emerald-600', 'hover:bg-emerald-700']
+            ].forEach(([link, template, activeColor, activeHoverColor]) => {
+                link.setAttribute('aria-disabled', String(!isEnabled));
+                link.tabIndex = isEnabled ? 0 : -1;
+                link.classList.toggle('pointer-events-none', !isEnabled);
+                link.classList.toggle('cursor-not-allowed', !isEnabled);
+                link.classList.toggle('bg-slate-300', !isEnabled);
+                link.classList.toggle('bg-rose-600', isEnabled && activeColor === 'bg-rose-600');
+                link.classList.toggle('hover:bg-rose-700', isEnabled && activeHoverColor === 'hover:bg-rose-700');
+                link.classList.toggle('bg-emerald-600', isEnabled && activeColor === 'bg-emerald-600');
+                link.classList.toggle('hover:bg-emerald-700', isEnabled && activeHoverColor === 'hover:bg-emerald-700');
+
+                if (isEnabled) {
+                    link.href = template.replace('__MATCH_TYPE__', encodeURIComponent(tournamentId))
+                        + '?team=' + encodeURIComponent(team);
+                } else {
+                    link.href = '#';
+                }
+            });
+        }
+
+        teamInput.addEventListener('input', updateTeamTournamentExports);
+        tournamentInput.addEventListener('change', updateTeamTournamentExports);
+        teamOptions.forEach(option => option.addEventListener('click', updateTeamTournamentExports));
+        updateTeamTournamentExports();
     });
 </script>
 @endsection

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Player;
 use App\Models\Club;
 use App\Models\MatchSession;
+use App\Models\MatchType;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -489,12 +490,23 @@ class PlayerController extends Controller
         }
 
         $tab = $request->query('tab') === 'team' ? 'team' : 'player';
+        if ($tab === 'team') {
+            $request->validate([
+                'tournament_id' => [
+                    'nullable',
+                    'integer',
+                    Rule::exists('match_types', 'id')->where('type', 'tournament'),
+                ],
+            ]);
+        }
+
         $matches = $tab === 'team'
             ? MatchSession::with('matchType')
                 ->when($request->filled('team'), fn ($query) => $query->whereIn(
                     'title',
                     Club::query()->where('name', $request->input('team'))->select('name')
                 ))
+                ->when($request->filled('tournament_id'), fn ($query) => $query->where('match_type_id', $request->input('tournament_id')))
                 ->when($request->filled('search'), fn ($query) => $query->where(function ($matchesQuery) use ($request) {
                     $matchesQuery->where('title', 'like', '%' . $request->search . '%')
                         ->orWhere('opponent', 'like', '%' . $request->search . '%');
@@ -503,6 +515,12 @@ class PlayerController extends Controller
                 ->paginate(10, ['*'], 'matches_page')
                 ->withQueryString()
             : null;
+        $hasTeamTournamentMatches = $tab === 'team'
+            && $request->filled('team')
+            && $request->filled('tournament_id')
+            && MatchSession::where('title', $request->input('team'))
+                ->where('match_type_id', $request->input('tournament_id'))
+                ->exists();
 
         $query = Player::with('club');
 
@@ -530,8 +548,18 @@ class PlayerController extends Controller
             ->paginate(20)
             ->withQueryString();
         $clubs = Club::orderBy('name', 'asc',)->get();
+        $tournaments = MatchType::where('type', 'tournament')
+            ->orderBy('tournament_name')
+            ->get();
 
-        return view('Performa.index', compact('tab', 'matches', 'players', 'clubs'));
+        return view('Performa.index', compact(
+            'tab',
+            'matches',
+            'players',
+            'clubs',
+            'tournaments',
+            'hasTeamTournamentMatches'
+        ));
     }
 
     public function performanceShow($id)

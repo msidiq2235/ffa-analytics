@@ -75,6 +75,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/reports/matches/{match}/detail', [ReportController::class, 'showMatchReport'])->name('reports.match.detail');
     Route::get('/reports/matches/{match}/pdf', [ReportController::class, 'exportMatchPdf'])->name('reports.match.pdf');
     Route::get('/reports/matches/{match}/csv', [ReportController::class, 'exportMatchCsv'])->name('reports.match.csv');
+    Route::get('/reports/teams/tournaments/{matchType}/pdf', [ReportController::class, 'exportTeamTournamentPdf'])
+        ->whereNumber('matchType')
+        ->name('reports.team.tournament.pdf');
+    Route::get('/reports/teams/tournaments/{matchType}/excel', [ReportController::class, 'exportTeamTournamentExcel'])
+        ->whereNumber('matchType')
+        ->name('reports.team.tournament.excel');
 
     Route::get('/reports/players/{player}', [ReportController::class, 'showPlayerReport'])->name('reports.player.show');
     

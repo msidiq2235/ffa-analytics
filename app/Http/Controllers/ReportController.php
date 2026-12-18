@@ -12,6 +12,9 @@ use App\Models\Player;
 use App\Models\Statistic;
 use App\Models\VectorDirection;
 use Barryvdh\DomPDF\Facade\Pdf;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class ReportController extends Controller
 {
@@ -266,6 +269,190 @@ class ReportController extends Controller
         }, 'Statistik_Match_' . $match->id . '.csv', [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
+    }
+
+    public function exportTeamTournamentPdf(Request $request, MatchType $matchType)
+    {
+        $report = $this->teamTournamentReportData($request, $matchType);
+        $report['featuredStatistics'] = array_intersect_key(
+            $report['statisticLabels'],
+            array_flip([
+                'goal',
+                'assist',
+                'shooting_on_target',
+                'successful_passes',
+                'heading',
+                'successful_dribble',
+                'tackles',
+                'interceptions',
+                'dribbled_past',
+            ])
+        );
+
+        return Pdf::loadView('reports.team_tournament_pdf', $report)
+            ->setPaper('a4', 'landscape')
+            ->stream(
+                'Performa_Tim_' . Str::slug($report['club']->name)
+                    . '_Turnamen_' . Str::slug($matchType->tournament_name) . '.pdf'
+            );
+    }
+
+    public function exportTeamTournamentExcel(Request $request, MatchType $matchType)
+    {
+        $report = $this->teamTournamentReportData($request, $matchType);
+        $spreadsheet = new Spreadsheet();
+        $matchSheet = $spreadsheet->getActiveSheet();
+        $matchSheet->setTitle('Pertandingan');
+        $matchHeaders = ['Tanggal', 'Turnamen', 'Tim', 'Lawan', 'Lokasi', 'Skor Akhir', 'Hasil', 'Status'];
+        $matchSheet->fromArray($matchHeaders, null, 'A1');
+
+        foreach ($report['matchRows'] as $index => $matchRow) {
+            $matchSheet->fromArray($this->sanitizeCsvRow($matchRow), null, 'A' . ($index + 2));
+        }
+
+        $playerSheet = $spreadsheet->createSheet();
+        $playerSheet->setTitle('Performa Pemain');
+        $playerHeaders = ['No. Punggung', 'Pemain', 'Posisi', 'Jumlah Pertandingan', ...array_values($report['statisticLabels'])];
+        $playerSheet->fromArray($playerHeaders, null, 'A1');
+
+        foreach ($report['playerRows'] as $index => $playerRow) {
+            $values = [
+                $playerRow['player']->jersey_number ?? $playerRow['player']->number ?? '',
+                $playerRow['player']->popular_name ?: $playerRow['player']->name,
+                $playerRow['position'],
+                $playerRow['appearances'],
+            ];
+            foreach (array_keys($report['statisticLabels']) as $field) {
+                $values[] = $playerRow['statistics'][$field];
+            }
+
+            $playerSheet->fromArray($this->sanitizeCsvRow($values), null, 'A' . ($index + 2));
+        }
+
+        foreach ([[$matchSheet, count($matchHeaders)], [$playerSheet, count($playerHeaders)]] as [$sheet, $columnCount]) {
+            $lastColumn = Coordinate::stringFromColumnIndex($columnCount);
+            $headerRange = "A1:{$lastColumn}1";
+            $sheet->getStyle($headerRange)->getFont()->setBold(true);
+            $sheet->getStyle($headerRange)->getFill()
+                ->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
+                ->getStartColor()->setARGB('FFE8F4EB');
+            $sheet->freezePane('A2');
+            $sheet->setAutoFilter("A1:{$lastColumn}" . max(1, $sheet->getHighestRow()));
+            for ($column = 1; $column <= $columnCount; $column++) {
+                $sheet->getColumnDimension(Coordinate::stringFromColumnIndex($column))->setAutoSize(true);
+            }
+        }
+
+        $writer = new Xlsx($spreadsheet);
+        $filename = 'Performa_Tim_' . Str::slug($report['club']->name)
+            . '_Turnamen_' . Str::slug($matchType->tournament_name) . '.xlsx';
+
+        return response()->streamDownload(
+            static fn () => $writer->save('php://output'),
+            $filename,
+            ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']
+        );
+    }
+
+    private function teamTournamentReportData(Request $request, MatchType $matchType): array
+    {
+        $this->authorizeTeamReport();
+        abort_unless($matchType->type === 'tournament', 404);
+
+        $validated = $request->validate([
+            'team' => ['required', 'string', 'exists:clubs,name'],
+        ]);
+        $club = Club::where('name', $validated['team'])->firstOrFail();
+        $matches = MatchSession::query()
+            ->with(['players' => fn ($query) => $query->withPivot('position')])
+            ->where('title', $club->name)
+            ->where('match_type_id', $matchType->id)
+            ->orderBy('match_date')
+            ->get();
+
+        abort_if($matches->isEmpty(), 404);
+
+        $statisticLabels = [];
+        foreach ($this->playerStatisticGroups() as $group) {
+            $statisticLabels += $group;
+        }
+        $statisticColumns = array_keys($statisticLabels);
+        $statisticSelects = array_map(
+            fn ($column) => "COALESCE(SUM({$column}), 0) as {$column}",
+            $statisticColumns
+        );
+        $statistics = Statistic::whereIn('match_id', $matches->pluck('id'))
+            ->selectRaw('match_id, player_id, ' . implode(', ', $statisticSelects))
+            ->groupBy('match_id', 'player_id')
+            ->get()
+            ->keyBy(fn ($statistic) => $statistic->match_id . ':' . $statistic->player_id);
+
+        $summary = [
+            'matches' => $matches->count(),
+            'wins' => 0,
+            'draws' => 0,
+            'losses' => 0,
+            'goals_for' => 0,
+            'goals_against' => 0,
+        ];
+        $matchRows = [];
+        $playerTotals = [];
+
+        foreach ($matches as $match) {
+            $hasScore = $match->home_score !== null && $match->away_score !== null;
+            $result = 'Belum ada skor';
+            $score = '-';
+            if ($hasScore) {
+                $score = $match->home_score . ' - ' . $match->away_score;
+                $summary['goals_for'] += $match->home_score;
+                $summary['goals_against'] += $match->away_score;
+                if ($match->home_score > $match->away_score) {
+                    $summary['wins']++;
+                    $result = 'Menang';
+                } elseif ($match->home_score < $match->away_score) {
+                    $summary['losses']++;
+                    $result = 'Kalah';
+                } else {
+                    $summary['draws']++;
+                    $result = 'Seri';
+                }
+            }
+
+            $matchRows[] = [
+                Carbon::parse($match->match_date)->format('d/m/Y H:i'),
+                $matchType->tournament_name,
+                $club->name,
+                $match->opponent ?? '-',
+                $match->venue ?? '-',
+                $score,
+                $result,
+                $match->status ?? '-',
+            ];
+
+            foreach ($match->players->unique('id') as $player) {
+                if (!isset($playerTotals[$player->id])) {
+                    $playerTotals[$player->id] = [
+                        'player' => $player,
+                        'position' => $player->pivot->position ?? $player->position ?? '-',
+                        'appearances' => 0,
+                        'statistics' => array_fill_keys($statisticColumns, 0),
+                    ];
+                }
+
+                $playerTotals[$player->id]['appearances']++;
+                $statistic = $statistics->get($match->id . ':' . $player->id);
+                foreach ($statisticColumns as $column) {
+                    $playerTotals[$player->id]['statistics'][$column] += (int) ($statistic->{$column} ?? 0);
+                }
+            }
+        }
+
+        $playerRows = collect($playerTotals)
+            ->sortBy(fn ($row) => $row['player']->jersey_number ?? $row['player']->number ?? PHP_INT_MAX)
+            ->values()
+            ->all();
+
+        return compact('club', 'matchType', 'matches', 'matchRows', 'playerRows', 'statisticLabels', 'summary');
     }
 
     /* ===================== LAPORAN PEMAIN ===================== */
