@@ -113,6 +113,26 @@
 @error('formation')<p class="text-red-500 text-xs mt-1.5 font-medium">{{ $message }}</p>@enderror
 </div>
 
+<div class="md:col-span-2">
+    <p class="mb-2 flex items-center gap-1.5 text-[13px] font-bold text-[#334155]">
+        <i data-lucide="trophy" class="h-3.5 w-3.5 text-[#4062D6]"></i>
+        <span>Hasil Skor Akhir</span>
+    </p>
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+            <label for="home_score" class="mb-2 block text-[12px] font-semibold text-slate-600">{{ $match->title ?: 'Skor Tim' }}</label>
+            <input type="number" id="home_score" name="home_score" min="0" max="99" step="1" inputmode="numeric" value="{{ old('home_score', $match->home_score) }}" class="w-full rounded-xl border border-[#e2e8f0] bg-white px-4 py-3 text-[13px] text-[#334155] shadow-sm transition-shadow focus:border-[#4062D6] focus:outline-none focus:ring-1 focus:ring-[#4062D6]">
+            @error('home_score')<p class="mt-1.5 text-xs font-medium text-red-500">{{ $message }}</p>@enderror
+        </div>
+        <div>
+            <label for="away_score" class="mb-2 block text-[12px] font-semibold text-slate-600">{{ $match->opponent ?: 'Skor Lawan' }}</label>
+            <input type="number" id="away_score" name="away_score" min="0" max="99" step="1" inputmode="numeric" value="{{ old('away_score', $match->away_score) }}" class="w-full rounded-xl border border-[#e2e8f0] bg-white px-4 py-3 text-[13px] text-[#334155] shadow-sm transition-shadow focus:border-[#4062D6] focus:outline-none focus:ring-1 focus:ring-[#4062D6]">
+            @error('away_score')<p class="mt-1.5 text-xs font-medium text-red-500">{{ $message }}</p>@enderror
+        </div>
+    </div>
+    <p class="mt-1.5 text-xs text-slate-500">Kosongkan kedua kolom jika skor akhir belum tersedia.</p>
+</div>
+
 <div>
 <label for="status_override" class="block text-[13px] font-bold text-[#334155] mb-2 flex items-center gap-1.5">
     <i data-lucide="activity" class="w-3.5 h-3.5 text-[#4062D6]"></i>
@@ -129,7 +149,7 @@
 <i data-lucide="chevron-down" class="w-4 h-4"></i>
 </div>
 </div>
-<p class="mt-1.5 text-xs text-slate-500">Otomatis: Upcoming sebelum kick-off, Live selama 90 menit, lalu Selesai. Override manual akan tetap berlaku sampai dikembalikan ke otomatis.</p>
+<p class="mt-1.5 text-xs text-slate-500">Otomatis: Upcoming sebelum kick-off, lalu Live hingga babak 2 selesai (maksimal menit 100). Babak 1 berakhir maksimal menit 55 dan babak 2 dimulai dari menit 45. Override manual akan tetap berlaku sampai dikembalikan ke otomatis.</p>
 @error('status_override')<p class="text-red-500 text-xs mt-1.5 font-medium">{{ $message }}</p>@enderror
 </div>
 </div>

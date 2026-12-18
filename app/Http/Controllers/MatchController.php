@@ -196,17 +196,29 @@ class MatchController extends Controller
     public function toggleLiveClock(Request $request, MatchSession $match)
     {
         $this->authorizeAnalystInputLock();
-        $validated = $request->validate(['paused' => 'required|boolean']);
+        $validated = $request->validate([
+            'action' => 'required|string|in:end_first_half,start_second_half,finish_match,save_final_score',
+            'home_score' => 'required_if:action,save_final_score|integer|min:0|max:99',
+            'away_score' => 'required_if:action,save_final_score|integer|min:0|max:99',
+        ]);
 
         $clockState = DB::transaction(function () use ($match, $validated) {
             $lockedMatch = MatchSession::query()->lockForUpdate()->findOrFail($match->id);
 
-            return $lockedMatch->setLiveClockPaused((bool) $validated['paused']);
+            return match ($validated['action']) {
+                'end_first_half' => $lockedMatch->endFirstHalf(),
+                'start_second_half' => $lockedMatch->startSecondHalf(),
+                'finish_match' => $lockedMatch->finishMatch(),
+                'save_final_score' => $lockedMatch->saveFinalScore(
+                    (int) $validated['home_score'],
+                    (int) $validated['away_score']
+                ),
+            };
         });
 
         if ($clockState === null) {
             return response()->json([
-                'message' => 'LIVE hanya dapat dijeda saat pertandingan sedang berlangsung.',
+                'message' => 'Aksi babak pertandingan tidak dapat dilakukan pada status pertandingan saat ini.',
             ], 422);
         }
 
@@ -314,13 +326,13 @@ class MatchController extends Controller
             'W' => 'successful_crosses',
             'E' => 'assist',
             'R' => 'chance_created',
-            'T' => 'dribble',
+            'T' => 'dribbled_past',
             'Y' => 'successful_dribble',
             'U' => 'unsuccessful_dribble',
             'A' => 'tackles',
             'S' => 'fouls_committed',
-            'D' => 'interceptions',
-            'F' => 'dribbled_past',
+            'D' => 'heading',
+            'F' => 'interceptions',
         ];
     }
 
@@ -516,6 +528,8 @@ class MatchController extends Controller
             'match_date' => 'required|date',
             'formation'  => 'nullable|string|max:50',
             'status_override' => 'sometimes|nullable|in:Upcoming,Live,Selesai',
+            'home_score' => 'sometimes|nullable|required_with:away_score|integer|min:0|max:99',
+            'away_score' => 'sometimes|nullable|required_with:home_score|integer|min:0|max:99',
         ]);
 
         $matchDate = Carbon::parse($request->match_date);
@@ -532,6 +546,8 @@ class MatchController extends Controller
                 ? $validated['status_override']
                 : $match->status_override,
             'formation'  => $request->formation,
+            'home_score' => array_key_exists('home_score', $validated) ? $validated['home_score'] : $match->home_score,
+            'away_score' => array_key_exists('away_score', $validated) ? $validated['away_score'] : $match->away_score,
         ]);
         MatchSession::syncStatuses();
 

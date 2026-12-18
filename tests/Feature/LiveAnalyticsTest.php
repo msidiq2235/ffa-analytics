@@ -29,15 +29,19 @@ class LiveAnalyticsTest extends TestCase
             ->assertSee('data-confirm-title="Kunci Live Analytics?"', false)
             ->assertDontSee('onsubmit="return confirm(', false)
             ->assertSee('data-toggle-url="' . route('matches.clock.toggle', $match) . '"', false)
-            ->assertSee('JEDA LIVE')
-            ->assertSee('id="live-pause-modal"', false)
-            ->assertSee('Maksimal 15 menit')
-            ->assertSee('LANJUTKAN LIVE')
+            ->assertSee('SELESAIKAN BABAK 1')
+            ->assertSee('id="end-first-half-modal"', false)
+            ->assertSee('id="match-finished-modal"', false)
+            ->assertSee('Ya, Selesaikan Babak 1')
+            ->assertSee('Simpan Skor Akhir')
+            ->assertDontSee('JEDA LIVE')
+            ->assertDontSee('Maksimal 15 menit')
             ->assertSee('whitespace-nowrap text-[9px] font-bold uppercase tracking-[0.08em]', false)
             ->assertSee("data-kickoff-at=\"{$kickoffAt}\"", false)
             ->assertSee("timeZone: 'Asia/Jakarta'", false)
             ->assertSee("hourCycle: 'h23'", false)
-            ->assertSee('90 * 60', false)
+            ->assertSee('55 * 60', false)
+            ->assertSee('100 * 60', false)
             ->assertSee('id="stat-save-status"', false)
             ->assertSee('aria-live="polite"', false)
             ->assertSee('xl:w-[240px]', false)
@@ -56,6 +60,15 @@ class LiveAnalyticsTest extends TestCase
             ->assertSee('data-number="01"', false)
             ->assertSee('data-stat-key="1" data-stat-label="Shots on target"', false)
             ->assertSee('data-stat-key="3" data-stat-label="Goal"', false)
+            ->assertSeeInOrder([
+                '<span>Possession</span>',
+                'data-stat-key="T" data-stat-label="Dribble Pass"',
+                'data-stat-key="Y" data-stat-label="Successful Dribble"',
+                'data-stat-key="U" data-stat-label="Unsuccessful Dribble"',
+                '<span>Defending</span>',
+                'data-stat-key="D" data-stat-label="Heading"',
+                'data-stat-key="F" data-stat-label="Interceptions"',
+            ], false)
             ->assertSee('[${time} WIB] [Pertandingan ${getMatchTimeAt(timestamp)}] ${player} | ${stat} ${actionText}', false)
             ->assertSee('UNDO · ${player} | ${stat}', false)
             ->assertDontSee('entry.innerText = `[${time}] Player ${playerId} | Key: ${key} | ${actionText}`', false)
@@ -227,6 +240,41 @@ class LiveAnalyticsTest extends TestCase
         ])->assertUnprocessable();
     }
 
+    public function test_heading_and_dribble_pass_are_saved_to_their_own_statistics(): void
+    {
+        [$analyst, $match, , $outfieldPlayer] = $this->createMatchWithPlayers();
+
+        $this->actingAs($analyst)
+            ->postJson(route('matches.storeStatistic', $match), [
+                'player_id' => $outfieldPlayer->id,
+                'stat_key' => 'D',
+                'action' => 'increment',
+            ])
+            ->assertOk()
+            ->assertJsonPath('current_value', 1);
+
+        $this->postJson(route('matches.storeStatistic', $match), [
+            'player_id' => $outfieldPlayer->id,
+            'stat_key' => 'T',
+            'action' => 'increment',
+        ])->assertOk()->assertJsonPath('current_value', 1);
+
+        $this->postJson(route('matches.storeStatistic', $match), [
+            'player_id' => $outfieldPlayer->id,
+            'stat_key' => 'F',
+            'action' => 'increment',
+        ])->assertOk()->assertJsonPath('current_value', 1);
+
+        $this->assertDatabaseHas('statistics', [
+            'match_id' => $match->id,
+            'player_id' => $outfieldPlayer->id,
+            'heading' => 1,
+            'dribbled_past' => 1,
+            'interceptions' => 1,
+            'dribble' => 0,
+        ]);
+    }
+
     public function test_statistics_are_shared_and_updated_across_analyst_accounts(): void
     {
         [$analyst, $match, , $outfieldPlayer] = $this->createMatchWithPlayers();
@@ -376,6 +424,7 @@ class LiveAnalyticsTest extends TestCase
             'Tembakan tepat sasaran',
             'Tembakan tidak tepat sasaran',
             'Gol penalti',
+            'Heading',
             'Tembakan tepat sasaran (alternatif)',
             'Assist',
             'Peluang tercipta',
@@ -387,7 +436,7 @@ class LiveAnalyticsTest extends TestCase
             'Tackle',
             'Pelanggaran',
             'Intersepsi',
-            'Dilewati lawan',
+            'Dribble Pass',
             'Shots faced',
             'Goals conceded',
             'Clean sheets',

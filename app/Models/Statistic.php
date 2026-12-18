@@ -17,6 +17,7 @@ class Statistic extends Model
         'shots',
         'shooting_off_target',
         'penalty_goal',
+        'heading',
         'shot_on_target_alternate',
         'assist',
         'chance_created',

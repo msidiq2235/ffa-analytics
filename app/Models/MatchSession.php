@@ -8,6 +8,10 @@ use Illuminate\Support\Facades\DB;
 
 class MatchSession extends Model
 {
+    private const FIRST_HALF_LIMIT_SECONDS = 55 * 60;
+    private const SECOND_HALF_START_SECONDS = 45 * 60;
+    private const MATCH_LIMIT_SECONDS = 100 * 60;
+
     protected $table = 'matches';
 
     protected $fillable = [
@@ -22,21 +26,27 @@ class MatchSession extends Model
         'created_by',
         'live_analytics_locked',
         'vector_locked',
+        'first_half_ended_at',
+        'second_half_started_at',
+        'finished_at',
+        'home_score',
+        'away_score',
     ];
 
-    // Tambahkan casts ini agar jam dan menit tidak berubah menjadi 00:00
     protected $casts = [
         'match_date' => 'datetime',
         'live_analytics_locked' => 'boolean',
         'vector_locked' => 'boolean',
+        'first_half_ended_at' => 'datetime',
+        'second_half_started_at' => 'datetime',
+        'finished_at' => 'datetime',
+        'home_score' => 'integer',
+        'away_score' => 'integer',
     ];
 
     public static function syncStatuses(?Carbon $now = null): int
     {
         $now ??= now();
-        $nowValue = $now->toDateTimeString();
-        $finishedAt = $now->copy()->subMinutes(90)->toDateTimeString();
-
         $updated = static::query()
             ->whereNotNull('status_override')
             ->where(function ($query) {
@@ -45,41 +55,54 @@ class MatchSession extends Model
             })
             ->update(['status' => DB::raw('status_override')]);
 
-        $matchesWithPauses = static::query()
+        $firstHalfCutoff = $now->copy()->subSeconds(self::FIRST_HALF_LIMIT_SECONDS)->toDateTimeString();
+        foreach (static::query()
+            ->whereNull('first_half_ended_at')
+            ->where('match_date', '<=', $firstHalfCutoff)
+            ->get(['id', 'match_date']) as $match) {
+            static::query()->whereKey($match->id)->update([
+                'first_half_ended_at' => Carbon::parse($match->match_date)->addSeconds(self::FIRST_HALF_LIMIT_SECONDS),
+            ]);
+        }
+
+        $secondHalfCutoff = $now->copy()->subSeconds(self::FIRST_HALF_LIMIT_SECONDS)->toDateTimeString();
+        foreach (static::query()
+            ->whereNull('finished_at')
+            ->whereNotNull('second_half_started_at')
+            ->where('second_half_started_at', '<=', $secondHalfCutoff)
+            ->get(['id', 'second_half_started_at']) as $match) {
+            static::query()->whereKey($match->id)->update([
+                'finished_at' => Carbon::parse($match->second_half_started_at)->addSeconds(self::FIRST_HALF_LIMIT_SECONDS),
+            ]);
+        }
+
+        $nowValue = $now->toDateTimeString();
+        $updated += static::query()
             ->whereNull('status_override')
-            ->whereHas('clockPauses')
-            ->get();
-        $automaticStatuses = [
-            'Upcoming' => fn ($query) => $query->where('match_date', '>', $nowValue),
-            'Live' => fn ($query) => $query
-                ->where('match_date', '<=', $nowValue)
-                ->where('match_date', '>', $finishedAt),
-            'Selesai' => fn ($query) => $query->where('match_date', '<=', $finishedAt),
-        ];
-
-        foreach ($automaticStatuses as $status => $matchesSchedule) {
-            $updated += static::query()
-                ->whereNull('status_override')
-                ->whereDoesntHave('clockPauses')
-                ->where($matchesSchedule)
-                ->where(function ($query) use ($status) {
-                    $query->whereNull('status')
-                        ->orWhere('status', '!=', $status);
-                })
-                ->update(['status' => $status]);
-        }
-
-        foreach ($matchesWithPauses as $match) {
-            $clockState = $match->liveClockState($now);
-            $status = $match->match_date->greaterThan($now)
-                ? 'Upcoming'
-                : ($clockState['match_elapsed_seconds'] >= 90 * 60 ? 'Selesai' : 'Live');
-
-            if ($match->status !== $status) {
-                $match->update(['status' => $status]);
-                $updated++;
-            }
-        }
+            ->where('match_date', '<=', $nowValue)
+            ->whereNotNull('finished_at')
+            ->where(function ($query) {
+                $query->whereNull('status')
+                    ->orWhere('status', '!=', 'Selesai');
+            })
+            ->update(['status' => 'Selesai']);
+        $updated += static::query()
+            ->whereNull('status_override')
+            ->where('match_date', '>', $nowValue)
+            ->where(function ($query) {
+                $query->whereNull('status')
+                    ->orWhere('status', '!=', 'Upcoming');
+            })
+            ->update(['status' => 'Upcoming']);
+        $updated += static::query()
+            ->whereNull('status_override')
+            ->where('match_date', '<=', $nowValue)
+            ->whereNull('finished_at')
+            ->where(function ($query) {
+                $query->whereNull('status')
+                    ->orWhere('status', '!=', 'Live');
+            })
+            ->update(['status' => 'Live']);
 
         return $updated;
     }
@@ -99,90 +122,132 @@ class MatchSession extends Model
         return $this->belongsToMany(Player::class, 'match_players', 'match_id', 'player_id')->withPivot('position')->withTimestamps();
     }
 
-    public function clockPauses()
-    {
-        return $this->hasMany(MatchClockPause::class, 'match_id')->orderBy('started_at');
-    }
-
     public function liveClockState(?Carbon $now = null): array
     {
         $now ??= now();
-        $pauses = $this->clockPauses()->get();
-        $activePause = $pauses->firstWhere('ended_at', null);
-        $remainingPauseSeconds = 15 * 60;
+        $kickoffAt = $this->match_date;
+        $firstHalfEndsAt = $kickoffAt->copy()->addSeconds(self::FIRST_HALF_LIMIT_SECONDS);
 
-        if ($activePause) {
-            $autoResumeAt = $activePause->started_at->copy()->addMinutes(15);
+        if ($now->greaterThanOrEqualTo($kickoffAt) && ! $this->first_half_ended_at && $now->greaterThanOrEqualTo($firstHalfEndsAt)) {
+            $this->update(['first_half_ended_at' => $firstHalfEndsAt]);
+        }
 
-            if ($now->greaterThanOrEqualTo($autoResumeAt)) {
-                $activePause->update(['ended_at' => $autoResumeAt]);
-                $activePause->ended_at = $autoResumeAt;
-                $activePause = null;
-                $remainingPauseSeconds = 15 * 60;
-            } else {
-                $elapsedPauseSeconds = max(0, (int) floor($activePause->started_at->diffInSeconds($now, false)));
-                $remainingPauseSeconds = max(0, 15 * 60 - $elapsedPauseSeconds);
+        if ($this->second_half_started_at && ! $this->finished_at) {
+            $matchEndsAt = $this->second_half_started_at->copy()->addSeconds(self::FIRST_HALF_LIMIT_SECONDS);
+            if ($now->greaterThanOrEqualTo($matchEndsAt)) {
+                $this->update(['finished_at' => $matchEndsAt]);
             }
         }
 
-        $pauseIntervals = $pauses->map(function (MatchClockPause $pause) use ($now) {
-            $end = $pause->ended_at ?? $now;
-            $end = $end->lessThan($now) ? $end : $now;
+        if ($now->lessThan($kickoffAt)) {
+            $period = 'upcoming';
+            $elapsedSeconds = -1;
+        } elseif ($this->finished_at) {
+            $period = 'finished';
+            $elapsedSeconds = $this->second_half_started_at
+                ? self::SECOND_HALF_START_SECONDS
+                    + min(
+                        self::FIRST_HALF_LIMIT_SECONDS,
+                        max(0, $this->second_half_started_at->diffInSeconds($this->finished_at, false))
+                    )
+                : self::MATCH_LIMIT_SECONDS;
+        } elseif ($this->second_half_started_at) {
+            $period = 'second_half';
+            $elapsedSeconds = self::SECOND_HALF_START_SECONDS
+                + min(self::FIRST_HALF_LIMIT_SECONDS, max(0, $this->second_half_started_at->diffInSeconds($now, false)));
+        } elseif ($this->first_half_ended_at) {
+            $period = 'halftime';
+            $elapsedSeconds = min(
+                self::FIRST_HALF_LIMIT_SECONDS,
+                max(0, $kickoffAt->diffInSeconds($this->first_half_ended_at, false))
+            );
+        } else {
+            $period = 'first_half';
+            $elapsedSeconds = min(self::FIRST_HALF_LIMIT_SECONDS, max(0, $kickoffAt->diffInSeconds($now, false)));
+        }
 
-            return [
-                'started_at' => $pause->started_at->toIso8601String(),
-                'ended_at' => $pause->ended_at?->toIso8601String(),
-                'duration_seconds' => max(0, (int) floor($pause->started_at->diffInSeconds($end, false))),
-            ];
-        })->values();
-
-        $kickoffAt = $this->match_date;
-        $elapsedSinceKickoff = $now->timestamp - $kickoffAt->timestamp;
-        $pausedSecondsAtNow = $pauseIntervals->sum('duration_seconds');
-        $matchElapsedSeconds = max(0, (int) floor($elapsedSinceKickoff - $pausedSecondsAtNow));
-        $isPaused = $activePause !== null;
-        $isLive = $elapsedSinceKickoff >= 0
-            && $matchElapsedSeconds < 90 * 60
-            && ! $isPaused;
+        $isLive = in_array($period, ['first_half', 'second_half'], true);
 
         return [
             'server_time' => $now->toIso8601String(),
-            'match_elapsed_seconds' => min($matchElapsedSeconds, 90 * 60),
+            'period' => $period,
+            'match_elapsed_seconds' => (int) $elapsedSeconds,
             'is_live' => $isLive,
-            'is_paused' => $isPaused,
-            'can_pause' => $isLive,
-            'remaining_pause_seconds' => $remainingPauseSeconds,
-            'pauses' => $pauseIntervals->map(fn (array $pause) => [
-                'started_at' => $pause['started_at'],
-                'ended_at' => $pause['ended_at'],
-            ])->all(),
+            'can_end_first_half' => $period === 'first_half',
+            'can_start_second_half' => $period === 'halftime',
+            'needs_final_score' => $period === 'finished' && ($this->home_score === null || $this->away_score === null),
+            'home_score' => $this->home_score,
+            'away_score' => $this->away_score,
         ];
     }
 
-    public function setLiveClockPaused(bool $paused, ?Carbon $now = null): ?array
+    public function endFirstHalf(?Carbon $now = null): ?array
     {
         $now ??= now();
         $state = $this->liveClockState($now);
 
-        if ($paused && $state['is_paused']) {
+        if ($state['period'] === 'halftime') {
             return $state;
         }
 
-        if (! $paused && ! $state['is_paused']) {
-            return $state;
-        }
-
-        if (! $paused) {
-            $this->clockPauses()
-                ->whereNull('ended_at')
-                ->latest('started_at')
-                ->firstOrFail()
-                ->update(['ended_at' => $now]);
-        } elseif ($state['can_pause']) {
-            $this->clockPauses()->create(['started_at' => $now]);
-        } else {
+        if ($state['period'] !== 'first_half') {
             return null;
         }
+
+        $this->update(['first_half_ended_at' => $now]);
+
+        return $this->liveClockState($now);
+    }
+
+    public function startSecondHalf(?Carbon $now = null): ?array
+    {
+        $now ??= now();
+        $state = $this->liveClockState($now);
+
+        if ($state['period'] !== 'halftime') {
+            return null;
+        }
+
+        $this->update(['second_half_started_at' => $now]);
+
+        return $this->liveClockState($now);
+    }
+
+    public function finishMatch(?Carbon $now = null): ?array
+    {
+        $now ??= now();
+        $state = $this->liveClockState($now);
+
+        if ($state['period'] === 'finished') {
+            return $state;
+        }
+
+        if ($state['period'] !== 'second_half') {
+            return null;
+        }
+
+        $updates = ['finished_at' => $now];
+        if ($this->status_override === null) {
+            $updates['status'] = 'Selesai';
+        }
+        $this->update($updates);
+
+        return $this->liveClockState($now);
+    }
+
+    public function saveFinalScore(int $homeScore, int $awayScore, ?Carbon $now = null): ?array
+    {
+        $now ??= now();
+        $state = $this->liveClockState($now);
+
+        if ($state['period'] !== 'finished') {
+            return null;
+        }
+
+        $this->update([
+            'home_score' => $homeScore,
+            'away_score' => $awayScore,
+        ]);
 
         return $this->liveClockState($now);
     }

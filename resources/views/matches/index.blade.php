@@ -82,6 +82,9 @@
                         <td class="py-4 px-4">
                             <p class="text-[13px] font-bold text-[#1e293b]">{{ $match->title ?? 'Nama Tim' }}</p>
                             <p class="text-[11px] font-medium text-slate-500 mt-0.5">vs {{ $match->opponent ?? '-' }}</p>
+                            @if($match->home_score !== null && $match->away_score !== null)
+                                <p class="mt-1 text-[11px] font-semibold text-emerald-700">Skor akhir: {{ $match->home_score }} - {{ $match->away_score }}</p>
+                            @endif
                             @if($match->matchType)
                                 <span class="mt-1 inline-flex rounded-md bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">{{ $match->matchType->display_name }}</span>
                             @else
@@ -194,6 +197,9 @@
             <div class="mb-5 flex-1">
                 <h3 class="text-lg sm:text-xl font-bold text-[#1e293b] mb-1 break-words">{{ $match->title ?? 'Nama Tim' }}</h3>
                 <p class="text-[13px] text-slate-500 font-medium">vs {{ $match->opponent ?? '-' }}</p>
+                @if($match->home_score !== null && $match->away_score !== null)
+                    <p class="mt-2 text-sm font-bold text-emerald-700">Skor akhir: {{ $match->home_score }} - {{ $match->away_score }}</p>
+                @endif
                 @if($match->matchType)
                     <span class="mt-2 inline-flex rounded-md bg-blue-50 px-2.5 py-1 text-[10px] font-bold text-blue-700">{{ $match->matchType->display_name }}</span>
                 @else

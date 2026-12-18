@@ -136,6 +136,7 @@ class ReportController extends Controller
                     'goal' => 'Gol',
                     'shooting_off_target' => 'Tembakan tidak tepat sasaran',
                     'penalty_goal' => 'Gol penalti',
+                    'heading' => 'Heading',
                 ],
                 'Passing' => [
                     'successful_passes' => 'Umpan berhasil',
@@ -151,7 +152,7 @@ class ReportController extends Controller
                 'Defending' => [
                     'tackles' => 'Tackle',
                     'fouls_committed' => 'Pelanggaran',
-                    'dribbled_past' => 'Dilewati lawan',
+                    'dribbled_past' => 'Dribble Pass',
                     'interceptions' => 'Intersepsi',
                 ],
             ],
@@ -277,6 +278,7 @@ class ReportController extends Controller
             'shooting_on_target',
             'shooting_off_target',
             'penalty_goal',
+            'heading',
             'shot_on_target_alternate',
             'assist',
             'chance_created',
@@ -371,6 +373,7 @@ class ReportController extends Controller
                 'shooting_on_target' => 'Tembakan tepat sasaran',
                 'shooting_off_target' => 'Tembakan tidak tepat sasaran',
                 'penalty_goal' => 'Gol penalti',
+                'heading' => 'Heading',
                 'shot_on_target_alternate' => 'Tembakan tepat sasaran (alternatif)',
                 'assist' => 'Assist',
                 'chance_created' => 'Peluang tercipta',
@@ -388,7 +391,7 @@ class ReportController extends Controller
                 'tackles' => 'Tackle',
                 'fouls_committed' => 'Pelanggaran',
                 'interceptions' => 'Intersepsi',
-                'dribbled_past' => 'Dilewati lawan',
+                'dribbled_past' => 'Dribble Pass',
             ],
             'Goalkeeping' => [
                 'shots_faced' => 'Shots faced',

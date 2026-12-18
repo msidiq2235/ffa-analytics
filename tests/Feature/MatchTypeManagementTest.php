@@ -189,6 +189,65 @@ class MatchTypeManagementTest extends TestCase
         ]);
     }
 
+    public function test_final_score_can_be_viewed_and_edited_from_the_match_form(): void
+    {
+        $admin = $this->createUser('Super Admin', 'scores-admin@example.com');
+        $matchType = MatchType::create(['type' => 'friendly']);
+        $match = MatchSession::create([
+            'title' => 'Akademi FC',
+            'opponent' => 'Lawan FC',
+            'match_type_id' => $matchType->id,
+            'match_date' => now()->subDay(),
+            'status' => 'Selesai',
+            'created_by' => $admin->id,
+            'home_score' => 0,
+            'away_score' => 1,
+        ]);
+        $this->actingAs($admin);
+
+        $this->get(route('matches.edit', $match))
+            ->assertOk()
+            ->assertSee('Hasil Skor Akhir')
+            ->assertSee('id="home_score" name="home_score"', false)
+            ->assertSee('id="away_score" name="away_score"', false)
+            ->assertSee('value="0"', false)
+            ->assertSee('value="1"', false);
+
+        $this->put(route('matches.update', $match), [
+            'title' => 'Akademi FC',
+            'match_type_id' => $matchType->id,
+            'match_date' => now()->subDay()->format('Y-m-d H:i:s'),
+            'opponent' => 'Lawan FC',
+            'venue' => 'Stadion Utama',
+            'formation' => '4-3-3',
+            'home_score' => 3,
+            'away_score' => 2,
+        ])->assertRedirect(route('matches.index'));
+
+        $this->assertDatabaseHas('matches', [
+            'id' => $match->id,
+            'home_score' => 3,
+            'away_score' => 2,
+        ]);
+
+        $this->put(route('matches.update', $match), [
+            'title' => 'Akademi FC',
+            'match_type_id' => $matchType->id,
+            'match_date' => now()->subDay()->format('Y-m-d H:i:s'),
+            'opponent' => 'Lawan FC',
+            'venue' => 'Stadion Utama',
+            'formation' => '4-3-3',
+            'home_score' => '',
+            'away_score' => '',
+        ])->assertRedirect(route('matches.index'));
+
+        $this->assertDatabaseHas('matches', [
+            'id' => $match->id,
+            'home_score' => null,
+            'away_score' => null,
+        ]);
+    }
+
     public function test_only_admin_and_super_admin_can_access_match_type_management(): void
     {
         $player = $this->createUser('Pemain', 'player@example.com');

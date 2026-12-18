@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Future Football Academy</title>
+    <title>Login - SAPHYR</title>
     <link rel="icon" type="image/png" href="{{ asset('images/logo-ffa.png') }}">
     <!-- Tambahan Google Font agar teksnya serapi gambar -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -23,9 +23,12 @@
             <div class="relative z-10 mt-4">
                 <div class="flex items-center gap-3 mb-6">
                     <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-white backdrop-blur-sm">
-                        <img src="{{ asset('images/logo-ffa.png') }}" alt="Logo Future Football Academy" class="w-7 h-7 object-contain">
+                        <img src="{{ asset('images/logo-ffa.png') }}" alt="Logo SAPHYR" class="w-7 h-7 object-contain">
                     </div>
-                    <h1 class="text-[26px] font-bold text-white leading-[1.2] tracking-tight">Future Football<br>Academy</h1>
+                    <div class="min-w-0">
+                        <h1 class="text-[26px] font-bold text-white leading-[1.2] tracking-tight">SAPHYR</h1>
+                        <p class="text-[9px] font-semibold uppercase leading-tight tracking-wide text-blue-100/70">Smart Athlete Assessment Physical Report</p>
+                    </div>
                 </div>
                 <p class="text-[12px] text-blue-100/70 leading-[1.8] font-normal pr-4">
                     Pantau statistik pertandingan, performa pemain, dan perkembangan tim dalam satu platform.
@@ -33,7 +36,7 @@
             </div>
             <div class="relative z-10 mb-2">
                 <p class="text-[10px] text-blue-100/50 font-normal tracking-wide">
-                    &copy; 2026 Future Football Academy. All rights reserved.
+                    &copy; 2026 SAPHYR. All rights reserved.
                 </p>
             </div>
         </div>

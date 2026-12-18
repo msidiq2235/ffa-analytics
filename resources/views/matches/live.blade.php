@@ -257,26 +257,20 @@
             <div class="mt-1 flex min-w-0 items-center justify-between gap-2">
                 <time id="live-match-clock-value" class="shrink-0 whitespace-nowrap font-mono text-lg font-black tabular-nums text-[#183262]" aria-live="off">--:--:--</time>
                 @if ($canControlLiveClock)
-                    <div id="live-clock-toggle-container" class="{{ $clockState['can_pause'] || $clockState['is_paused'] ? 'inline-flex' : 'hidden' }}">
-                    <button id="live-clock-toggle" type="button" onclick="toggleLiveClockFromAnalytics()" disabled class="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[#4062D6] px-2.5 text-[9px] font-extrabold tracking-wide text-white shadow-sm transition hover:bg-[#3251b5] focus:outline-none focus:ring-2 focus:ring-[#4062D6] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" aria-pressed="false" title="Pause dapat dimulai saat pertandingan berlangsung, maksimal 15 menit.">
-                        <i id="live-clock-pause-icon" data-lucide="pause" class="h-3.5 w-3.5"></i>
-                        <i id="live-clock-play-icon" data-lucide="play" class="hidden h-3.5 w-3.5"></i>
-                        <span id="live-clock-toggle-label">JEDA LIVE</span>
+                    <div id="live-clock-toggle-container" class="{{ in_array($clockState['period'], ['first_half', 'halftime', 'second_half'], true) ? 'inline-flex' : 'hidden' }}">
+                    <button id="live-clock-toggle" type="button" onclick="toggleLiveClockFromAnalytics()" disabled class="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[#4062D6] px-2.5 text-[9px] font-extrabold tracking-wide text-white shadow-sm transition hover:bg-[#3251b5] focus:outline-none focus:ring-2 focus:ring-[#4062D6] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" title="Selesaikan babak 1, mulai babak 2, atau selesaikan pertandingan.">
+                        <i id="live-clock-action-icon" data-lucide="flag" class="h-3.5 w-3.5"></i>
+                        <span id="live-clock-toggle-label">SELESAIKAN BABAK 1</span>
                     </button>
                     </div>
                 @endif
             </div>
             <p id="live-match-clock-caption" class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-medium leading-4 text-slate-500">
                 <span id="live-match-clock-caption-text">Jam Indonesia Barat</span>
-                <span id="live-pause-countdown" class="hidden items-center gap-1.5 rounded-lg bg-[#4062D6] px-2 py-1 text-white shadow-sm" aria-live="off" title="Sisa waktu pause dalam menit dan detik">
-                    <i data-lucide="clock-3" class="h-3 w-3 text-white/90"></i>
-                    <span id="live-pause-countdown-value" class="text-xs font-extrabold tabular-nums">15:00</span>
-                    <span class="text-[8px] font-bold uppercase tracking-wider text-white/80">menit:detik</span>
-                </span>
             </p>
             <p id="live-clock-control-error" role="alert" class="mt-2 hidden text-xs font-medium text-rose-700"></p>
         </div>
-        @include('matches.live-pause-modal')
+        @include('matches.live-period-modals')
 
         <div class="shrink-0 rounded-xl border border-blue-100 bg-blue-50 p-4 shadow-sm">
             <div class="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
@@ -406,7 +400,7 @@
                             <span>Possession</span>
                         </div>
                         <div class="grid flex-1 gap-1.5 p-2 xl:gap-1 xl:p-1">
-                            {!! $statRow('T', 'Dribble') !!}
+                            {!! $statRow('T', 'Dribble Pass') !!}
                             {!! $statRow('Y', 'Successful Dribble') !!}
                             {!! $statRow('U', 'Unsuccessful Dribble') !!}
                         </div>
@@ -419,8 +413,8 @@
                         <div class="grid flex-1 gap-1.5 p-2 xl:gap-1 xl:p-1">
                             {!! $statRow('A', 'Tackles') !!}
                             {!! $statRow('S', 'Fouls Committed') !!}
-                            {!! $statRow('F', 'Dribbled Past') !!}
-                            {!! $statRow('D', 'Interceptions') !!}
+                            {!! $statRow('D', 'Heading') !!}
+                            {!! $statRow('F', 'Interceptions') !!}
                         </div>
                     </div>
                 </div>
@@ -725,7 +719,7 @@ function getMatchTimeAt(timestamp) {
     const elapsedSeconds = getMatchElapsedAt(timestamp);
     if (elapsedSeconds < 0) return 'Kick-off belum dimulai';
 
-    const matchSeconds = Math.floor(Math.min(elapsedSeconds, 90 * 60));
+    const matchSeconds = Math.floor(Math.min(elapsedSeconds, 100 * 60));
     const minutes = String(Math.floor(matchSeconds / 60)).padStart(2, '0');
     const seconds = String(Math.floor(matchSeconds % 60)).padStart(2, '0');
 
@@ -862,11 +856,13 @@ document.addEventListener("DOMContentLoaded", function() {
 const liveMatchClock = document.getElementById('live-match-clock');
 const liveMatchKickoff = new Date(liveMatchClock.dataset.kickoffAt).getTime();
 const liveClockCaptionText = document.getElementById('live-match-clock-caption-text');
-const livePauseCountdown = document.getElementById('live-pause-countdown');
-const livePauseCountdownValue = document.getElementById('live-pause-countdown-value');
 const liveClockToggle = document.getElementById('live-clock-toggle');
-const livePauseModal = document.getElementById('live-pause-modal');
-const livePauseError = document.getElementById('live-pause-error');
+const firstHalfModal = document.getElementById('end-first-half-modal');
+const firstHalfError = document.getElementById('end-first-half-error');
+const finishMatchModal = document.getElementById('finish-match-confirm-modal');
+const finishMatchError = document.getElementById('finish-match-error');
+const matchFinishedModal = document.getElementById('match-finished-modal');
+const matchFinishedError = document.getElementById('match-finished-error');
 const liveClockControlError = document.getElementById('live-clock-control-error');
 const liveClockToggleUrl = liveMatchClock.dataset.toggleUrl;
 const liveCsrfToken = @js(csrf_token());
@@ -884,28 +880,13 @@ const liveWibFormatter = new Intl.DateTimeFormat('id-ID', {
 
 function getMatchElapsedAt(timestamp) {
     if (timestamp < liveMatchKickoff) return -1;
+    if (!liveClockState || liveClockState.period === 'upcoming') return -1;
+    if (!liveClockState.is_live || timestamp < liveClockReceivedAt) return liveClockState.match_elapsed_seconds;
 
-    if (liveClockState && timestamp >= liveClockReceivedAt) {
-        const elapsedSinceSync = liveClockState.is_paused
-            ? 0
-            : Math.floor((timestamp - liveClockReceivedAt) / 1000);
+    const elapsedSinceSync = Math.floor((timestamp - liveClockReceivedAt) / 1000);
+    const periodLimit = liveClockState.period === 'first_half' ? 55 * 60 : 100 * 60;
 
-        return Math.min(liveClockState.match_elapsed_seconds + elapsedSinceSync, 90 * 60);
-    }
-
-    const elapsedSinceKickoff = Math.floor((timestamp - liveMatchKickoff) / 1000);
-    if (elapsedSinceKickoff < 0) return elapsedSinceKickoff;
-
-    const pausedSeconds = (liveClockState?.pauses ?? []).reduce((total, pause) => {
-        const pauseStart = new Date(pause.started_at).getTime();
-        const pauseEnd = pause.ended_at ? new Date(pause.ended_at).getTime() : timestamp;
-        const overlapStart = Math.max(liveMatchKickoff, pauseStart);
-        const overlapEnd = Math.min(timestamp, pauseEnd);
-
-        return total + Math.max(0, Math.floor((overlapEnd - overlapStart) / 1000));
-    }, 0);
-
-    return Math.max(0, elapsedSinceKickoff - pausedSeconds);
+    return Math.min(liveClockState.match_elapsed_seconds + elapsedSinceSync, periodLimit);
 }
 
 async function syncLiveClock() {
@@ -925,8 +906,6 @@ async function syncLiveClock() {
     } catch (error) {
         console.error(error);
         liveClockCaptionText.textContent = 'Gagal menyinkronkan waktu pertandingan';
-        livePauseCountdown.classList.add('hidden');
-        livePauseCountdown.classList.remove('inline-flex');
     } finally {
         liveClockSyncInFlight = false;
     }
@@ -935,94 +914,110 @@ async function syncLiveClock() {
 function updateLiveMatchClock() {
     const now = Date.now();
     const elapsedSeconds = getMatchElapsedAt(now);
-    const isInMatch = elapsedSeconds >= 0 && elapsedSeconds <= 90 * 60;
+    const isInMatch = elapsedSeconds >= 0;
     const value = document.getElementById('live-match-clock-value');
     const label = document.getElementById('live-match-clock-label');
     updateLiveClockToggle();
 
     if (isInMatch) {
-        const matchSeconds = Math.floor(Math.min(elapsedSeconds, 90 * 60));
+        const matchSeconds = Math.floor(Math.min(elapsedSeconds, 100 * 60));
         const minutes = String(Math.floor(matchSeconds / 60)).padStart(2, '0');
         const seconds = String(Math.floor(matchSeconds % 60)).padStart(2, '0');
         value.textContent = `${minutes}:${seconds}`;
-        label.textContent = liveClockState?.is_paused
-            ? 'Waktu Jeda · LIVE OFF'
-            : `Waktu Pertandingan · LIVE ${liveClockState?.is_live ? 'ON' : 'OFF'}`;
-        if (liveClockState?.is_paused) {
-            const pauseElapsed = Math.floor((now - liveClockReceivedAt) / 1000);
-            const remainingSeconds = Math.floor(Math.max(0, liveClockState.remaining_pause_seconds - pauseElapsed));
-            liveClockCaptionText.textContent = 'LIVE ON otomatis dalam';
-            livePauseCountdownValue.textContent = `${Math.floor(remainingSeconds / 60)}:${String(remainingSeconds % 60).padStart(2, '0')}`;
-            livePauseCountdown.classList.remove('hidden');
-            livePauseCountdown.classList.add('inline-flex');
-        } else {
-            liveClockCaptionText.textContent = 'Waktu pertandingan tersinkron dengan Live Mapping · maksimal 90 menit';
-            livePauseCountdown.classList.add('hidden');
-            livePauseCountdown.classList.remove('inline-flex');
-        }
-        return;
+        const periodLabels = {
+            first_half: 'Babak 1',
+            halftime: 'Istirahat',
+            second_half: 'Babak 2',
+            finished: 'Pertandingan selesai'
+        };
+        label.textContent = `${periodLabels[liveClockState.period] || 'Waktu pertandingan'} · LIVE ${liveClockState.is_live ? 'ON' : 'OFF'}`;
+        liveClockCaptionText.textContent = {
+            first_half: 'Babak 1 otomatis berakhir pada menit 55',
+            halftime: 'Babak 1 selesai · babak 2 dimulai dari menit 45',
+            second_half: 'Babak 2 otomatis berakhir pada menit 100',
+            finished: 'Pertandingan selesai · masukkan skor akhir'
+        }[liveClockState.period] || '';
+    } else {
+        value.textContent = liveWibFormatter.format(now);
+        label.textContent = 'Waktu WIB · LIVE OFF';
+        liveClockCaptionText.textContent = 'Jam Indonesia Barat';
     }
 
-    value.textContent = liveWibFormatter.format(now);
-    label.textContent = 'Waktu WIB · LIVE OFF';
-    liveClockCaptionText.textContent = 'Jam Indonesia Barat';
-    livePauseCountdown.classList.add('hidden');
-    livePauseCountdown.classList.remove('inline-flex');
+    if (liveClockState?.needs_final_score) {
+        const openingModal = matchFinishedModal.classList.contains('hidden');
+        matchFinishedModal.classList.remove('hidden');
+        matchFinishedModal.classList.add('flex');
+        if (openingModal && window.lucide) window.lucide.createIcons();
+    } else {
+        matchFinishedModal.classList.add('hidden');
+        matchFinishedModal.classList.remove('flex');
+    }
 }
 
 function updateLiveClockToggle() {
     if (!liveClockToggle) return;
 
-    const paused = Boolean(liveClockState?.is_paused);
-    const liveOrPaused = Boolean(paused || liveClockState?.can_pause);
     const toggleContainer = document.getElementById('live-clock-toggle-container');
-    toggleContainer.classList.toggle('hidden', !liveOrPaused);
-    toggleContainer.classList.toggle('inline-flex', liveOrPaused);
-    const enabled = !liveClockToggleInFlight && liveOrPaused;
-    liveClockToggle.disabled = !enabled;
-    liveClockToggle.setAttribute('aria-pressed', String(paused));
-    liveClockToggle.title = paused
-        ? 'Lanjutkan LIVE lebih awal.'
-        : 'Pause dapat dimulai saat pertandingan berlangsung, maksimal 15 menit.';
-    document.getElementById('live-clock-toggle-label').textContent = paused ? 'LANJUTKAN LIVE' : 'JEDA LIVE';
-    document.getElementById('live-clock-pause-icon').classList.toggle('hidden', paused);
-    document.getElementById('live-clock-play-icon').classList.toggle('hidden', !paused);
+    const period = liveClockState?.period;
+    const canAct = ['first_half', 'halftime', 'second_half'].includes(period);
+    toggleContainer.classList.toggle('hidden', !canAct);
+    toggleContainer.classList.toggle('inline-flex', canAct);
+    liveClockToggle.disabled = liveClockToggleInFlight || !canAct;
+    document.getElementById('live-clock-toggle-label').textContent = {
+        first_half: 'SELESAIKAN BABAK 1',
+        halftime: 'MULAI BABAK 2',
+        second_half: 'SELESAI'
+    }[period] || '';
 }
 
 function toggleLiveClockFromAnalytics() {
-    if (liveClockToggleInFlight || !(liveClockState?.can_pause || liveClockState?.is_paused)) return;
-
-    if (liveClockState.is_paused) {
-        setLiveClockPausedFromAnalytics(false);
-        return;
+    if (liveClockToggleInFlight) return;
+    if (liveClockState?.period === 'halftime') {
+        setLivePeriodAction('start_second_half');
+    } else if (liveClockState?.period === 'first_half') {
+        firstHalfError.classList.add('hidden');
+        firstHalfError.textContent = '';
+        firstHalfModal.classList.remove('hidden');
+        firstHalfModal.classList.add('flex');
+        if (window.lucide) window.lucide.createIcons();
+        document.getElementById('end-first-half-cancel').focus();
+    } else if (liveClockState?.period === 'second_half') {
+        finishMatchError.classList.add('hidden');
+        finishMatchError.textContent = '';
+        finishMatchModal.classList.remove('hidden');
+        finishMatchModal.classList.add('flex');
+        if (window.lucide) window.lucide.createIcons();
+        document.getElementById('finish-match-cancel').focus();
     }
-
-    livePauseError.classList.add('hidden');
-    livePauseError.textContent = '';
-    livePauseModal.classList.remove('hidden');
-    livePauseModal.classList.add('flex');
-    if (window.lucide) window.lucide.createIcons();
-    document.getElementById('live-pause-cancel').focus();
 }
 
-function closeLivePauseModal() {
-    livePauseModal.classList.add('hidden');
-    livePauseModal.classList.remove('flex');
+function closeFirstHalfModal() {
+    firstHalfModal.classList.add('hidden');
+    firstHalfModal.classList.remove('flex');
     liveClockToggle?.focus();
 }
 
-async function confirmLivePause() {
-    const succeeded = await setLiveClockPausedFromAnalytics(true);
-    if (succeeded) closeLivePauseModal();
+async function confirmEndFirstHalf() {
+    if (await setLivePeriodAction('end_first_half')) closeFirstHalfModal();
 }
 
-async function setLiveClockPausedFromAnalytics(paused) {
+function closeFinishMatchModal() {
+    finishMatchModal.classList.add('hidden');
+    finishMatchModal.classList.remove('flex');
+    liveClockToggle?.focus();
+}
+
+async function confirmFinishMatch() {
+    if (await setLivePeriodAction('finish_match')) closeFinishMatchModal();
+}
+
+async function setLivePeriodAction(action, extra = {}) {
     if (liveClockToggleInFlight) return false;
     liveClockToggleInFlight = true;
-    livePauseError.classList.add('hidden');
-    livePauseError.textContent = '';
     liveClockControlError.classList.add('hidden');
     liveClockControlError.textContent = '';
+    firstHalfError.classList.add('hidden');
+    firstHalfError.textContent = '';
     updateLiveClockToggle();
 
     try {
@@ -1033,10 +1028,10 @@ async function setLiveClockPausedFromAnalytics(paused) {
                 'Content-Type': 'application/json',
                 'X-CSRF-TOKEN': liveCsrfToken
             },
-            body: JSON.stringify({ paused })
+            body: JSON.stringify({ action, ...extra })
         });
         const data = await response.json();
-        if (!response.ok) throw new Error(data.message || `Gagal mengubah status LIVE (${response.status}).`);
+        if (!response.ok) throw new Error(data.message || `Gagal mengubah babak pertandingan (${response.status}).`);
 
         liveClockState = data;
         liveClockReceivedAt = Date.now();
@@ -1044,8 +1039,12 @@ async function setLiveClockPausedFromAnalytics(paused) {
         return true;
     } catch (error) {
         console.error(error);
-        const errorElement = paused ? livePauseError : liveClockControlError;
-        errorElement.textContent = error.message || 'Gagal mengubah status LIVE.';
+        const errorElement = action === 'end_first_half'
+            ? firstHalfError
+            : action === 'finish_match'
+                ? finishMatchError
+                : liveClockControlError;
+        errorElement.textContent = error.message || 'Gagal mengubah babak pertandingan.';
         errorElement.classList.remove('hidden');
         return false;
     } finally {
@@ -1054,9 +1053,44 @@ async function setLiveClockPausedFromAnalytics(paused) {
     }
 }
 
+async function saveFinalMatchScore() {
+    const homeScore = document.getElementById('final-home-score');
+    const awayScore = document.getElementById('final-away-score');
+    if (!homeScore.reportValidity() || !awayScore.reportValidity()) return;
+
+    const saveButton = document.getElementById('save-final-score');
+    saveButton.disabled = true;
+    matchFinishedError.classList.add('hidden');
+    matchFinishedError.textContent = '';
+
+    try {
+        const succeeded = await setLivePeriodAction('save_final_score', {
+            home_score: Number(homeScore.value),
+            away_score: Number(awayScore.value)
+        });
+        if (succeeded) {
+            liveClockState.needs_final_score = false;
+            matchFinishedModal.classList.add('hidden');
+            matchFinishedModal.classList.remove('flex');
+        } else {
+            matchFinishedError.textContent = liveClockControlError.textContent;
+            matchFinishedError.classList.remove('hidden');
+            liveClockControlError.classList.add('hidden');
+        }
+    } catch (error) {
+        console.error(error);
+        matchFinishedError.textContent = error.message || 'Gagal menyimpan skor akhir.';
+        matchFinishedError.classList.remove('hidden');
+    } finally {
+        saveButton.disabled = false;
+    }
+}
+
 document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !livePauseModal.classList.contains('hidden')) {
-        closeLivePauseModal();
+    if (event.key === 'Escape' && !firstHalfModal.classList.contains('hidden')) {
+        closeFirstHalfModal();
+    } else if (event.key === 'Escape' && !finishMatchModal.classList.contains('hidden')) {
+        closeFinishMatchModal();
     }
 });
 

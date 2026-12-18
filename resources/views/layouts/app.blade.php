@@ -49,9 +49,9 @@ foreach (['success' => 'success', 'error' => 'error', 'warning' => 'warning', 's
 <div class="w-9 h-9 bg-white rounded-lg flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
 <img src="{{ asset('images/logo-ffa.png') }}" alt="FFA Logo" class="w-7 h-7 object-contain block max-w-full h-auto">
 </div>
-<div class="flex flex-col sidebar-text overflow-hidden whitespace-nowrap">
-<span class="text-sm font-bold text-white leading-tight tracking-wide">FFA Analytics</span>
-<span class="text-[9px] font-black text-blue-200/60 tracking-widest uppercase">Pro Suite Platform</span>
+<div class="flex min-w-0 flex-col sidebar-text">
+<span class="whitespace-nowrap text-sm font-bold text-white leading-tight tracking-wide">SAPHYR</span>
+<span class="whitespace-normal break-words text-[9px] font-black leading-tight text-blue-200/60 tracking-widest uppercase">Smart Athlete Assessment Physical Report</span>
 </div>
 </div>
 </div>

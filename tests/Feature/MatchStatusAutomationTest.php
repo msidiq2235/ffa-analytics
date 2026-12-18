@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\MatchClockPause;
 use App\Models\MatchSession;
 use App\Models\MatchType;
 use App\Models\User;
@@ -14,7 +13,7 @@ class MatchStatusAutomationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_status_tracks_kickoff_and_the_ninety_minute_duration(): void
+    public function test_status_tracks_kickoff_and_the_two_match_periods(): void
     {
         $kickoff = Carbon::parse('2026-12-03 15:00:00', 'Asia/Jakarta');
         $match = $this->createMatch($kickoff);
@@ -27,30 +26,39 @@ class MatchStatusAutomationTest extends TestCase
         MatchSession::syncStatuses();
         $this->assertDatabaseHas('matches', ['id' => $match->id, 'status' => 'Live']);
 
-        $this->travelTo($kickoff->copy()->addMinutes(89)->addSeconds(59));
+        $this->travelTo($kickoff->copy()->addMinutes(54)->addSeconds(59));
         MatchSession::syncStatuses();
         $this->assertDatabaseHas('matches', ['id' => $match->id, 'status' => 'Live']);
 
-        $this->travelTo($kickoff->copy()->addMinutes(90));
+        $this->travelTo($kickoff->copy()->addMinutes(55));
+        $match->fresh()->liveClockState();
+        $this->assertDatabaseHas('matches', [
+            'id' => $match->id,
+            'first_half_ended_at' => $kickoff->copy()->addMinutes(55)->toDateTimeString(),
+            'status' => 'Live',
+        ]);
+
+        $match->fresh()->startSecondHalf();
+        $this->travelTo($kickoff->copy()->addMinutes(109)->addSeconds(59));
+        MatchSession::syncStatuses();
+        $this->assertDatabaseHas('matches', ['id' => $match->id, 'status' => 'Live']);
+
+        $this->travelTo($kickoff->copy()->addMinutes(110));
         MatchSession::syncStatuses();
         $this->assertDatabaseHas('matches', ['id' => $match->id, 'status' => 'Selesai']);
     }
 
-    public function test_halftime_pause_extends_the_automatic_live_status_by_the_pause_duration(): void
+    public function test_match_remains_live_during_halftime_until_the_second_half_finishes(): void
     {
         $kickoff = Carbon::parse('2026-12-03 15:00:00', 'Asia/Jakarta');
         $match = $this->createMatch($kickoff);
-        MatchClockPause::create([
-            'match_id' => $match->id,
-            'started_at' => $kickoff->copy()->addMinutes(45),
-            'ended_at' => $kickoff->copy()->addMinutes(60),
-        ]);
 
-        $this->travelTo($kickoff->copy()->addMinutes(90));
+        $this->travelTo($kickoff->copy()->addHours(2));
         MatchSession::syncStatuses();
         $this->assertDatabaseHas('matches', ['id' => $match->id, 'status' => 'Live']);
 
-        $this->travelTo($kickoff->copy()->addMinutes(105));
+        $match->fresh()->startSecondHalf();
+        $this->travelTo(now()->addMinutes(55));
         MatchSession::syncStatuses();
         $this->assertDatabaseHas('matches', ['id' => $match->id, 'status' => 'Selesai']);
     }
@@ -61,6 +69,10 @@ class MatchStatusAutomationTest extends TestCase
         $match = $this->createMatch($kickoff);
 
         $this->travelTo($kickoff->copy()->addHours(2));
+        $match->update([
+            'first_half_ended_at' => $kickoff->copy()->addMinutes(55),
+            'second_half_started_at' => $kickoff->copy()->addMinutes(45),
+        ]);
         $match->update(['status_override' => 'Live']);
         MatchSession::syncStatuses();
         $this->assertDatabaseHas('matches', ['id' => $match->id, 'status' => 'Live']);
@@ -74,6 +86,10 @@ class MatchStatusAutomationTest extends TestCase
     {
         $kickoff = now()->subMinutes(100);
         $match = $this->createMatch($kickoff);
+        $match->update([
+            'first_half_ended_at' => $kickoff->copy()->addMinutes(55),
+            'second_half_started_at' => $kickoff->copy()->addMinutes(45),
+        ]);
         $user = User::findOrFail($match->created_by);
 
         $this->actingAs($user)
@@ -102,12 +118,20 @@ class MatchStatusAutomationTest extends TestCase
         ];
 
         foreach ($fixtures as [$title, $matchDate]) {
-            MatchSession::create([
+            $match = MatchSession::create([
                 'title' => $title,
                 'match_date' => $matchDate,
                 'status' => 'Upcoming',
                 'created_by' => $admin->id,
             ]);
+            if ($title === 'Finished Side FC') {
+                $match->update([
+                    'first_half_ended_at' => $matchDate->copy()->addMinutes(55),
+                    'second_half_started_at' => $matchDate->copy()->addMinutes(45),
+                    'home_score' => 2,
+                    'away_score' => 1,
+                ]);
+            }
         }
 
         foreach ($fixtures as $status => [$expectedTitle]) {
@@ -115,6 +139,9 @@ class MatchStatusAutomationTest extends TestCase
                 ->get(route('matches.index', ['status' => $status]))
                 ->assertOk()
                 ->assertSee($expectedTitle);
+            if ($status === 'Selesai') {
+                $response->assertSee('Skor akhir: 2 - 1');
+            }
 
             foreach ($fixtures as $otherStatus => [$otherTitle]) {
                 if ($otherStatus !== $status) {
@@ -128,11 +155,21 @@ class MatchStatusAutomationTest extends TestCase
             ->assertSee('Live Side FC')
             ->assertDontSee('Upcoming Side FC')
             ->assertDontSee('Finished Side FC');
+
+        $this->get(route('matches.index', ['view' => 'card', 'status' => 'Selesai']))
+            ->assertOk()
+            ->assertSee('Finished Side FC')
+            ->assertSee('Skor akhir: 2 - 1');
     }
 
     public function test_scheduled_command_synchronizes_match_statuses(): void
     {
-        $match = $this->createMatch(now()->subMinutes(100));
+        $kickoff = now()->subMinutes(110);
+        $match = $this->createMatch($kickoff);
+        $match->update([
+            'first_half_ended_at' => $kickoff->copy()->addMinutes(55),
+            'second_half_started_at' => $kickoff->copy()->addMinutes(45),
+        ]);
 
         $this->artisan('matches:sync-statuses')
             ->expectsOutput('Updated 1 match statuses.')
@@ -162,6 +199,8 @@ class MatchStatusAutomationTest extends TestCase
             'status' => 'Live',
             'status_override' => 'Live',
             'created_by' => $user->id,
+            'first_half_ended_at' => $kickoff->copy()->addMinutes(55),
+            'second_half_started_at' => $kickoff->copy()->addMinutes(45),
         ]);
 
         $this->actingAs($user)

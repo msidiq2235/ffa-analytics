@@ -11,6 +11,16 @@ class LoginRememberTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_auth_pages_show_saphyr_branding(): void
+    {
+        foreach ([route('login'), route('password.request')] as $url) {
+            $this->get($url)
+                ->assertOk()
+                ->assertSee('>SAPHYR</h1>', false)
+                ->assertSee('Smart Athlete Assessment Physical Report');
+        }
+    }
+
     public function test_login_remembers_the_user_when_requested(): void
     {
         $user = User::factory()->create([
